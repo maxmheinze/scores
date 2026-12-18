@@ -84,7 +84,8 @@ def cross_tables(state: TournamentState) -> list:
     result = []
     for stage_id, rank in sorted(used):
         rows = state.cross_ranking(stage_id, rank)
-        result.append({"rank": rank, "rows": [(r, g, state.teams[r.team]) for r, g in rows]})
+        result.append({"rank": rank, "rows": [
+            (r, g, state.teams[r.team], r.pts / r.gp if r.gp else 0, r.gd / r.gp if r.gp else 0) for r, g in rows]})
     return result
 
 

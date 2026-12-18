@@ -11,11 +11,11 @@
       <div class="code"><span>{{ m.code }}{% if m.best_of > 1 %} · {% blocktranslate with n=m.best_of %}best of {{ n }}{% endblocktranslate %}{% endif %}</span>
         <span>{% if x.games and not s.decided %}{% with g=x.games.0.game %}{% if g.start %}{{ g.start|time:"H:i" }}{% endif %}{% endwith %}{% endif %}</span></div>
       <div class="row-team {% if s.decided %}{% if s.winner == s.home.team %}win{% else %}lose{% endif %}{% endif %}">
-        {% if s.home.team %}{% logo s.home.team size='xs' %}<span class="nm">{{ s.home.team.display_name }}</span>{% else %}<span class="logo logo-xs logo-empty"></span><span class="nm placeholder">{{ s.home.label }}</span>{% endif %}
+        {% if s.home.team %}{% logo s.home.team size='xs' %}<span class="nm">{{ s.home.team.display_name }}</span>{% else %}<span class="logo logo-xs logo-empty"></span><span class="nm ph">{{ s.home.label }}</span>{% endif %}
         <span class="sc">{% if m.best_of > 1 %}{% if s.home_wins or s.away_wins %}{{ s.home_wins }}{% endif %}{% else %}{% with g=x.games.0 %}{% if g.is_final or g.is_live %}{% if g.home.team == s.home.team %}{{ g.home.score }}{% else %}{{ g.away.score }}{% endif %}{% endif %}{% endwith %}{% endif %}</span>
       </div>
       <div class="row-team {% if s.decided %}{% if s.winner == s.away.team %}win{% else %}lose{% endif %}{% endif %}">
-        {% if s.away.team %}{% logo s.away.team size='xs' %}<span class="nm">{{ s.away.team.display_name }}</span>{% else %}<span class="logo logo-xs logo-empty"></span><span class="nm placeholder">{{ s.away.label }}</span>{% endif %}
+        {% if s.away.team %}{% logo s.away.team size='xs' %}<span class="nm">{{ s.away.team.display_name }}</span>{% else %}<span class="logo logo-xs logo-empty"></span><span class="nm ph">{{ s.away.label }}</span>{% endif %}
         <span class="sc">{% if m.best_of > 1 %}{% if s.home_wins or s.away_wins %}{{ s.away_wins }}{% endif %}{% else %}{% with g=x.games.0 %}{% if g.is_final or g.is_live %}{% if g.away.team == s.away.team %}{{ g.away.score }}{% else %}{{ g.home.score }}{% endif %}{% endif %}{% endwith %}{% endif %}</span>
       </div>
     </a>

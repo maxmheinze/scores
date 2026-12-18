@@ -20,7 +20,7 @@
     <h3>{% blocktranslate with r=c.rank %}Ranking of all teams placed {{ r }}{% endblocktranslate %}</h3>
     <div class="table-wrap"><table class="table-app">
       <thead><tr><th></th><th class="team-cell">{% translate "Team" %}</th><th>{% translate "Group" %}</th><th>{% translate "GP" %}</th><th>{% translate "Pts/game" %}</th><th>{% translate "+/- per game" %}</th></tr></thead>
-      <tbody>{% for row, group, team in c.rows %}<tr><td class="rank">{{ forloop.counter }}</td><td class="team-cell"><a href="{% url 'team' team.pk %}">{% logo team size='xs' %}{{ team.display_name }}</a></td><td>{{ group.name }}</td><td>{{ row.gp }}</td><td>{% if row.gp %}{% widthratio row.pts row.gp 1 %}{% endif %}</td><td>{{ row.gd }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for row, group, team, ppg, gdpg in c.rows %}<tr><td class="rank">{{ forloop.counter }}</td><td class="team-cell"><a href="{% url 'team' team.pk %}">{% logo team size='xs' %}{{ team.display_name }}</a></td><td>{{ group.name }}</td><td>{{ row.gp }}</td><td>{{ ppg|floatformat:2 }}</td><td>{{ gdpg|floatformat:2 }}</td></tr>{% endfor %}</tbody>
     </table></div>
     <p class="notes">{% translate "Compared per game, because groups can differ in size. Head-to-head does not apply." %}</p>
   {% endfor %}

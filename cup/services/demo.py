@@ -36,7 +36,7 @@ def _demo_user(email: str, person: Person | None = None) -> User:
     user = User.objects.filter(email=email).first()
     if not user:
         user = User.objects.create_user(email=email, password=None)  # unusable password: role switcher only
-    if person and person.user_id is None:
+    if person and person.user_id is None and not Person.objects.filter(user=user).exists():
         person.user = user
         person.save(update_fields=["user"])
     return user

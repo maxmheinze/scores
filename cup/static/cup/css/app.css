@@ -147,7 +147,7 @@ h3 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
 .match .row-team.win .nm { font-weight: 700; }
 .match .row-team.lose .nm { color: var(--muted); }
 .match .row-team .sc { font-family: "Bebas Neue"; font-size: 1.15rem; min-width: 18px; text-align: right; }
-.match .placeholder { color: var(--muted); font-style: italic; }
+.match .ph { color: var(--muted); font-style: italic; }
 .match .place { position: absolute; right: -10px; top: -9px; font-size: .62rem; background: var(--yellow); color: var(--navy); border-radius: 6px; padding: 0 5px; font-weight: 700; }
 .round + .round .match::before { content: ""; position: absolute; left: -22px; top: 50%; width: 22px; border-top: 1px solid var(--line); }
 
@@ -255,7 +255,7 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .pick.sel { background: var(--yellow); color: var(--navy); }
 .pick.sel .n { color: var(--navy); }
 .pick.special { color: var(--muted); }
-.sec-status { position: fixed; top: 64px; right: 10px; z-index: 50; font-size: .72rem; border-radius: 8px; padding: 3px 8px; background: var(--surface); }
+.sec-status { position: fixed; bottom: 84px; right: 10px; z-index: 50; font-size: .72rem; border-radius: 8px; padding: 3px 8px; background: var(--surface); }
 .sec-status.offline { background: #ff9f43; color: var(--navy); font-weight: 700; }
 .sec-events li { font-size: .84rem; }
 
