@@ -214,3 +214,25 @@ def test_split_club(client, admin, db):
     old.refresh_from_db()
     assert old.club.name == "Kreuzgasse Chargers" and old.club != a and old.name == ""
     assert a.teams.count() == 1
+
+
+def test_clock_stops_at_end_of_period_but_game_goes_on(demo, admin):
+    from datetime import timedelta
+    from cup import clock
+    from cup.models import Game
+    from cup.services.present import game_clock
+    from cup.services.secretariat import perform, state_json
+
+    g = Game.objects.filter(tournament=demo, group__isnull=False).order_by("start").first()
+    perform(g, admin, {"action": "start"})
+    g.refresh_from_db()
+    limit = g.rules.period_seconds
+    g.clock_running_since = clock.now() - timedelta(seconds=limit + 40)
+    g.save()
+    assert game_clock(g) == limit
+    data = state_json(g, admin)
+    g.refresh_from_db()
+    assert data["clock"] == {"elapsed": limit, "running": False, "max": limit}
+    assert g.status == Game.LIVE and g.clock_running_since is None
+    perform(g, admin, {"action": "goal", "uuid": "late-goal", "team": g.home_team_id})
+    assert g.events.get(uuid="late-goal").seconds == limit

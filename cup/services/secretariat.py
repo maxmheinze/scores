@@ -7,7 +7,7 @@ from django.db import transaction
 from .. import clock, policies
 from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES
 from ..models import AuditLog, Game, GameEvent, Person, TeamPlayer
-from .present import game_clock
+from .present import auto_stop_clock, clock_limit, game_clock
 from .state import compute_score, refresh, update_strengths
 
 
@@ -54,6 +54,7 @@ def perform(game: Game, user, data: dict) -> dict:
             raise ActionError("The game can no longer be reopened")
     elif not policies.can_run_secretariat(user, game):
         raise ActionError("Not allowed")
+    auto_stop_clock(game, now)  # end of period reached: clock stops (the game is not ended)
 
     if action == "start":
         if game.status != Game.SCHEDULED:
@@ -160,6 +161,8 @@ def state_json(game: Game, user) -> dict:
     """Everything the secretariat screen needs."""
     rules = game.rules
     now = clock.now()
+    if game.status == Game.LIVE and auto_stop_clock(game, now):
+        game.refresh_from_db()
 
     def side(team):
         if not team:
@@ -187,7 +190,8 @@ def state_json(game: Game, user) -> dict:
         "id": game.id, "status": game.status, "phase": game.phase, "period": game.period,
         "home": side(game.home_team), "away": side(game.away_team),
         "score": [game.home_score or 0, game.away_score or 0],
-        "clock": {"elapsed": game_clock(game, now), "running": bool(game.clock_running_since)},
+        "clock": {"elapsed": game_clock(game, now), "running": bool(game.clock_running_since),
+                  "max": clock_limit(game)},
         "server_now": now.isoformat(),
         "rules": {"periods": rules.periods, "period_seconds": rules.period_seconds,
                   "ot_seconds": rules.overtime_minutes * 60, "overtime": rules.overtime, "shootout": rules.shootout,

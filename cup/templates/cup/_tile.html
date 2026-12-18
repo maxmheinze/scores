@@ -12,7 +12,7 @@
     <div class="score">
       {% if c.is_live %}
         {{ c.home.score|default:0 }}<span class="vs colon">:</span>{{ c.away.score|default:0 }}
-        <span class="clock"><span class="live-dot"></span>{% if c.game.phase == 'so' %}SO{% else %}{{ c.period_label }} <span data-clock="{{ c.clock_seconds }}" data-running="{{ c.clock_running|yesno:'1,0' }}" data-clock-at="{{ now.isoformat }}">{{ c.clock_seconds|mmss }}</span>{% endif %}</span>
+        <span class="clock"><span class="live-dot"></span>{% if c.game.phase == 'so' %}SO{% else %}{{ c.period_label }} <span data-clock="{{ c.clock_seconds }}" data-running="{{ c.clock_running|yesno:'1,0' }}" data-clock-max="{{ c.clock_max|default:'' }}" data-clock-at="{{ now.isoformat }}">{{ c.clock_seconds|mmss }}</span>{% endif %}</span>
       {% elif c.is_final %}
         {{ c.home.score }}<span class="vs colon">:</span>{{ c.away.score }}
         {% if c.suffix %}<span class="suffix">{{ c.suffix }}</span>{% endif %}

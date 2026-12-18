@@ -48,6 +48,7 @@ class GameCard:
     suffix: str  # OT / SO / forfeit
     clock_seconds: int = 0
     clock_running: bool = False
+    clock_max: int | None = None
     period_label: str = ""
     involved: set = field(default_factory=set)
 
@@ -67,11 +68,35 @@ def _side(res: Resolution, score) -> Side:
     return Side(res.label, res.label, "", None, True, res.label, score)
 
 
+def clock_limit(game: Game) -> int | None:
+    """Length of the current period (regulation) or overtime: the clock stops there by itself."""
+    rules = game.rules
+    if game.phase == "ot":
+        return rules.overtime_minutes * 60 or None
+    if game.phase == "so":
+        return None
+    return rules.period_seconds or None
+
+
 def game_clock(game: Game, now: datetime | None = None) -> int:
     seconds = game.clock_elapsed
     if game.clock_running_since:
         seconds += int(((now or clock.now()) - game.clock_running_since).total_seconds())
-    return max(0, seconds)
+    limit = clock_limit(game)
+    return max(0, min(seconds, limit) if limit else seconds)
+
+
+def auto_stop_clock(game: Game, now: datetime | None = None) -> bool:
+    """Stop a running clock that reached the end of the period. The game itself is not ended."""
+    limit = clock_limit(game)
+    if not (game.clock_running_since and limit):
+        return False
+    if game_clock(game, now) < limit:
+        return False
+    game.clock_elapsed = limit
+    game.clock_running_since = None
+    game.save(update_fields=["clock_elapsed", "clock_running_since"])
+    return True
 
 
 def period_label(game: Game) -> str:
@@ -95,7 +120,7 @@ def game_card(state: TournamentState, game: Game) -> GameCard:
     duty = duty_res.team.display_name if duty_res.team else duty_res.label
     involved = {t.id for t in (home.team, away.team, duty_res.team) if t}
     return GameCard(game=game, home=home, away=away, duty=duty if duty != "TBD" else "", duty_team=duty_res.team,
-                    label=game.label, status=game.status, suffix=suffix, clock_seconds=game_clock(game),
+                    label=game.label, status=game.status, suffix=suffix, clock_seconds=game_clock(game), clock_max=clock_limit(game),
                     clock_running=bool(game.clock_running_since), period_label=period_label(game), involved=involved)
 
 

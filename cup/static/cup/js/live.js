@@ -6,8 +6,10 @@
   const liveUrl = body.dataset.liveUrl;
   let version = body.dataset.version;
   const serverNow = Date.parse(body.dataset.now || "");
-  const offset = isNaN(serverNow) ? 0 : serverNow - Date.now(); // fake clock support
-  const now = () => Date.now() + offset;
+  // server time (supports the test clock, which may run faster than real time)
+  const speed = parseFloat(body.dataset.speed || "1") || 1;
+  const loadedAt = Date.now();
+  const now = () => (isNaN(serverNow) ? Date.now() : serverNow + (Date.now() - loadedAt) * speed);
 
   function pad(n) { return String(n).padStart(2, "0"); }
 
@@ -27,6 +29,7 @@
     document.querySelectorAll("[data-clock]").forEach((el) => {
       let s = parseInt(el.dataset.clock, 10);
       if (el.dataset.running === "1") s += Math.max(0, Math.floor((now() - Date.parse(el.dataset.clockAt)) / 1000));
+      if (el.dataset.clockMax) s = Math.min(s, parseInt(el.dataset.clockMax, 10));  // clock stops at the end of the period
       el.textContent = pad(Math.floor(s / 60)) + ":" + pad(s % 60);
     });
   }

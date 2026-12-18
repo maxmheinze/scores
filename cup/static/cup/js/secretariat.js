@@ -14,6 +14,7 @@
 
   let state = null;
   let receivedAt = Date.now();
+  const speed = parseFloat(document.body.dataset.speed || "1") || 1;  // test clock may run faster
   let queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
   let sending = false;
   let offline = false;
@@ -51,7 +52,8 @@
 
   function elapsed() {
     let s = state.clock.elapsed;
-    if (state.clock.running) s += Math.floor((Date.now() - receivedAt) / 1000);
+    if (state.clock.running) s += Math.floor((Date.now() - receivedAt) * speed / 1000);
+    if (state.clock.max) s = Math.min(s, state.clock.max);
     return s;
   }
   function gameSeconds() {
@@ -132,9 +134,9 @@
         if (ev.kind === "goal") state.score[ev.team === state.home.id ? 0 : 1] -= 1;
       }
     } else if (a.action === "pause" && state.clock.running) {
-      state.clock = { elapsed: elapsed(), running: false }; receivedAt = Date.now();
+      state.clock = { ...state.clock, elapsed: elapsed(), running: false }; receivedAt = Date.now();
     } else if (a.action === "resume" && !state.clock.running) {
-      state.clock = { elapsed: elapsed(), running: true }; receivedAt = Date.now();
+      state.clock = { ...state.clock, elapsed: elapsed(), running: true }; receivedAt = Date.now();
     }
   }
 
@@ -320,6 +322,14 @@
 
   function tick() {
     if (!state || state.status !== "live") return;
+    if (state.clock.running && state.clock.max && elapsed() >= state.clock.max) {
+      // end of the period: the clock stops by itself, the game goes on until "End game"
+      state.clock = { elapsed: state.clock.max, running: false, max: state.clock.max };
+      receivedAt = Date.now();
+      render();
+      if (!queue.length) load();
+      return;
+    }
     const el = document.getElementById("sec-clock");
     if (el && state.phase !== "so") el.textContent = fmt(elapsed());
     document.querySelectorAll("[data-countdown]").forEach(() => {});
