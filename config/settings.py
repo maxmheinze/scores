@@ -177,3 +177,10 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": "WARNING"},
 }
+
+if DEBUG:
+    # changed CSS/JS is picked up on the next page load (no stale browser cache)
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "cup.storage.DevStaticStorage"},
+    }
