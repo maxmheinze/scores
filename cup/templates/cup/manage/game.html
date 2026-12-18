@@ -1,6 +1,6 @@
 {% extends "cup/base.html" %}{% load i18n %}{% load cup %}
 {% block content %}
-<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'manage_schedule' t.slug %}"><i class="bi bi-arrow-left"></i> {% translate "Back to schedule" %}</a><a class="btn btn-ghost btn-back ms-auto" href="{% url 'game' game.pk %}"><i class="bi bi-eye"></i> {% translate "Public page" %}</a></div>
+<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'manage_schedule' t.slug %}"><i class="bi bi-arrow-left"></i> {% translate "Back to schedule" %}</a><a class="btn btn-ghost btn-back ms-auto" href="{% url 'manage_game_scoresheet' game.pk %}"><i class="bi bi-printer"></i> {% translate "Game report" %}</a><a class="btn btn-ghost btn-back" href="{% url 'game' game.pk %}"><i class="bi bi-eye"></i> {% translate "Public page" %}</a></div>
 {% include "cup/manage/_steps.html" with no_back=1 %}
 <h2 class="mt-0">{{ game.code }} · {{ home.label }} – {{ away.label }}{% if game.has_score %} · {{ game.home_score }}:{{ game.away_score }}{% endif %}</h2>
 <div class="row g-3">

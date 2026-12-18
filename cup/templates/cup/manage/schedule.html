@@ -59,6 +59,7 @@
 <h3>{% translate "Without time or rink" %}</h3>
 <div class="tiles">{% for g in unplaced %}{% with c=cards|get:g.id %}<div class="gcard" draggable="true" data-game="{{ g.id }}"><a class="edit" href="{% url 'manage_game' g.id %}"><i class="bi bi-pencil"></i></a><span class="code">{{ g.code }}</span> {{ c.home.short }} – {{ c.away.short }}<div class="duty">{{ c.label }}</div></div>{% endwith %}{% endfor %}</div>
 {% endif %}
+{% include "cup/manage/_exports.html" %}
 <div class="card-app mt-4">
   <h3 class="mt-0">{% translate "Finish" %}</h3>
   <p class="helptext mt-0">{% translate "Everything on this page is saved as you go (also every drag &amp; drop). Before you finish, check:" %}</p>

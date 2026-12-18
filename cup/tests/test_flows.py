@@ -301,3 +301,25 @@ def test_game_list_shows_playoff_teams_only_after_group_stage(demo):
     # the live view still fills the bracket from the current tables
     live = TournamentState(demo, live=True)
     assert any(live.game_sides(g)[0].team for g in live.games if g.matchup_id)
+
+
+def test_printouts_and_csv_for_admins_only(client, demo, admin):
+    from devtools.simulate import simulate_next
+
+    simulate_next(demo, 4, random.Random(2))
+    url = lambda kind: reverse("manage_export", args=[demo.slug, kind])  # noqa: E731
+    assert client.get(url("schedule.pdf")).status_code == 302  # not logged in
+    client.force_login(admin)
+    for kind in ("schedule.pdf", "scoresheets.pdf", "rosters.pdf"):
+        res = client.get(url(kind))
+        assert res.status_code == 200 and res.content.startswith(b"%PDF"), kind
+    games = client.get(url("games.csv")).content.decode("utf-8-sig")
+    assert games.splitlines()[0].startswith("Code;") and len(games.splitlines()) == 1 + demo.games.exclude(
+        status=Game.CANCELLED).count()
+    events = client.get(url("events.csv")).content.decode("utf-8-sig")
+    assert len(events.splitlines()) == 1 + GameEvent.objects.filter(game__tournament=demo,
+                                                                      deleted_at__isnull=True).count()
+    game = demo.games.first()
+    res = client.get(reverse("manage_game_scoresheet", args=[game.pk]))
+    assert res.status_code == 200 and res.content.startswith(b"%PDF")
+    assert client.get(url("nope.txt")).status_code == 404

@@ -596,3 +596,53 @@ def delete_tournament(request, slug):
         return redirect("manage")
     return render(request, "cup/manage/delete.html", ctx_for(t, "basics"))
 
+
+
+# --- printouts & export ------------------------------------------------------------------------
+
+EXPORTS = {
+    "schedule.pdf": ("application/pdf", "schedule"),
+    "scoresheets.pdf": ("application/pdf", "game-reports"),
+    "rosters.pdf": ("application/pdf", "teams"),
+    "games.csv": ("text/csv; charset=utf-8", "games"),
+    "events.csv": ("text/csv; charset=utf-8", "goals-penalties"),
+}
+
+
+def _download(data: bytes, content_type: str, filename: str, inline: bool):
+    from django.http import HttpResponse
+
+    response = HttpResponse(data, content_type=content_type)
+    response["Content-Disposition"] = f'{"inline" if inline else "attachment"}; filename="{filename}"'
+    return response
+
+
+@admin_required
+def export(request, slug, kind):
+    from django.http import Http404
+
+    from ..services import printouts
+
+    t = get_object_or_404(Tournament, slug=slug)
+    if kind not in EXPORTS:
+        raise Http404
+    content_type, name = EXPORTS[kind]
+    base_url = request.build_absolute_uri("/")
+    data = {
+        "schedule.pdf": lambda: printouts.schedule_pdf(t),
+        "scoresheets.pdf": lambda: printouts.scoresheets_pdf(t, base_url),
+        "rosters.pdf": lambda: printouts.rosters_pdf(t),
+        "games.csv": lambda: printouts.games_csv(t),
+        "events.csv": lambda: printouts.events_csv(t),
+    }[kind]()
+    ext = kind.rsplit(".", 1)[1]
+    return _download(data, content_type, f"{t.slug}-{name}.{ext}", inline=ext == "pdf")
+
+
+@admin_required
+def game_scoresheet(request, pk):
+    from ..services import printouts
+
+    game = get_object_or_404(Game.objects.select_related("tournament"), pk=pk)
+    data = printouts.scoresheets_pdf(game.tournament, request.build_absolute_uri("/"), [game.id])
+    return _download(data, "application/pdf", f"{game.tournament.slug}-{game.code or game.id}.pdf", inline=True)

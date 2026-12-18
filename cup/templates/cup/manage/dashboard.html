@@ -5,7 +5,8 @@
   <div class="col-lg-7">
     <div class="card-app"><ul class="list">
       {% for x in tournaments %}<li><span class="grow"><a class="fw-semibold" href="{% url 'manage_basics' x.slug %}">{{ x.name }}</a> <span class="muted small">{{ x.date|date:"j M Y" }}{% if not x.published %} {% translate "· draft" %}{% endif %}{% if x.legacy_id %} {% translate "· imported" %}{% endif %}</span></span>
-        <a class="small" href="{% url 'manage_schedule' x.slug %}">{% translate "schedule" %}</a></li>{% endfor %}
+        <a class="small" href="{% url 'manage_schedule' x.slug %}">{% translate "schedule" %}</a>
+        <a class="small" href="{% url 'manage_export' x.slug 'schedule.pdf' %}" title="{% translate "Schedule" %} (PDF)"><i class="bi bi-printer"></i></a></li>{% endfor %}
     </ul></div>
   </div>
   <div class="col-lg-5">

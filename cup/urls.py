@@ -50,4 +50,6 @@ urlpatterns = [
     path("manage/t/<slug:slug>/schedule/", manage.schedule, name="manage_schedule"),
     path("manage/t/<slug:slug>/move/", manage.move, name="manage_move"),
     path("manage/t/<slug:slug>/delete/", manage.delete_tournament, name="manage_delete"),
+    path("manage/t/<slug:slug>/export/<str:kind>", manage.export, name="manage_export"),
+    path("manage/game/<int:pk>/scoresheet.pdf", manage.game_scoresheet, name="manage_game_scoresheet"),
 ]

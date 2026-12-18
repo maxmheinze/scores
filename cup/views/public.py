@@ -45,9 +45,22 @@ def games(request, slug):
     t = get_tournament(request, slug)
     state = TournamentState(t)
     filters = {k: request.GET.get(k) for k in ("rink", "group", "team") if request.GET.get(k)}
+    slots = schedule(state, **filters)
+    # where "now" is: the first time slot with a running game, else the next one still to play
+    started = any(g.status in (Game.LIVE, Game.FINISHED) for g in state.games)
+    now_start, now_live = None, False
+    if started:
+        for start, cards in slots:
+            if any(c.is_live for c in cards):
+                now_start, now_live = start, True
+                break
+        if not now_live:
+            now_start = next((start for start, cards in slots
+                              if any(c.status == Game.SCHEDULED for c in cards)), None)
     ctx = tournament_context(request, t, "games")
     ctx.update(
-        slots=schedule(state, **filters),
+        now_start=now_start, now_live=now_live, has_now=now_live or now_start is not None,
+        slots=slots,
         filters=filters,
         rinks=list(t.rinks.all()),
         groups=[g for g in state.groups.values()],

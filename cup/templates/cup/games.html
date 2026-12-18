@@ -3,6 +3,7 @@
 {% include "cup/_cup_tabs.html" %}
 {% if t.info %}<p class="muted small mb-1">{{ t.info }}</p>{% endif %}
 <div class="chips">
+  {% if has_now %}<a class="chip chip-now" href="#now">{% if now_live %}<span class="live-dot"></span> {% translate "Live games" %}{% else %}<i class="bi bi-arrow-down"></i> {% translate "Next games" %}{% endif %}</a>{% endif %}
   <a class="chip {% if not filters %}active{% endif %}" href="?">{% translate "All" %}</a>
   {% if my_team %}<a class="chip {% if filters.team == my_team.id|stringformat:'s' %}active{% endif %}" href="?team={{ my_team.id }}"><i class="bi bi-star-fill"></i> {{ my_team.short }}</a>{% endif %}
   {% for r in rinks %}<a class="chip {% if filters.rink == r.id|stringformat:'s' %}active{% endif %}" href="?rink={{ r.id }}">{{ r.name }}</a>{% endfor %}
@@ -18,7 +19,7 @@
 {% endif %}
 <div id="live-region">
   {% for start, cards in slots %}
-    <div class="slot-time">{% if start %}{{ start|time:"H:i" }}{% else %}{% translate "Time to be announced" %}{% endif %}
+    <div class="slot-time"{% if has_now and start == now_start %} id="now"{% endif %}>{% if start %}{{ start|time:"H:i" }}{% else %}{% translate "Time to be announced" %}{% endif %}
       {% for c in cards %}{% if c.is_live and forloop.first %}<span class="now-tag">{% translate "LIVE" %}</span>{% endif %}{% endfor %}</div>
     <div class="tiles">{% for c in cards %}{% include "cup/_tile.html" %}{% endfor %}</div>
   {% empty %}
