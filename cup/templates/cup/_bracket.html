@@ -6,7 +6,7 @@
     <div class="round-title">{% if round.0.m.round_name %}{% translate round.0.m.round_name %}{% endif %}</div>
     {% for x in round %}
     {% with m=x.m s=x.s %}
-    <a class="match" data-m="{{ m.id }}" data-from="{% if m.home_source.kind == 'winner' %}{{ m.home_source.matchup_id }} {% endif %}{% if m.away_source.kind == 'winner' %}{{ m.away_source.matchup_id }}{% endif %}" href="{% if x.games %}{% url 'game' x.games.0.game.pk %}{% else %}#{% endif %}">
+    <a class="match" data-m="{{ m.id }}" data-from="{{ x.from|join:' ' }}" href="{% if x.games %}{% url 'game' x.games.0.game.pk %}{% else %}#{% endif %}">
       {% if m.winner_place %}<span class="place">{{ m.winner_place }}{% if m.loser_place %}/{{ m.loser_place }}{% endif %}</span>{% endif %}
       <div class="code"><span>{{ m.code }}{% if m.best_of > 1 %} · {% blocktranslate with n=m.best_of %}best of {{ n }}{% endblocktranslate %}{% endif %}</span>
         <span>{% if x.games and not s.decided %}{% with g=x.games.0.game %}{% if g.start %}{{ g.start|time:"H:i" }}{% endif %}{% endwith %}{% endif %}</span></div>

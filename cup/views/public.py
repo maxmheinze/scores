@@ -113,6 +113,8 @@ def bracket_view(state: TournamentState) -> list:
     brackets: dict = {}
     for m in sorted(state.matchups.values(), key=lambda m: (m.bracket.stage.order, m.bracket.order, m.round, m.order)):
         st = state.series(m.id)
+        if st.games and all(g.status == Game.CANCELLED for g in st.games):
+            continue  # never played (e.g. dropped at an old cup when time ran out)
         games = [game_card(state, g) for g in st.games if g.status != Game.CANCELLED]
         entry = brackets.setdefault(m.bracket_id, {"bracket": m.bracket, "rounds": {}})
         # Official view: a team only appears once its place is certain (e.g. its group is over).
@@ -125,8 +127,39 @@ def bracket_view(state: TournamentState) -> list:
     out = []
     for b in brackets.values():
         rounds = [b["rounds"][r] for r in sorted(b["rounds"])]
-        out.append({"bracket": b["bracket"], "rounds": rounds})
+        out.append({"bracket": b["bracket"], "rounds": _tree_order(rounds)})
     return out
+
+
+def _tree_order(rounds: list[list[dict]]) -> list[list[dict]]:
+    """Order each column so the two games feeding a game sit next to each other, and only connect
+    games in neighbouring columns. Old cups (imported) mix winners, losers and placement games freely;
+    without this their lines cross and run through other games."""
+    from ..models import Source
+
+    def winner_of(src):
+        return src.matchup_id if src is not None and src.kind == Source.WINNER else None
+
+    # the last column top-down by the places it decides (final first), then back to front:
+    # a column follows the order of the games it feeds
+    if rounds:
+        last = rounds[-1]
+        rounds[-1] = sorted(last, key=lambda x: (x["m"].winner_place is None, x["m"].winner_place or 0,
+                                                 last.index(x)))
+    for i in range(len(rounds) - 2, -1, -1):
+        by_id = {x["m"].id: x for x in rounds[i]}
+        ordered = []
+        for target in rounds[i + 1]:
+            for mid in (winner_of(target["m"].home_source), winner_of(target["m"].away_source)):
+                if mid in by_id and by_id[mid] not in ordered:
+                    ordered.append(by_id[mid])
+        rounds[i] = ordered + [x for x in rounds[i] if x not in ordered]
+    for i, column in enumerate(rounds):
+        prev = {x["m"].id for x in rounds[i - 1]} if i else set()
+        for x in column:
+            x["from"] = [mid for mid in (winner_of(x["m"].home_source), winner_of(x["m"].away_source))
+                         if mid in prev]
+    return rounds
 
 
 def stats(request, slug):
