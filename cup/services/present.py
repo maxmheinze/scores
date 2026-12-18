@@ -63,7 +63,10 @@ class GameCard:
 
 
 def _side(res: Resolution, score) -> Side:
-    team = res.team
+    # Game lists show a team only once it is certain (the previous phase is over), never from
+    # intermediate standings; until then the placeholder ("A1", "W QF1"). Only the live bracket
+    # view fills in teams provisionally.
+    team = res.team if res.final else None
     if team:
         return Side(team.display_name, team.short, team.logo_url, team, not res.final, res.label, score)
     return Side(res.label, res.label, "", None, True, res.label, score)
@@ -168,9 +171,10 @@ def game_card(state: TournamentState, game: Game) -> GameCard:
     if game.is_final and game.has_score and game.home_score != game.away_score:
         (home if game.home_score > game.away_score else away).winner = True
     suffix = {"ot": "OT", "so": "SO", "forfeit": "F"}.get(game.result_type, "") if game.is_final else ""
-    duty = duty_res.team.display_name if duty_res.team else duty_res.label
-    involved = {t.id for t in (home.team, away.team, duty_res.team) if t}
-    return GameCard(game=game, home=home, away=away, duty=duty if duty != "TBD" else "", duty_team=duty_res.team,
+    duty_team = duty_res.team if duty_res.final else None
+    duty = duty_team.display_name if duty_team else duty_res.label
+    involved = {t.id for t in (home.team, away.team, duty_team) if t}
+    return GameCard(game=game, home=home, away=away, duty=duty if duty != "TBD" else "", duty_team=duty_team,
                     label=game.label, status=game.status, suffix=suffix, clock_seconds=game_clock(game), clock_max=clock_limit(game),
                     clock_running=bool(game.clock_running_since), period_label=period_label(game), involved=involved,
                     power_play=penalty_state(game)["pp"] if game.status == Game.LIVE else None)

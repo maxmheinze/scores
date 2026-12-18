@@ -284,3 +284,20 @@ def test_standings_switch_for_players_and_provisional_bracket(client, demo):
     assert "?view=live" in official and "prov-team" not in official
     live = client.get(url + "?view=live").content.decode()
     assert "prov-team" in live
+
+
+def test_game_list_shows_playoff_teams_only_after_group_stage(demo):
+    from devtools.simulate import simulate_next
+    from cup.services.present import game_card
+
+    simulate_next(demo, 6, random.Random(5))  # part of the group stage
+    state = TournamentState(demo)
+    for g in state.games:
+        if g.matchup_id is None:
+            continue
+        card = game_card(state, g)
+        for side, res in ((card.home, state.game_sides(g)[0]), (card.away, state.game_sides(g)[1])):
+            assert side.team is None or res.final, (g.code, side.name)
+    # the live view still fills the bracket from the current tables
+    live = TournamentState(demo, live=True)
+    assert any(live.game_sides(g)[0].team for g in live.games if g.matchup_id)
