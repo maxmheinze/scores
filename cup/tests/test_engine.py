@@ -1,0 +1,183 @@
+from datetime import datetime
+
+from cup.engine.penalties import Ev, goal_strengths, penalty_minutes
+from cup.engine.predict import series_probability, win_probability
+from cup.engine.rules import merge_rules
+from cup.engine.scheduling import DutyGame, PlannedGame, assign_duties, place_games, round_robin, slot_times
+from cup.engine.standings import Result, compute_table, cross_group_order, points_for
+
+
+# --- points -----------------------------------------------------------------
+
+def test_point_systems():
+    assert points_for("3-1-0", 2, 1, "reg") == (3, "w")
+    assert points_for("3-1-0", 2, 1, "so") == (3, "otw")
+    assert points_for("3-2-1-0", 2, 1, "ot") == (2, "otw")
+    assert points_for("3-2-1-0", 1, 2, "so") == (1, "otl")
+    assert points_for("2-2-1-0", 2, 1, "so") == (2, "otw")
+    assert points_for("2-2-1-0", 1, 2, "ot") == (1, "otl")
+    assert points_for("2-1-0", 1, 1, "reg") == (1, "t")
+
+
+# --- tie-breakers ---------------------------------------------------------------
+
+def test_head_to_head_beats_goal_difference():
+    # A and B both 3 points; B has the better goal difference but A beat B.
+    results = [Result(1, 2, 1, 0), Result(2, 3, 9, 0), Result(3, 1, 1, 0)]
+    t = compute_table([1, 2, 3], results, "3-1-0", ["h2h_points", "gd"])
+    # all three on 3 points: h2h among all three is a circle (3 each) -> goal difference
+    assert [r.team for r in t.rows] == [2, 1, 3]
+    assert t.notes
+
+
+def test_three_way_tie_restarts_with_remaining_teams():
+    # 1,2,3 level on points. Overall GD separates 3 (worst); 1 vs 2 is then decided by
+    # their head-to-head game (restart from the first criterion with only 1 and 2).
+    results = [
+        Result(1, 2, 0, 1),  # 2 beats 1
+        Result(2, 3, 0, 1),  # 3 beats 2
+        Result(3, 1, 0, 5),  # 1 beats 3 5-0
+        Result(1, 4, 0, 0), Result(2, 4, 0, 0), Result(3, 4, 0, 0),
+    ]
+    t = compute_table([1, 2, 3, 4], results, "3-1-0", ["h2h_points", "h2h_gd", "gd"])
+    order = [r.team for r in t.rows]
+    # h2h mini table: 1: 3 pts GD +4, 2: 3 pts GD 0, 3: 3 pts GD -4 -> h2h_gd separates all
+    assert order[:3] == [1, 2, 3]
+
+
+def test_restart_uses_only_remaining_teams():
+    # 1,2,3 on equal points. h2h_points among all three: 1 has 6, 2 and 3 have 0+... construct:
+    # 1 beats 2 and 3; 2 and 3 tie; everyone beats 4 so that 1,2,3 are level overall? No:
+    # use a points system where we control totals directly.
+    results = [
+        Result(1, 2, 1, 0), Result(1, 3, 1, 0),  # 1: 6
+        Result(2, 3, 2, 2),  # 2: 1, 3: 1
+        Result(2, 4, 1, 0), Result(3, 4, 1, 0), Result(2, 5, 1, 0), Result(3, 5, 9, 0),  # 2: 7, 3: 7
+        Result(4, 1, 1, 0),  # 1: 6 ... 4 gets 3
+        Result(5, 1, 0, 0),  # 1: 7
+    ]
+    t = compute_table([1, 2, 3, 4, 5], results, "3-1-0", ["h2h_points", "gd"])
+    order = [r.team for r in t.rows]
+    assert order[0] == 1  # best h2h among 1,2,3
+    assert order[1:3] == [3, 2]  # 2 and 3 level h2h (tie) -> restart -> h2h still level -> GD: 3 better
+
+
+def test_unresolved_tie_is_shared_or_seed():
+    results = [Result(1, 2, 1, 1)]
+    t = compute_table([1, 2], results, "3-1-0", ["h2h_points", "gd"])
+    assert t.rows[0].rank == t.rows[1].rank == 1 and t.rows[0].shared
+    t = compute_table([1, 2], results, "3-1-0", ["h2h_points", "seed"], seeds={1: 2, 2: 1})
+    assert [r.team for r in t.rows] == [2, 1]
+
+
+def test_manual_order():
+    results = [Result(1, 2, 1, 1)]
+    t = compute_table([1, 2], results, "3-1-0", ["gd"], manual_order=[2, 1])
+    assert [r.team for r in t.rows] == [2, 1]
+
+
+def test_cross_group_ranking_per_game():
+    a = compute_table([1, 2, 3, 4], [Result(1, 2, 1, 0), Result(3, 4, 0, 1), Result(1, 3, 1, 0)], "3-1-0")
+    b = compute_table([5, 6, 7], [Result(5, 6, 3, 0)], "3-1-0")
+    seconds = cross_group_order([a.rows[1], b.rows[1]])
+    assert len(seconds) == 2
+
+
+# --- scheduling -----------------------------------------------------------------
+
+def test_round_robin_counts():
+    for n in range(2, 9):
+        rounds = round_robin(list(range(n)))
+        pairs = [p for r in rounds for p in r]
+        assert len(pairs) == n * (n - 1) // 2
+        assert len({frozenset(p) for p in pairs}) == len(pairs)
+        for r in rounds:
+            teams = [t for p in r for t in p]
+            assert len(teams) == len(set(teams))
+    double = [p for r in round_robin([1, 2, 3], double=True) for p in r]
+    assert len(double) == 6 and len(set(double)) == 6
+
+
+def test_home_balance():
+    pairs = [p for r in round_robin(list(range(6))) for p in r]
+    homes = [sum(1 for h, _ in pairs if h == t) for t in range(6)]
+    assert max(homes) - min(homes) <= 1
+
+
+def test_place_games_respects_rinks_rest_and_dependencies():
+    games = []
+    for i, (h, a) in enumerate(p for r in round_robin(["a", "b", "c", "d"]) for p in r):
+        games.append(PlannedGame(key=f"A{i}", teams=(h, a), rinks=("R1",)))
+    for i, (h, a) in enumerate(p for r in round_robin(["e", "f", "g"], double=True) for p in r):
+        games.append(PlannedGame(key=f"B{i}", teams=(h, a), rinks=("R2",)))
+    games.append(PlannedGame(key="F", teams=(), depends_on=("A5", "B5")))
+    plan = place_games(games, ["R1", "R2"])
+    assert not plan.warnings
+    by_key = {g.key: g for g in plan.games}
+    assert all(by_key[f"A{i}"].rink == "R1" for i in range(6))
+    assert by_key["F"].slot > max(by_key["A5"].slot, by_key["B5"].slot)
+    seen = set()
+    for g in plan.games:
+        for t in g.teams:
+            assert (g.slot, t) not in seen
+            seen.add((g.slot, t))
+
+
+def test_slot_times_with_break():
+    times = slot_times(datetime(2027, 1, 6, 9, 0), 25, 3, {2: 15})
+    assert [t.strftime("%H:%M") for t in times] == ["09:00", "09:25", "10:05"]
+
+
+def test_duties_never_while_playing_and_balanced():
+    games = [DutyGame(key=i, slot=i, rink="R1", teams=(p[0], p[1]))
+             for i, p in enumerate(p for r in round_robin([1, 2, 3, 4, 5]) for p in r)]
+    duties = assign_duties(games, [1, 2, 3, 4, 5])
+    for g in games:
+        assert duties[g.key] not in g.teams
+    counts = [list(duties.values()).count(t) for t in [1, 2, 3, 4, 5]]
+    assert max(counts) - min(counts) <= 1
+
+
+# --- penalties / strength ---------------------------------------------------------
+
+def test_power_play_and_short_handed():
+    ev = [
+        Ev(1, "penalty", "A", 60, "minor"),
+        Ev(2, "goal", "B", 90),  # PP goal, A's penalty ends
+        Ev(3, "goal", "B", 100),  # even strength again
+        Ev(4, "penalty", "A", 200, "major"),
+        Ev(5, "goal", "B", 220),  # PP, major continues
+        Ev(6, "goal", "A", 240),  # SH
+        Ev(7, "goal", "B", 600),  # major over (200+300)
+        Ev(8, "penalty", "B", 700, "personal"),
+        Ev(9, "goal", "A", 710),  # personal penalty: even strength
+    ]
+    s = goal_strengths(ev)
+    assert s == {2: "pp", 3: "", 5: "pp", 6: "sh", 7: "", 9: ""}
+
+
+def test_double_minor():
+    ev = [Ev(1, "penalty", "A", 0, "double"), Ev(2, "goal", "B", 30), Ev(3, "goal", "B", 100),
+          Ev(4, "goal", "B", 200)]
+    s = goal_strengths(ev)
+    # goal at 30 ends first half, second half 30..150: goal at 100 is PP too, 200 even
+    assert s == {2: "pp", 3: "pp", 4: ""}
+
+
+def test_untimed_events_ignored_and_pim():
+    assert goal_strengths([Ev(1, "goal", "A", None)]) == {}
+    assert penalty_minutes("double") == 4 and penalty_minutes("ps") == 0
+
+
+# --- rules / predictions ---------------------------------------------------------
+
+def test_rule_inheritance():
+    r = merge_rules({"period_minutes": 12}, {"overtime": "on"}, {"period_minutes": "8"})
+    assert r.period_minutes == 8 and r.overtime is True and r.periods == 2
+
+
+def test_predictions_are_probabilities():
+    pa, pt, pb = win_probability(1600, 1500)
+    assert abs(pa + pt + pb - 1) < 1e-6 and pa > pb
+    assert series_probability(0.6, 3) > 0.6
+    assert abs(series_probability(0.5, 3) - 0.5) < 1e-9

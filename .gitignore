@@ -1,0 +1,18 @@
+# Never commit secrets, data or personal information
+.env
+*.sqlite3
+*.sqlite3-*
+*.sql
+*.sql.gz
+/data/
+/media/
+/backups/
+/staticfiles/
+local_mapping.json
+
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

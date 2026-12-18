@@ -1,0 +1,9 @@
+# Runtime dependencies (exact versions: requirements.lock)
+django>=5.2,<5.3
+argon2-cffi
+bcrypt
+django-axes
+gunicorn
+pillow
+qrcode
+reportlab
