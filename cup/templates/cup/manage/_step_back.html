@@ -1,0 +1,1 @@
+{% if prev_step %}{% url 'manage_'|add:prev_step.0 t.slug as u %}{% include "cup/manage/_back.html" with url=u label="Back: "|add:prev_step.1 %}{% else %}{% url 'manage' as u %}{% include "cup/manage/_back.html" with url=u label="Back to overview" %}{% endif %}

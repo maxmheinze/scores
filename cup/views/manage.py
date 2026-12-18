@@ -46,7 +46,10 @@ def _next_step(request, default: str) -> str:
 
 
 def ctx_for(t, step, **extra):
-    return {"t": t, "step": step, "steps": STEPS, "now": clock.now(), "tab": "manage", **extra}
+    keys = [k for k, _ in STEPS]
+    i = keys.index(step)
+    prev = STEPS[i - 1] if i > 0 else None
+    return {"t": t, "step": step, "steps": STEPS, "prev_step": prev, "now": clock.now(), "tab": "manage", **extra}
 
 
 @admin_required

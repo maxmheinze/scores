@@ -56,7 +56,7 @@
 {% endfor %}
 
 <form method="post" class="mt-4">{% csrf_token %}<input type="hidden" name="action" value="games">
-  <button class="btn btn-yellow">Continue: playoffs <i class="bi bi-arrow-right"></i></button>
+  {% include "cup/manage/_step_back.html" %} <button class="btn btn-yellow">Continue: playoffs <i class="bi bi-arrow-right"></i></button>
   <p class="helptext mt-1">Creates the round-robin games of every group, or updates them if groups changed. Games that are still right keep their times.</p>
 </form>
 {% endblock %}

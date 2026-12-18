@@ -182,6 +182,35 @@ def merge_people(keep: Person, other: Person) -> None:
 # --- clubs (admins) --------------------------------------------------------------------------------
 
 
+def merge_clubs(keep: Club, other: Club) -> None:
+    """Move all teams and members of `other` to `keep` and delete `other` (duplicates, renamed clubs).
+
+    Past teams keep showing the name they played under. Not possible if both clubs played
+    in the same tournament (then they really were two teams)."""
+    both = Team.objects.filter(club=keep, tournament__in=other.teams.values("tournament")).select_related("tournament")
+    if both.exists():
+        raise ValueError("Both clubs played in " + ", ".join(tm.tournament.name for tm in both)
+                         + ", so they can't be one club.")
+    for team in other.teams.all():
+        if not team.name and other.name != keep.name:
+            team.name = other.name  # history shows the old name
+        if not team.logo and other.logo and other.logo.name != keep.logo.name:
+            team.logo = other.logo.name
+        team.club = keep
+        team.save()
+    for m in ClubMembership.objects.filter(club=other):
+        if ClubMembership.objects.filter(club=keep, person=m.person).exists():
+            m.delete()
+        else:
+            m.club = keep
+            m.save()
+    if not keep.logo and other.logo:
+        keep.logo = other.logo.name
+        keep.save(update_fields=["logo"])
+    AuditLog.objects.create(action="merge_clubs", detail={"kept": keep.pk, "removed": other.pk, "name": other.name})
+    other.delete()
+
+
 @admin_required
 def clubs(request):
     return render(request, "cup/manage/clubs.html", {"clubs": Club.objects.all(), "now": clock.now(),
@@ -198,6 +227,15 @@ def club_edit(request, pk=None):
             club = form.save()
             messages.success(request, "Saved.")
             return redirect("club_edit", club.pk)
+        if action == "merge" and request.POST.get("other"):
+            other = get_object_or_404(Club, pk=request.POST["other"])
+            try:
+                with transaction.atomic():
+                    merge_clubs(club, other)
+                messages.success(request, f"{other.name} was merged into {club.name}.")
+            except ValueError as exc:
+                messages.error(request, str(exc))
+            return redirect("club_edit", club.pk)
         if action == "remove_member":
             ClubMembership.objects.filter(club=club, pk=request.POST.get("membership")).update(until=clock.now().date())
             return redirect("club_edit", club.pk)
@@ -211,7 +249,10 @@ def club_edit(request, pk=None):
     members = club.memberships.select_related("person") if club.pk else []
     return render(request, "cup/manage/club.html", {"form": form, "club": club, "members": members,
                                                      "now": clock.now(), "tab": "manage",
-                                                     "people": Person.objects.all() if club.pk else []})
+                                                     "people": Person.objects.all() if club.pk else [],
+                                                     "other_clubs": Club.objects.exclude(pk=club.pk) if club.pk else [],
+                                                     "history": club.teams.select_related("tournament")
+                                                     .order_by("-tournament__date") if club.pk else []})
 
 
 # --- team player list (officials and admins) ------------------------------------------------------------

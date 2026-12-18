@@ -24,7 +24,7 @@
     <p class="helptext">Groups, playoffs and single matchups can override any of these.</p>
     <div class="row g-2">{% for f in rules_form %}<div class="col-6"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
   </div></div>
-  <div class="col-12 d-flex gap-2"><button class="btn btn-ghost">Save</button><button class="btn btn-yellow" name="go" value="teams">Save and continue: teams <i class="bi bi-arrow-right"></i></button>
+  <div class="col-12 d-flex gap-2 flex-wrap">{% include "cup/manage/_step_back.html" %}<button class="btn btn-ghost">Save</button><button class="btn btn-yellow" name="go" value="teams">Save and continue: teams <i class="bi bi-arrow-right"></i></button>
   <a class="btn btn-danger-soft ms-auto" href="{% url 'manage_delete' t.slug %}">Delete tournament</a></div>
 </form>
 {% endblock %}

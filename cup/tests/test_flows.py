@@ -180,3 +180,22 @@ def test_add_players_with_empty_choice(client, demo, admin):
     assert res.status_code == 302
     html = client.get(reverse("team_players", args=[team.pk])).content.decode()
     assert reverse("manage_teams", args=[demo.slug]) in html
+
+
+def test_merge_clubs(client, admin, db):
+    from cup.models import Club, Team, Tournament
+
+    client.force_login(admin)
+    a, b = Club.objects.create(name="Ernsthaft"), Club.objects.create(name="Ernst reicht jetzt")
+    t1 = Tournament.objects.create(name="Old cup", date="2024-01-06", slug="old")
+    t2 = Tournament.objects.create(name="New cup", date="2025-01-06", slug="new")
+    Team.objects.create(tournament=t1, club=b)
+    Team.objects.create(tournament=t2, club=a)
+    client.post(reverse("club_edit", args=[a.pk]), {"action": "merge", "other": b.pk})
+    assert not Club.objects.filter(pk=b.pk).exists()
+    old = Team.objects.get(tournament=t1)
+    assert old.club == a and old.display_name == "Ernst reicht jetzt"
+    c = Club.objects.create(name="Other")
+    Team.objects.create(tournament=t2, club=c)
+    client.post(reverse("club_edit", args=[a.pk]), {"action": "merge", "other": c.pk})
+    assert Club.objects.filter(pk=c.pk).exists()  # both played in New cup: refused

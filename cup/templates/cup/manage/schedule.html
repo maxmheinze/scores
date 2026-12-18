@@ -70,7 +70,7 @@
   </ul>
   <form method="post" class="d-flex gap-3 align-items-center flex-wrap">{% csrf_token %}<input type="hidden" name="action" value="finish">
     {% if not t.published %}<div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="publish" value="1" id="pub"><label class="form-check-label text-reset" for="pub">Make it visible to everyone now</label></div>{% endif %}
-    <button class="btn btn-yellow">Finish setup <i class="bi bi-check-lg"></i></button>
+    {% include "cup/manage/_step_back.html" %} <button class="btn btn-yellow">Finish setup <i class="bi bi-check-lg"></i></button>
   </form>
   <p class="helptext mt-2 mb-0">You can come back to any step later. Changes are live immediately.</p>
 </div>

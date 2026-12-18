@@ -81,6 +81,6 @@
 {% include "cup/_bracket.html" %}
 {% include "cup/_playoff_tables.html" %}
 <form method="post" class="mt-4" id="games-form">{% csrf_token %}<input type="hidden" name="action" value="games"></form>
-<button class="btn btn-yellow mt-4" {% if matchups or playoff_groups %}form="playoffs-form" name="go" value="schedule"{% else %}form="games-form"{% endif %}>Continue: schedule <i class="bi bi-arrow-right"></i></button>
+<div class="mt-4 d-flex gap-2 flex-wrap">{% include "cup/manage/_step_back.html" %}<button class="btn btn-yellow" {% if matchups or playoff_groups %}form="playoffs-form" name="go" value="schedule"{% else %}form="games-form"{% endif %}>Continue: schedule <i class="bi bi-arrow-right"></i></button></div>
 <p class="helptext mt-1">Saves the playoffs above and creates their games, or updates them if something changed. Games that are still right keep their times.</p>
 {% endblock %}

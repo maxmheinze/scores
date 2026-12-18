@@ -1,6 +1,7 @@
 {% extends "cup/base.html" %}
 {% block content %}
-<div class="page-head"><div><div class="sub"><a href="{% url 'clubs' %}">Clubs</a>{% if club.pk %} · <a href="{% url 'club' club.slug %}">public page</a>{% endif %}</div><h1>{{ club.name|default:"New club" }}</h1></div></div>
+<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'clubs' %}"><i class="bi bi-arrow-left"></i> Back to clubs</a>{% if club.pk %}<a class="btn btn-ghost btn-back ms-auto" href="{% url 'club' club.slug %}"><i class="bi bi-eye"></i> Public page</a>{% endif %}</div>
+<div class="page-head"><div><h1>{{ club.name|default:"New club" }}</h1></div></div>
 <div class="row g-3">
   <div class="col-lg-6"><form method="post" enctype="multipart/form-data" class="card-app">{% csrf_token %}<input type="hidden" name="action" value="save">
     {% for f in form %}<div class="mb-2">{% if f.name == 'active' %}<div class="form-check">{{ f }}<label class="form-check-label text-reset">{{ f.label }}</label></div>{% else %}<label class="form-label">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}{% endif %}</div>{% endfor %}
@@ -11,6 +12,18 @@
     <h3 class="mt-0">Members</h3>
     <ul class="list">{% for m in members %}<li><span class="grow">{{ m.person.full_name }}{% if m.until %} <span class="muted small">left {{ m.until|date:"M Y" }}</span>{% endif %}</span>{% if not m.until %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="membership" value="{{ m.pk }}"><button class="btn btn-sm btn-danger-soft">left club</button></form>{% endif %}</li>{% empty %}<li class="muted">No members yet.</li>{% endfor %}</ul>
     <form method="post" class="d-flex gap-2 mt-2">{% csrf_token %}<input type="hidden" name="action" value="add_member"><select class="form-select form-select-sm" name="person"><option value="">add person…</option>{% for p in people %}<option value="{{ p.pk }}">{{ p.full_name }}</option>{% endfor %}</select><button class="btn btn-sm btn-ghost">Add</button></form>
+  </div></div>
+  <div class="col-lg-6"><div class="card-app">
+    <h3 class="mt-0">Tournaments</h3>
+    <ul class="list">{% for tm in history %}<li><span class="grow">{{ tm.tournament.name }}</span><span class="muted small">{% if tm.name %}as {{ tm.name }}{% endif %}</span></li>{% empty %}<li class="muted">None yet.</li>{% endfor %}</ul>
+  </div></div>
+  <div class="col-lg-6"><div class="card-app">
+    <h3 class="mt-0">Merge another club into this one</h3>
+    <p class="helptext mt-0">For duplicates or a club that renamed itself. Its teams, players and members move here and the other club is deleted. Past tournaments keep showing the name it played under.</p>
+    <form method="post" class="d-flex gap-2" data-confirm="Merge the chosen club into {{ club.name }}? This can't be undone.">{% csrf_token %}<input type="hidden" name="action" value="merge">
+      <select class="form-select form-select-sm" name="other" required><option value="">choose club…</option>{% for c in other_clubs %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select>
+      <button class="btn btn-sm btn-danger-soft text-nowrap">Merge into {{ club.name }}</button>
+    </form>
   </div></div>
   {% endif %}
 </div>

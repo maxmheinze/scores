@@ -1,6 +1,7 @@
 {% extends "cup/base.html" %}
 {% block content %}
-<div class="page-head"><div><div class="sub"><a href="{% url 'manage' %}">Manage</a></div><h1>People &amp; logins</h1><div class="sub">{{ total }} people</div></div>
+<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'manage' %}"><i class="bi bi-arrow-left"></i> Back to overview</a></div>
+<div class="page-head"><div><h1>People &amp; logins</h1><div class="sub">{{ total }} people</div></div>
   <a class="btn btn-yellow ms-auto" href="{% url 'person_new' %}"><i class="bi bi-plus"></i> New person</a></div>
 <form class="mb-3" method="get"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name or email"></form>
 <div class="card-app"><ul class="list">

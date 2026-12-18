@@ -1,7 +1,7 @@
 {% extends "cup/base.html" %}{% load cup %}
 {% block content %}
-{% include "cup/manage/_steps.html" %}
-<div class="d-flex align-items-center gap-2 mb-2"><a href="{% url 'manage_schedule' t.slug %}"><i class="bi bi-chevron-left"></i> schedule</a><span class="muted">·</span><a href="{% url 'game' game.pk %}">public page</a></div>
+<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'manage_schedule' t.slug %}"><i class="bi bi-arrow-left"></i> Back to schedule</a><a class="btn btn-ghost btn-back ms-auto" href="{% url 'game' game.pk %}"><i class="bi bi-eye"></i> Public page</a></div>
+{% include "cup/manage/_steps.html" with no_back=1 %}
 <h2 class="mt-0">{{ game.code }} · {{ home.label }} – {{ away.label }}{% if game.has_score %} · {{ game.home_score }}:{{ game.away_score }}{% endif %}</h2>
 <div class="row g-3">
   <div class="col-lg-6"><form method="post" class="card-app">{% csrf_token %}<input type="hidden" name="action" value="save">
