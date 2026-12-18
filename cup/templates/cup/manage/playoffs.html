@@ -1,0 +1,64 @@
+{% extends "cup/base.html" %}{% load cup static %}
+{% block content %}
+{% include "cup/manage/_steps.html" %}
+<div class="card-app mb-3">
+  <h3 class="mt-0">Add a playoff from a template</h3>
+  <form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="template">
+    <div class="col-6 col-md-3"><label class="form-label">Label</label><input class="form-control form-control-sm" name="name" value="Champions Playoff"></div>
+    <div class="col-6 col-md-2"><label class="form-label">Teams</label><select class="form-select form-select-sm" name="size"><option value="8">8 (quarterfinals)</option><option value="4" selected>4 (semifinals)</option><option value="2">2 (final / series)</option></select></div>
+    <div class="col-4 col-md-1"><label class="form-label">Best of</label><select class="form-select form-select-sm" name="best_of"><option>1</option><option>3</option><option>5</option></select></div>
+    <div class="col-4 col-md-1"><label class="form-label">Final best of</label><select class="form-select form-select-sm" name="final_best_of"><option value="">same</option><option>1</option><option>3</option><option>5</option></select></div>
+    <div class="col-4 col-md-1"><label class="form-label">1st place =</label><input class="form-control form-control-sm" name="first_place" value="1" inputmode="numeric"></div>
+    <div class="col-6 col-md-2"><label class="form-label">Skip ranked teams</label><input class="form-control form-control-sm" name="offset" value="0" inputmode="numeric" title="e.g. 8 to start with the 9th best team"></div>
+    <div class="col-6 col-md-2"><label class="form-label">Code prefix</label><input class="form-control form-control-sm" name="prefix" placeholder="e.g. CH-"></div>
+    <div class="col-12 d-flex gap-3 flex-wrap">
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="placement" value="1" id="pl" checked><label class="form-check-label text-reset" for="pl">Game for 3rd place</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="losers" value="1" id="lo"><label class="form-check-label text-reset" for="lo">Quarterfinal losers play for 5th–8th in</label></div>
+      <input class="form-control form-control-sm" style="max-width:200px" name="losers_name" value="Contenders Playoff">
+    </div>
+    <div class="col-12"><button class="btn btn-yellow btn-sm">Add</button> <span class="helptext">Entrants are pre-filled from the group ranks (A1, B1, A2…) and can be changed below.</span></div>
+  </form>
+  <hr>
+  <form method="post" class="d-flex gap-2 flex-wrap">{% csrf_token %}<input type="hidden" name="action" value="add_bracket"><input class="form-control form-control-sm" name="name" placeholder="Empty bracket, e.g. Play-in" style="max-width:260px"><button class="btn btn-sm btn-ghost">Add empty bracket</button></form>
+</div>
+
+{% if matchups %}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="save">
+{% for x in matchups %}
+<div class="card-app mb-3">
+  <div class="d-flex gap-2 align-items-center mb-2"><input class="form-control fw-bold" name="bname_{{ x.b.id }}" value="{{ x.b.name }}" style="max-width:320px">
+    <button class="btn btn-sm btn-danger-soft ms-auto" form="del-b-{{ x.b.id }}">Delete bracket</button></div>
+  <div class="table-responsive"><table class="table-app" style="min-width:900px">
+    <thead><tr><th>Code</th><th>Round name</th><th>Col.</th><th>Best of</th><th>Home</th><th>Away</th><th>Winner place</th><th>Loser place</th><th></th></tr></thead>
+    <tbody>{% for r in x.rows %}<tr>
+      <td><input class="form-control form-control-sm" name="code_{{ r.m.id }}" value="{{ r.m.code }}" style="width:80px"></td>
+      <td><input class="form-control form-control-sm" name="round_name_{{ r.m.id }}" value="{{ r.m.round_name }}" style="width:130px"></td>
+      <td><input class="form-control form-control-sm" name="round_{{ r.m.id }}" value="{{ r.m.round }}" style="width:54px" inputmode="numeric"></td>
+      <td><select class="form-select form-select-sm" name="best_of_{{ r.m.id }}" style="width:70px">{% for n in "1357" %}<option {% if n == r.m.best_of|stringformat:"s" %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></td>
+      <td>{% include "cup/manage/_source_select.html" with name="home_" sid=r.m.id value=r.home %}</td>
+      <td>{% include "cup/manage/_source_select.html" with name="away_" sid=r.m.id value=r.away %}</td>
+      <td><input class="form-control form-control-sm" name="wp_{{ r.m.id }}" value="{{ r.m.winner_place|default:'' }}" style="width:60px" inputmode="numeric"></td>
+      <td><input class="form-control form-control-sm" name="lp_{{ r.m.id }}" value="{{ r.m.loser_place|default:'' }}" style="width:60px" inputmode="numeric"></td>
+      <td class="text-nowrap"><span class="helptext">{{ r.games }} g.</span> <button class="btn btn-sm btn-danger-soft" form="del-m-{{ r.m.id }}"><i class="bi bi-x-lg"></i></button></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <button class="btn btn-sm btn-ghost mt-2" form="add-m-{{ x.b.id }}"><i class="bi bi-plus"></i> Add matchup</button>
+</div>
+{% endfor %}
+<button class="btn btn-yellow">Save playoffs</button>
+</form>
+{% for x in matchups %}
+<form method="post" id="del-b-{{ x.b.id }}" data-confirm="Delete {{ x.b.name }}?">{% csrf_token %}<input type="hidden" name="action" value="delete_bracket"><input type="hidden" name="bracket" value="{{ x.b.id }}"></form>
+<form method="post" id="add-m-{{ x.b.id }}">{% csrf_token %}<input type="hidden" name="action" value="add_matchup"><input type="hidden" name="bracket" value="{{ x.b.id }}"></form>
+{% for r in x.rows %}<form method="post" id="del-m-{{ r.m.id }}" data-confirm="Delete {{ r.m.code }}?">{% csrf_token %}<input type="hidden" name="action" value="delete_matchup"><input type="hidden" name="matchup" value="{{ r.m.id }}"></form>{% endfor %}
+{% endfor %}
+<p class="helptext mt-2">Codes must be unique. "Col." is the column in the drawn tree. Places feed the final ranking.</p>
+{% endif %}
+
+<h2>Preview</h2>
+{% include "cup/_bracket.html" %}
+<form method="post" class="mt-3 d-flex gap-2">{% csrf_token %}<input type="hidden" name="action" value="games">
+  <button class="btn btn-yellow">Create playoff games</button>
+  <a class="btn btn-ghost" href="{% url 'manage_schedule' t.slug %}">Next: schedule <i class="bi bi-arrow-right"></i></a>
+</form>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "cup/base.html" %}{% load cup %}
+{% block content %}
+{% include "cup/manage/_steps.html" %}
+<p class="muted">{{ count }} team{{ count|pluralize }} selected. Tick the clubs that take part; seeds are used for the group draw (1 = strongest).</p>
+<form method="post" class="card-app">{% csrf_token %}
+  <ul class="list">
+    {% for club, team in clubs %}
+    <li>
+      <input class="form-check-input" type="checkbox" name="club" value="{{ club.id }}" id="c{{ club.id }}" {% if team %}checked{% endif %}>
+      {% if club.logo %}{% logo url=club.logo.url name=club.name size='sm' %}{% else %}{% logo name=club.name size='sm' %}{% endif %}
+      <label class="grow text-reset fw-semibold" for="c{{ club.id }}">{{ club.name }}{% if not club.active %} <span class="muted small">inactive</span>{% endif %}</label>
+      {% if team %}
+        <input class="form-control form-control-sm" style="width:150px" name="name_{{ club.id }}" value="{{ team.name }}" placeholder="name this time">
+        <input class="form-control form-control-sm" style="width:64px" name="seed_{{ club.id }}" value="{{ team.seed|default:'' }}" placeholder="seed" inputmode="numeric">
+        <a class="btn btn-sm btn-ghost" href="{% url 'team_players' team.pk %}" title="players and officials"><i class="bi bi-people"></i> {{ team.players.count }}</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <button class="btn btn-yellow mt-2">Save</button>
+</form>
+<form method="post" class="card-app mt-3 d-flex gap-2 flex-wrap align-items-end">{% csrf_token %}
+  <div><label class="form-label">New club</label><input class="form-control" name="new_club" required></div>
+  <div><label class="form-label">Short name</label><input class="form-control" name="new_short" maxlength="12" style="width:110px"></div>
+  <button class="btn btn-ghost">Add and select</button>
+</form>
+<div class="mt-3"><a class="btn btn-ghost" href="{% url 'manage_groups' t.slug %}">Next: groups <i class="bi bi-arrow-right"></i></a></div>
+{% endblock %}

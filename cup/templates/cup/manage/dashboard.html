@@ -1,0 +1,26 @@
+{% extends "cup/base.html" %}
+{% block content %}
+<div class="page-head"><h1>Manage</h1></div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card-app"><ul class="list">
+      {% for x in tournaments %}<li><span class="grow"><a class="fw-semibold" href="{% url 'manage_basics' x.slug %}">{{ x.name }}</a> <span class="muted small">{{ x.date|date:"j M Y" }}{% if not x.published %} · draft{% endif %}{% if x.legacy_id %} · imported{% endif %}</span></span>
+        <a class="small" href="{% url 'manage_schedule' x.slug %}">schedule</a></li>{% endfor %}
+    </ul></div>
+  </div>
+  <div class="col-lg-5">
+    <form method="post" class="card-app">{% csrf_token %}
+      <h3 class="mt-0">New tournament</h3>
+      <div class="mb-2"><label class="form-label">Name</label><input class="form-control" name="name" placeholder="Spital Cup 6" required></div>
+      <div class="mb-3"><label class="form-label">Date</label><input class="form-control" type="date" name="date" required></div>
+      <button class="btn btn-yellow">Create</button>
+      <p class="helptext mt-2">Rules, points and tie-breakers are copied from the latest tournament built here.</p>
+    </form>
+    <div class="card-app mt-3"><ul class="list">
+      <li><i class="bi bi-people"></i><a class="grow text-reset" href="{% url 'people' %}">People &amp; logins</a></li>
+      <li><i class="bi bi-shield"></i><a class="grow text-reset" href="{% url 'clubs' %}">Clubs &amp; logos</a></li>
+      <li><i class="bi bi-database"></i><a class="grow text-reset" href="/django-admin/">Raw data (Django admin)</a></li>
+    </ul></div>
+  </div>
+</div>
+{% endblock %}

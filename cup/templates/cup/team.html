@@ -1,0 +1,25 @@
+{% extends "cup/base.html" %}{% load i18n cup %}
+{% block content %}
+<div class="page-head">
+  {% logo team size='lg' %}
+  <div>
+    <div class="sub"><a href="{% url 'games' t.slug %}">{{ t.name }}</a></div>
+    <h1>{{ team.display_name }}</h1>
+    <div class="sub"><a href="{% url 'club' team.club.slug %}">{% translate "Club page" %}</a>{% if can_edit %} · <a href="{% url 'team_players' team.pk %}"><i class="bi bi-pencil"></i> {% translate "Edit players" %}</a>{% endif %}</div>
+  </div>
+</div>
+<div id="live-region">
+<h2>{% translate "Games" %}</h2>
+<div class="tiles">{% for c in cards %}{% include "cup/_tile.html" %}{% empty %}<p class="muted">{% translate "No games yet." %}</p>{% endfor %}</div>
+<h2>{% translate "Players" %}</h2>
+<div class="table-wrap"><table class="table-app">
+  <thead><tr><th>#</th><th class="team-cell">{% translate "Name" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>PIM</th></tr></thead>
+  <tbody>{% for tp, line in players %}<tr>
+    <td class="rank">{{ tp.number|default:"" }}</td>
+    <td class="team-cell"><a href="{% url 'player' tp.person.pk %}">{% if full_names %}{{ tp.person.full_name }}{% else %}{{ tp.person.public_name }}{% endif %}{% if tp.note %} <span class="muted small">{{ tp.note }}</span>{% endif %}</a></td>
+    <td>{{ line.goals|default:0 }}</td><td>{{ line.assists|default:0 }}</td><td class="pts">{{ line.points|default:0 }}</td><td>{{ line.pim|default:0 }}</td>
+  </tr>{% empty %}<tr><td colspan="6" class="muted">{% translate "No players listed yet." %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if officials and full_names %}<p class="notes">{% translate "Officials" %}: {% for o in officials %}{% if o.user.person %}{{ o.user.person.full_name }}{% else %}{{ o.user.email }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</div>
+{% endblock %}

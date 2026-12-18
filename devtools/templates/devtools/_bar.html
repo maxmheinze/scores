@@ -1,0 +1,22 @@
+{% if dev %}<div class="devbar"><div class="container-app inner">
+  <span class="tag">TEST</span>
+  <form method="post" action="{% url 'dev_act_as' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <select name="who" data-autosubmit aria-label="Act as">
+      <option value="me">Act as: real login{% if not dev.acting %} (current){% endif %}</option>
+      {% for value, label in dev.personas %}<option value="{{ value }}" {% if dev.acting == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </form>
+  <form method="post" action="{% url 'dev_clock' %}" class="d-flex gap-1 align-items-center">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <span>Clock {% if dev.fake %}<strong>{{ dev.now|date:"D H:i" }}</strong>{% else %}real{% endif %}</span>
+    <input type="datetime-local" name="when" value="{{ dev.now|date:'Y-m-d\TH:i' }}">
+    <select name="speed"><option value="1">1×</option><option value="10" {% if dev.speed == 10 %}selected{% endif %}>10×</option><option value="60" {% if dev.speed == 60 %}selected{% endif %}>60×</option></select>
+    <button>Set</button>
+    {% if dev.fake %}<button name="when" value="real">Real time</button>{% endif %}
+  </form>
+  {% if dev.tournament %}
+  <form method="post" action="{% url 'dev_simulate' %}" class="d-flex gap-1 align-items-center">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="tournament" value="{{ dev.tournament.slug }}">
+    <span>Simulate next</span><select name="count"><option>1</option><option>2</option><option>4</option><option>10</option><option>50</option></select><span>games</span><button>Play</button>
+  </form>
+  {% endif %}
+  <form method="post" action="{% url 'dev_reset_demo' %}" data-confirm="Recreate the Testcup from scratch?">{% csrf_token %}<button>Reset Testcup</button></form>
+</div></div>{% endif %}

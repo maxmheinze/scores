@@ -1,0 +1,205 @@
+"""Pages for everyone: schedule, standings, games, statistics, clubs, players."""
+
+from django.db.models import Q
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+
+from .. import clock, policies
+from ..models import Club, Game, Person, Team, TeamPlayer, Tournament
+from ..services.present import current_tournament, game_card, player_stats, schedule
+from ..services.state import TournamentState
+
+
+def get_tournament(request, slug) -> Tournament:
+    t = get_object_or_404(Tournament, slug=slug)
+    if not policies.can_view_tournament(request.user, t):
+        raise Http404
+    return t
+
+
+def tournament_context(request, t: Tournament, tab: str) -> dict:
+    return {
+        "t": t,
+        "tab": tab,
+        "my_team": policies.my_team(request.user, t),
+        "can_manage": policies.can_manage_tournament(request.user, t),
+        "now": clock.now(),
+    }
+
+
+def home(request):
+    t = current_tournament(request.user)
+    if request.user.is_authenticated and t and policies.my_team(request.user, t):
+        return redirect("my_team")
+    if t is None:
+        return render(request, "cup/empty.html", {"now": clock.now()})
+    return games(request, t.slug)
+
+
+def archive(request):
+    qs = Tournament.objects.all() if policies.is_admin(request.user) else Tournament.objects.filter(published=True)
+    return render(request, "cup/archive.html", {"tournaments": qs.order_by("-date"), "now": clock.now()})
+
+
+def games(request, slug):
+    t = get_tournament(request, slug)
+    state = TournamentState(t)
+    filters = {k: request.GET.get(k) for k in ("rink", "group", "team") if request.GET.get(k)}
+    ctx = tournament_context(request, t, "games")
+    ctx.update(
+        slots=schedule(state, **filters),
+        filters=filters,
+        rinks=list(t.rinks.all()),
+        groups=[g for g in state.groups.values()],
+        brackets=sorted({m.bracket for m in state.matchups.values()}, key=lambda b: (b.stage.order, b.order)),
+        teams=sorted(state.teams.values(), key=lambda tm: tm.display_name),
+    )
+    return render(request, "cup/games.html", ctx)
+
+
+def standings(request, slug):
+    t = get_tournament(request, slug)
+    state = TournamentState(t)
+    tables = []
+    for group in sorted(state.groups.values(), key=lambda g: (g.stage.order, g.order, g.name)):
+        table = state.table(group.id)
+        tables.append({
+            "group": group,
+            "rows": [(row, state.teams[row.team]) for row in table.rows],
+            "notes": table.notes,
+            "complete": state.group_complete(group.id),
+            "pending": [(slot, res) for slot, res in state.group_teams(group.id) if res.team is None],
+        })
+    ctx = tournament_context(request, t, "standings")
+    ctx.update(tables=tables, brackets=bracket_view(state), final=state.final_ranking,
+               tiebreakers=t.tiebreakers, cross=cross_tables(state))
+    return render(request, "cup/standings.html", ctx)
+
+
+def cross_tables(state: TournamentState) -> list:
+    """Rankings like "best third-placed teams", shown when a playoff uses them."""
+    from ..models import Source
+
+    used = {(s.stage_id, s.rank) for s in Source.objects.filter(tournament=state.t, kind=Source.CROSS_RANK)}
+    result = []
+    for stage_id, rank in sorted(used):
+        rows = state.cross_ranking(stage_id, rank)
+        result.append({"rank": rank, "rows": [(r, g, state.teams[r.team]) for r, g in rows]})
+    return result
+
+
+def bracket_view(state: TournamentState) -> list:
+    """Brackets as columns of matchups (rounds), for drawing the tree."""
+    brackets: dict = {}
+    for m in sorted(state.matchups.values(), key=lambda m: (m.bracket.stage.order, m.bracket.order, m.round, m.order)):
+        st = state.series(m.id)
+        games = [game_card(state, g) for g in st.games if g.status != Game.CANCELLED]
+        entry = brackets.setdefault(m.bracket_id, {"bracket": m.bracket, "rounds": {}})
+        entry["rounds"].setdefault(m.round, []).append({"m": m, "s": st, "games": games})
+    out = []
+    for b in brackets.values():
+        rounds = [b["rounds"][r] for r in sorted(b["rounds"])]
+        out.append({"bracket": b["bracket"], "rounds": rounds})
+    return out
+
+
+def stats(request, slug):
+    t = get_tournament(request, slug)
+    lines = player_stats(Q(game__tournament=t), t.effective_rules)
+    ctx = tournament_context(request, t, "stats")
+    ctx.update(lines=lines[:100], full_names=policies.can_see_full_names(request.user))
+    return render(request, "cup/stats.html", ctx)
+
+
+def game_detail(request, pk):
+    game = get_object_or_404(Game.objects.select_related("tournament"), pk=pk)
+    t = game.tournament
+    if not policies.can_view_tournament(request.user, t):
+        raise Http404
+    state = TournamentState(t)
+    game = next(g for g in state.games if g.pk == game.pk)
+    card = game_card(state, game)
+    events = list(game.events.filter(deleted_at__isnull=True).select_related("player", "assist", "team__club")
+                  .order_by("phase", "seconds", "created_at"))
+    timed = [e for e in events if e.seconds is not None or e.phase == "so"]
+    untimed = [e for e in events if e.seconds is None and e.phase != "so"]
+    lineups = []
+    for side in (card.home, card.away):
+        if side.team:
+            lineups.append((side.team, TeamPlayer.objects.filter(team=side.team).select_related("person")))
+    ctx = tournament_context(request, t, "games")
+    ctx.update(card=card, game=game, timed=timed, untimed=untimed, lineups=lineups,
+               full_names=policies.can_see_full_names(request.user),
+               can_secretariat=policies.can_run_secretariat(request.user, game),
+               rules=game.rules)
+    return render(request, "cup/game.html", ctx)
+
+
+def team_detail(request, pk):
+    team = get_object_or_404(Team.objects.select_related("tournament", "club"), pk=pk)
+    t = team.tournament
+    if not policies.can_view_tournament(request.user, t):
+        raise Http404
+    state = TournamentState(t)
+    cards = [game_card(state, g) for g in state.games]
+    games_ = [c for c in cards if team.id in c.involved]
+    lines = {line.person.id: line for line in player_stats(Q(game__tournament=t, team=team), t.effective_rules)}
+    players = [(tp, lines.get(tp.person_id)) for tp in team.players.select_related("person")]
+    ctx = tournament_context(request, t, "teams")
+    ctx.update(team=team, cards=games_, players=players, full_names=policies.can_see_full_names(request.user),
+               can_edit=policies.can_manage_team(request.user, team),
+               officials=team.officials.select_related("user__person"))
+    return render(request, "cup/team.html", ctx)
+
+
+def club_detail(request, slug):
+    club = get_object_or_404(Club, slug=slug)
+    teams = (club.teams.filter(tournament__published=True) if not policies.is_admin(request.user) else club.teams.all())
+    history = []
+    for team in teams.select_related("tournament").order_by("-tournament__date"):
+        state = TournamentState(team.tournament)
+        place = next((p for p, tm, _ in state.final_ranking if tm.id == team.id), None)
+        history.append((team, place))
+    lines = player_stats(Q(team__club=club, game__tournament__published=True))
+    members = club.memberships.filter(until__isnull=True).select_related("person")
+    return render(request, "cup/club.html", {
+        "club": club, "history": history, "lines": lines[:30], "members": members, "now": clock.now(),
+        "full_names": policies.can_see_full_names(request.user),
+    })
+
+
+def player_detail(request, pk):
+    person = get_object_or_404(Person, pk=pk)
+    entries = person.team_entries.select_related("team__tournament", "team__club").order_by("-team__tournament__date")
+    if not policies.is_admin(request.user):
+        entries = entries.filter(team__tournament__published=True)
+    per_cup = []
+    for entry in entries:
+        lines = player_stats(Q(game__tournament=entry.team.tournament) & (Q(player=person) | Q(assist=person)))
+        line = next((li for li in lines if li.person.id == person.id), None)
+        per_cup.append((entry, line))
+    total = {
+        "goals": sum(li.goals for _, li in per_cup if li),
+        "assists": sum(li.assists for _, li in per_cup if li),
+        "pim": sum(li.pim for _, li in per_cup if li),
+    }
+    return render(request, "cup/player.html", {
+        "person": person, "per_cup": per_cup, "total": total, "now": clock.now(),
+        "name": person.name_for(request.user),
+    })
+
+
+def live_version(request, slug):
+    """Polled every few seconds by open pages; tiny response."""
+    t = get_object_or_404(Tournament, slug=slug)
+    if not policies.can_view_tournament(request.user, t):
+        raise Http404
+    response = JsonResponse({"v": t.version, "now": clock.now().isoformat()})
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+
+def more(request):
+    t = current_tournament(request.user)
+    return render(request, "cup/more.html", {"t": t, "tab": "more", "now": clock.now()})

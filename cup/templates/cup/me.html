@@ -1,0 +1,74 @@
+{% extends "cup/base.html" %}{% load i18n cup %}
+{% block content %}
+<div class="page-head">
+  {% logo team size='lg' %}
+  <div><div class="sub">{{ t.name }} · {{ t.date|date:"j M" }}</div><h1>{{ team.display_name }}</h1>
+    <div class="sub">{% if is_official %}<a href="{% url 'team_players' team.pk %}"><i class="bi bi-people"></i> {% translate "Manage players" %}</a> · {% endif %}<a href="{% url 'team' team.pk %}">{% translate "Team page" %}</a></div></div>
+</div>
+<div id="live-region">
+{% if final %}{% for place, tm, fin in final %}
+<div class="hero mb-3 text-center"><div class="small-caps">{% translate "Final place" %}</div><div class="countdown" style="font-size:4rem">{{ place }}.</div></div>
+{% endfor %}{% endif %}
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="hero h-100">
+      <div class="small-caps mb-2">{% if next.is_live %}{% translate "Playing now" %}{% else %}{% translate "Next game" %}{% endif %}</div>
+      {% if next %}
+        {% if not next.is_live and next.game.start %}<div class="countdown" data-countdown="{{ next.game.start.isoformat }}"></div>{% endif %}
+        <div class="mt-2">{% include "cup/_tile.html" with c=next %}</div>
+        {% if next_odds %}<div class="notes mt-2">{% blocktranslate with p=next_odds|pct %}Win chance (just for fun): {{ p }}{% endblocktranslate %}</div>{% endif %}
+      {% else %}<p class="muted mb-0">{% translate "No more games scheduled." %}</p>{% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="hero h-100 duty-card">
+      <div class="small-caps mb-2"><i class="bi bi-clipboard"></i> {% translate "Next match secretariat duty" %}</div>
+      {% if duty %}
+        {% if duty.game.start %}<div class="countdown small" data-countdown="{{ duty.game.start.isoformat }}"></div>{% endif %}
+        <div class="mt-2">{% include "cup/_tile.html" with c=duty %}</div>
+        {% if is_official %}<div class="d-grid mt-2"><a class="btn btn-yellow" href="{% url 'secretariat' duty.game.pk %}">{% translate "Open match secretariat" %}</a></div>{% endif %}
+      {% else %}<p class="muted mb-0">{% translate "No duty assigned (yet)." %}</p>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if table %}
+<h2>{% if table.group.name|length <= 2 %}{% translate "Group" %} {% endif %}{{ table.group.name }}</h2>
+{% include "cup/_table.html" with rows=table.rows notes=table.notes complete=table.complete %}
+{% if my_odds %}
+<div class="card-app mt-2">
+  <div class="small-caps mb-2">{% translate "Where you might finish (simulation, just for fun)" %}</div>
+  {% for p in my_odds %}<div class="d-flex align-items-center gap-2 mb-1"><span class="num">{{ forloop.counter }}.</span><div class="odds-bar flex-grow-1"><span style="width: {% widthratio p 1 100 %}%"></span></div><span class="small" style="width:42px;text-align:right">{{ p|pct }}</span></div>{% endfor %}
+</div>
+{% endif %}
+{% endif %}
+
+{% if path %}
+<h2>{% translate "Playoffs" %}</h2>
+<div class="card-app"><ul class="list">
+  {% for x in path %}<li><span class="grow"><strong>{{ x.m.bracket.name }}</strong> · {{ x.m.round_name|default:x.m.code }}<br><span class="muted small">{% if x.s.home.team %}{{ x.s.home.team.display_name }}{% else %}{{ x.s.home.label }}{% endif %} – {% if x.s.away.team %}{{ x.s.away.team.display_name }}{% else %}{{ x.s.away.label }}{% endif %}{% if x.m.best_of > 1 %} ({{ x.s.home_wins }}:{{ x.s.away_wins }}){% endif %}</span></span>
+  {% if x.s.decided %}<span class="small fw-bold">{% if x.s.winner == team %}<i class="bi bi-check2-circle"></i> {% translate "won" %}{% else %}{% translate "lost" %}{% endif %}</span>{% elif x.odds %}<span class="small muted">{% if x.s.home.team == team %}{{ x.odds.0|pct }}{% else %}{{ x.odds.1|pct }}{% endif %}</span>{% endif %}</li>{% endfor %}
+</ul></div>
+{% elif possible %}
+<h2>{% translate "Playoff paths" %}</h2>
+<div class="card-app"><ul class="list">{% for rank, m in possible %}<li><span class="grow">{% blocktranslate with r=rank %}If you finish {{ r }}.{% endblocktranslate %}</span><span>{{ m.bracket.name }} · {{ m.code }}</span></li>{% endfor %}</ul></div>
+{% endif %}
+
+{% if remaining|length > 1 %}
+<h2>{% translate "Your games" %}</h2>
+<div class="tiles">{% for c in remaining %}{% include "cup/_tile.html" %}{% endfor %}</div>
+{% endif %}
+
+<div class="row g-3 mt-1">
+  <div class="col-md-6">
+    <h2>{% translate "Top scorers" %}</h2>
+    <div class="card-app"><ul class="list">{% for line in scorers %}<li><span class="grow">{{ line.person.full_name }}</span><span class="fw-bold">{{ line.goals }}+{{ line.assists }}</span></li>{% empty %}<li class="muted">{% translate "No goals yet." %}</li>{% endfor %}</ul></div>
+  </div>
+  <div class="col-md-6">
+    <h2>{% translate "Players" %}</h2>
+    <div class="card-app"><ul class="list">{% for tp in players %}<li><span class="num">{{ tp.number|default:"" }}</span><span class="grow">{{ tp.person.full_name }}</span><span class="muted small">{{ tp.note }}</span></li>{% empty %}<li class="muted">{% translate "No players listed yet." %}</li>{% endfor %}</ul></div>
+  </div>
+</div>
+</div>
+{% endblock %}

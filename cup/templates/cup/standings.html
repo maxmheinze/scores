@@ -1,0 +1,32 @@
+{% extends "cup/base.html" %}{% load i18n cup %}
+{% block content %}
+{% include "cup/_cup_tabs.html" %}
+<div id="live-region">
+  {% if final %}
+  <h2>{% translate "Final ranking" %}</h2>
+  <div class="card-app"><ol class="ranking">
+    {% for place, team, fin in final %}<li><span class="place">{{ place }}</span>{% logo team size='sm' %}<a href="{% url 'team' team.pk %}" class="text-reset fw-semibold">{{ team.display_name }}</a></li>{% endfor %}
+  </ol></div>
+  {% endif %}
+  {% for x in tables %}
+    <h2>{% if x.group.name|length <= 2 %}{% translate "Group" %} {% endif %}{{ x.group.name }} {% if x.complete %}<span class="small-caps ms-1">{% translate "final" %}</span>{% endif %}</h2>
+    {% if x.rows %}
+      {% include "cup/_table.html" with rows=x.rows notes=x.notes complete=x.complete %}
+    {% else %}
+      <p class="muted small">{% translate "Teams:" %} {% for slot, res in x.pending %}{{ res.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+  {% endfor %}
+  {% for c in cross %}
+    <h3>{% blocktranslate with r=c.rank %}Ranking of all teams placed {{ r }}{% endblocktranslate %}</h3>
+    <div class="table-wrap"><table class="table-app">
+      <thead><tr><th></th><th class="team-cell">{% translate "Team" %}</th><th>{% translate "Group" %}</th><th>{% translate "GP" %}</th><th>{% translate "Pts/game" %}</th><th>{% translate "+/- per game" %}</th></tr></thead>
+      <tbody>{% for row, group, team in c.rows %}<tr><td class="rank">{{ forloop.counter }}</td><td class="team-cell"><a href="{% url 'team' team.pk %}">{% logo team size='xs' %}{{ team.display_name }}</a></td><td>{{ group.name }}</td><td>{{ row.gp }}</td><td>{% if row.gp %}{% widthratio row.pts row.gp 1 %}{% endif %}</td><td>{{ row.gd }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="notes">{% translate "Compared per game, because groups can differ in size. Head-to-head does not apply." %}</p>
+  {% endfor %}
+  {% if brackets %}<h2>{% translate "Playoffs" %}</h2>{% include "cup/_bracket.html" %}{% endif %}
+  {% if tiebreakers %}
+  <p class="notes mt-4"><strong>{% translate "Tie-breakers" %}:</strong> {% translate "points" %}{% for k in tiebreakers %}, {{ k|tiebreaker|lower }}{% endfor %}. {% translate "If several teams are level, the criteria are applied again to the teams still level, using only their games against each other." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

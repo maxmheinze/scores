@@ -1,0 +1,17 @@
+{% extends "cup/base.html" %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{% url 'clubs' %}">Clubs</a>{% if club.pk %} · <a href="{% url 'club' club.slug %}">public page</a>{% endif %}</div><h1>{{ club.name|default:"New club" }}</h1></div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><form method="post" enctype="multipart/form-data" class="card-app">{% csrf_token %}<input type="hidden" name="action" value="save">
+    {% for f in form %}<div class="mb-2">{% if f.name == 'active' %}<div class="form-check">{{ f }}<label class="form-check-label text-reset">{{ f.label }}</label></div>{% else %}<label class="form-label">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}{% endif %}</div>{% endfor %}
+    <button class="btn btn-yellow">Save</button>
+  </form></div>
+  {% if club.pk %}
+  <div class="col-lg-6"><div class="card-app">
+    <h3 class="mt-0">Members</h3>
+    <ul class="list">{% for m in members %}<li><span class="grow">{{ m.person.full_name }}{% if m.until %} <span class="muted small">left {{ m.until|date:"M Y" }}</span>{% endif %}</span>{% if not m.until %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="membership" value="{{ m.pk }}"><button class="btn btn-sm btn-danger-soft">left club</button></form>{% endif %}</li>{% empty %}<li class="muted">No members yet.</li>{% endfor %}</ul>
+    <form method="post" class="d-flex gap-2 mt-2">{% csrf_token %}<input type="hidden" name="action" value="add_member"><select class="form-select form-select-sm" name="person"><option value="">add person…</option>{% for p in people %}<option value="{{ p.pk }}">{{ p.full_name }}</option>{% endfor %}</select><button class="btn btn-sm btn-ghost">Add</button></form>
+  </div></div>
+  {% endif %}
+</div>
+{% endblock %}

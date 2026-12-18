@@ -1,1 +1,52 @@
-urlpatterns = []
+from django.contrib.auth import views as auth_views
+from django.urls import include, path
+
+from .views import manage, me, people, public, secretariat
+
+urlpatterns = [
+    path("", public.home, name="home"),
+    path("cups/", public.archive, name="archive"),
+    path("more/", public.more, name="more"),
+    path("t/<slug:slug>/", public.games, name="games"),
+    path("t/<slug:slug>/standings/", public.standings, name="standings"),
+    path("t/<slug:slug>/stats/", public.stats, name="stats"),
+    path("t/<slug:slug>/live/", public.live_version, name="live_version"),
+    path("g/<int:pk>/", public.game_detail, name="game"),
+    path("g/<int:pk>/secretariat/", secretariat.page, name="secretariat"),
+    path("g/<int:pk>/secretariat/state/", secretariat.state, name="secretariat_state"),
+    path("g/<int:pk>/secretariat/action/", secretariat.action, name="secretariat_action"),
+    path("team/<int:pk>/", public.team_detail, name="team"),
+    path("team/<int:pk>/players/", people.team_players, name="team_players"),
+    path("club/<slug:slug>/", public.club_detail, name="club"),
+    path("player/<int:pk>/", public.player_detail, name="player"),
+    path("me/", me.my_team, name="my_team"),
+    # accounts
+    path("login/", auth_views.LoginView.as_view(redirect_authenticated_user=True), name="login"),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("password/", auth_views.PasswordChangeView.as_view(), name="password_change"),
+    path("password/done/", auth_views.PasswordChangeDoneView.as_view(), name="password_change_done"),
+    path("password/reset/", auth_views.PasswordResetView.as_view(), name="password_reset"),
+    path("password/reset/done/", auth_views.PasswordResetDoneView.as_view(), name="password_reset_done"),
+    path("password/reset/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(),
+         name="password_reset_confirm"),
+    path("password/reset/complete/", auth_views.PasswordResetCompleteView.as_view(), name="password_reset_complete"),
+    path("invite/<str:token>/", people.invite, name="invite"),
+    path("account/", people.account, name="account"),
+    path("i18n/", include("django.conf.urls.i18n")),
+    # admin area
+    path("manage/", manage.dashboard, name="manage"),
+    path("manage/people/", people.people, name="people"),
+    path("manage/people/new/", people.person_edit, name="person_new"),
+    path("manage/people/<int:pk>/", people.person_edit, name="person_edit"),
+    path("manage/clubs/", people.clubs, name="clubs"),
+    path("manage/clubs/new/", people.club_edit, name="club_new"),
+    path("manage/clubs/<int:pk>/", people.club_edit, name="club_edit"),
+    path("manage/game/<int:pk>/", manage.game_edit, name="manage_game"),
+    path("manage/t/<slug:slug>/", manage.basics, name="manage_basics"),
+    path("manage/t/<slug:slug>/teams/", manage.teams, name="manage_teams"),
+    path("manage/t/<slug:slug>/groups/", manage.groups, name="manage_groups"),
+    path("manage/t/<slug:slug>/playoffs/", manage.playoffs, name="manage_playoffs"),
+    path("manage/t/<slug:slug>/schedule/", manage.schedule, name="manage_schedule"),
+    path("manage/t/<slug:slug>/move/", manage.move, name="manage_move"),
+    path("manage/t/<slug:slug>/delete/", manage.delete_tournament, name="manage_delete"),
+]

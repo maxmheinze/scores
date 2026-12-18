@@ -1,0 +1,29 @@
+{% extends "cup/base.html" %}{% load i18n cup %}
+{% block content %}
+<div class="page-head"><h1>{% translate "More" %}</h1></div>
+<div class="card-app"><ul class="list">
+  {% if t %}<li><i class="bi bi-trophy"></i><a class="grow text-reset" href="{% url 'stats' t.slug %}">{% translate "Scorers" %}</a></li>{% endif %}
+  <li><i class="bi bi-archive"></i><a class="grow text-reset" href="{% url 'archive' %}">{% translate "All cups" %}</a></li>
+  {% if user.is_authenticated %}
+  <li><i class="bi bi-person"></i><a class="grow text-reset" href="{% url 'account' %}">{% translate "My account" %}</a></li>
+  <li><i class="bi bi-key"></i><a class="grow text-reset" href="{% url 'password_change' %}">{% translate "Change password" %}</a></li>
+  {% endif %}
+  {% if user|is_admin %}
+  <li><i class="bi bi-gear"></i><a class="grow text-reset" href="{% url 'manage' %}">{% translate "Manage tournaments" %}</a></li>
+  <li><i class="bi bi-people"></i><a class="grow text-reset" href="{% url 'people' %}">{% translate "People & logins" %}</a></li>
+  <li><i class="bi bi-shield"></i><a class="grow text-reset" href="{% url 'clubs' %}">{% translate "Clubs" %}</a></li>
+  {% endif %}
+  {% if site.instagram_url %}<li><i class="bi bi-instagram"></i><a class="grow text-reset" href="{{ site.instagram_url }}" rel="noopener">Instagram</a></li>{% endif %}
+  {% if site.whatsapp_url and user.is_authenticated %}<li><i class="bi bi-whatsapp"></i><a class="grow text-reset" href="{{ site.whatsapp_url }}" rel="noopener">WhatsApp</a></li>{% endif %}
+</ul></div>
+<form action="{% url 'set_language' %}" method="post" class="card-app mt-3 d-flex gap-2 align-items-center">{% csrf_token %}
+  <i class="bi bi-translate"></i>
+  <input name="next" type="hidden" value="{{ request.path }}">
+  <select name="language" class="form-select form-select-sm" data-autosubmit>{% get_current_language as LANG %}{% for code, name in LANGUAGES %}<option value="{{ code }}" {% if code == LANG %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+</form>
+{% if user.is_authenticated %}
+<form method="post" action="{% url 'logout' %}" class="mt-3">{% csrf_token %}<button class="btn btn-ghost w-100">{% translate "Log out" %}</button></form>
+{% else %}
+<a class="btn btn-yellow w-100 mt-3" href="{% url 'login' %}">{% translate "Log in" %}</a>
+{% endif %}
+{% endblock %}

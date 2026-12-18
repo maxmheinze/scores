@@ -1,0 +1,9 @@
+{% extends "cup/base.html" %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{% url 'manage' %}">Manage</a></div><h1>People &amp; logins</h1><div class="sub">{{ total }} people</div></div>
+  <a class="btn btn-yellow ms-auto" href="{% url 'person_new' %}"><i class="bi bi-plus"></i> New person</a></div>
+<form class="mb-3" method="get"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name or email"></form>
+<div class="card-app"><ul class="list">
+{% for p in people %}<li><span class="grow"><a class="text-reset fw-semibold" href="{% url 'person_edit' p.pk %}">{{ p.full_name }}</a> <span class="muted small">{% if p.user %}{{ p.user.email }}{% if p.user.is_staff %} · admin{% endif %}{% if not p.user.is_active %} · disabled{% endif %}{% else %}no login{% endif %}</span></span></li>{% empty %}<li class="muted">Nobody found.</li>{% endfor %}
+</ul></div>
+{% endblock %}

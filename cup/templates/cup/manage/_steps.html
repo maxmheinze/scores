@@ -1,0 +1,2 @@
+<div class="page-head"><div><div class="sub"><a href="{% url 'manage' %}">Manage</a> · <a href="{% url 'games' t.slug %}">public view</a></div><h1>{{ t.name }}</h1></div></div>
+<div class="steps">{% for key, label in steps %}<a class="{% if step == key %}active{% endif %}" href="{% url 'manage_'|add:key t.slug %}">{{ forloop.counter }}. {{ label }}</a>{% endfor %}</div>

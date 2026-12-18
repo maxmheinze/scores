@@ -1,0 +1,65 @@
+// Drag & drop for the tournament builder (desktop). Every action also has a
+// non-drag fallback (select boxes / edit pages) for phones.
+(function () {
+  "use strict";
+  function csrf() { const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ""; }
+
+  // ---- Schedule grid: move or swap games ----
+  const sched = document.getElementById("sched");
+  if (sched) {
+    const moveUrl = sched.dataset.moveUrl;
+    let dragged = null;
+    document.querySelectorAll(".gcard[draggable=true]").forEach((card) => {
+      card.addEventListener("dragstart", (e) => { dragged = card.dataset.game; e.dataTransfer.setData("text/plain", dragged); });
+    });
+    sched.querySelectorAll("td.cell").forEach((cell) => {
+      cell.addEventListener("dragover", (e) => { e.preventDefault(); cell.classList.add("over"); });
+      cell.addEventListener("dragleave", () => cell.classList.remove("over"));
+      cell.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        cell.classList.remove("over");
+        const game = e.dataTransfer.getData("text/plain") || dragged;
+        if (!game) return;
+        const body = new URLSearchParams({ game, start: cell.dataset.start, rink: cell.dataset.rink });
+        const res = await fetch(moveUrl, { method: "POST", body, credentials: "same-origin", headers: { "X-CSRFToken": csrf() } });
+        if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.error || "Could not move the game"); }
+        location.reload();
+      });
+    });
+  }
+
+  // ---- Group board: drag teams between groups ----
+  const board = document.getElementById("board");
+  if (board) {
+    const form = document.getElementById("board-form");
+    let dragged = null;
+    function cols() { return Array.from(board.querySelectorAll(".col")); }
+    function sync() {
+      cols().forEach((col) => {
+        const input = col.querySelector("input[type=hidden]");
+        if (input) input.value = Array.from(col.querySelectorAll(".item")).map((i) => i.dataset.team).join(",");
+        col.querySelectorAll(".item select.move").forEach((s) => { s.value = col.dataset.group; });
+      });
+    }
+    board.addEventListener("dragstart", (e) => { dragged = e.target.closest(".item"); });
+    cols().forEach((col) => {
+      col.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        col.classList.add("over");
+        const after = Array.from(col.querySelectorAll(".item")).find((i) => e.clientY < i.getBoundingClientRect().top + i.offsetHeight / 2);
+        if (dragged) { if (after) col.insertBefore(dragged, after); else col.appendChild(dragged); }
+      });
+      col.addEventListener("dragleave", () => col.classList.remove("over"));
+      col.addEventListener("drop", (e) => { e.preventDefault(); col.classList.remove("over"); sync(); });
+    });
+    board.addEventListener("change", (e) => {
+      if (!e.target.matches("select.move")) return;
+      const item = e.target.closest(".item");
+      const target = board.querySelector('.col[data-group="' + e.target.value + '"]');
+      if (target) target.appendChild(item);
+      sync();
+    });
+    form.addEventListener("submit", sync);
+    sync();
+  }
+})();

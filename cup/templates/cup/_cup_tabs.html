@@ -1,0 +1,12 @@
+{% load i18n %}<div class="page-head">
+  <div>
+    <h1>{{ t.name }}</h1>
+    <div class="sub">{{ t.date|date:"D, j F Y" }}{% if t.venue %} · {{ t.venue }}{% endif %}{% if not t.published %} · <span class="text-warning">{% translate "not published" %}</span>{% endif %}</div>
+  </div>
+</div>
+<div class="chips d-lg-none">
+  <a class="chip {% if tab == 'games' %}active{% endif %}" href="{% url 'games' t.slug %}">{% translate "Games" %}</a>
+  <a class="chip {% if tab == 'standings' %}active{% endif %}" href="{% url 'standings' t.slug %}">{% translate "Standings" %}</a>
+  <a class="chip {% if tab == 'stats' %}active{% endif %}" href="{% url 'stats' t.slug %}">{% translate "Stats" %}</a>
+  {% if can_manage %}<a class="chip" href="{% url 'manage_basics' t.slug %}"><i class="bi bi-gear"></i> {% translate "Manage" %}</a>{% endif %}
+</div>

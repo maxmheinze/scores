@@ -1,0 +1,1 @@
+<select class="form-select form-select-sm" name="{{ name }}{{ sid }}"><option value="">—</option>{% for label, choices in source_options %}<optgroup label="{{ label }}">{% for key, text in choices %}<option value="{{ key }}" {% if key == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</optgroup>{% endfor %}</select>

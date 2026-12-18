@@ -1,0 +1,28 @@
+{% extends "cup/base.html" %}{% load i18n cup %}
+{% block content %}
+{% include "cup/_cup_tabs.html" %}
+{% if t.info %}<p class="muted small mb-1">{{ t.info }}</p>{% endif %}
+<div class="chips">
+  <a class="chip {% if not filters %}active{% endif %}" href="?">{% translate "All" %}</a>
+  {% if my_team %}<a class="chip {% if filters.team == my_team.id|stringformat:'s' %}active{% endif %}" href="?team={{ my_team.id }}"><i class="bi bi-star-fill"></i> {{ my_team.short }}</a>{% endif %}
+  {% for r in rinks %}<a class="chip {% if filters.rink == r.id|stringformat:'s' %}active{% endif %}" href="?rink={{ r.id }}">{{ r.name }}</a>{% endfor %}
+  {% for g in groups %}<a class="chip {% if filters.group == g.id|stringformat:'s' %}active{% endif %}" href="?group={{ g.id }}">{% if g.name|length <= 2 %}{% translate "Group" %} {% endif %}{{ g.name }}</a>{% endfor %}
+</div>
+{% if teams %}
+<form method="get" class="mb-2" style="max-width:320px">
+  <select name="team" class="form-select form-select-sm" data-autosubmit>
+    <option value="">{% translate "Filter by team" %}…</option>
+    {% for tm in teams %}<option value="{{ tm.id }}" {% if filters.team == tm.id|stringformat:'s' %}selected{% endif %}>{{ tm.display_name }}</option>{% endfor %}
+  </select>
+</form>
+{% endif %}
+<div id="live-region">
+  {% for start, cards in slots %}
+    <div class="slot-time">{% if start %}{{ start|time:"H:i" }}{% else %}{% translate "Time to be announced" %}{% endif %}
+      {% for c in cards %}{% if c.is_live and forloop.first %}<span class="now-tag">LIVE</span>{% endif %}{% endfor %}</div>
+    <div class="tiles">{% for c in cards %}{% include "cup/_tile.html" %}{% endfor %}</div>
+  {% empty %}
+    <p class="empty">{% translate "No games yet." %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

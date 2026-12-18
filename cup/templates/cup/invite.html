@@ -1,0 +1,8 @@
+{% extends "cup/base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><h1>{% translate "Set up your login" %}</h1><div class="sub">{{ inv.person.full_name }} · {{ inv.email }}</div></div>
+<form method="post" class="card-app" style="max-width:420px">{% csrf_token %}
+  {% for f in form %}<div class="mb-3"><label class="form-label">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}
+  <button class="btn btn-yellow w-100">{% translate "Save password" %}</button>
+</form>
+{% endblock %}

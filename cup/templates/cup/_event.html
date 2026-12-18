@@ -1,0 +1,5 @@
+{% load i18n cup %}<li>
+  <div class="home">{% if e.team_id == game.home_team_id %}{% include "cup/_event_text.html" %}{% endif %}</div>
+  <div class="t">{% if e.phase == 'so' %}SO{% elif e.clock %}{{ e.clock }}{% else %}–{% endif %}{% if e.phase == 'ot' %} OT{% endif %}</div>
+  <div>{% if e.team_id != game.home_team_id %}{% include "cup/_event_text.html" %}{% endif %}</div>
+</li>

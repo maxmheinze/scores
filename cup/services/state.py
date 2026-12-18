@@ -179,6 +179,14 @@ class TournamentState:
             m = self.matchups[matchup_id]
             home, away = self.resolve(m.home_source), self.resolve(m.away_source)
             games = self.games_in_matchup(matchup_id)
+            played = [g for g in games if g.status in (Game.LIVE, Game.FINISHED) and g.home_team_id]
+            if played:
+                # Once a game has started, its teams are fixed: they are the truth.
+                g0 = played[0]
+                h, a = g0.home_team, g0.away_team
+                if g0.series_number and g0.series_number % 2 == 0:
+                    h, a = a, h
+                home, away = Resolution(h, True, home.label), Resolution(a, True, away.label)
             wins: dict = {}
             for g in games:
                 if g.status == Game.CANCELLED:
@@ -298,7 +306,7 @@ def refresh(tournament: Tournament) -> TournamentState:
             dirty = [f for f, v in new.items() if getattr(game, f) != v]
             for f in dirty:
                 setattr(game, f, new[f])
-            if game.matchup_id:
+            if game.matchup_id and game.matchup.best_of > 1:
                 st = state.series(game.matchup_id)
                 played = sum(1 for g in st.games if g.is_final)
                 needed = not st.decided or game.series_number is None or game.series_number <= played

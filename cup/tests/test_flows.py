@@ -1,0 +1,173 @@
+"""End-to-end checks with the demo tournament: pages, permissions, secretariat, playoffs."""
+
+import json
+import random
+from datetime import timedelta
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from cup.models import Game, GameEvent, Official, TeamPlayer, Tournament, User
+from cup.services.demo import create_demo
+from cup.services.state import TournamentState
+
+
+@pytest.fixture
+def demo(db):
+    return create_demo(date=timezone.localdate())
+
+
+@pytest.fixture
+def admin(db):
+    return User.objects.create_user(email="admin@example.invalid", password="x-pass-123", is_staff=True)
+
+
+def _player_user(t):
+    tp = TeamPlayer.objects.filter(team__tournament=t).select_related("person").first()
+    user = User.objects.create_user(email="player@example.invalid", password="x-pass-123")
+    tp.person.user = user
+    tp.person.save()
+    return user, tp.team
+
+
+def test_public_pages_as_visitor(client, demo):
+    game = demo.games.first()
+    team = demo.teams.first()
+    for url in [reverse("home"), reverse("archive"), reverse("games", args=[demo.slug]),
+                reverse("standings", args=[demo.slug]), reverse("stats", args=[demo.slug]),
+                reverse("game", args=[game.pk]), reverse("team", args=[team.pk]),
+                reverse("club", args=[team.club.slug]), reverse("live_version", args=[demo.slug]),
+                reverse("more"), reverse("login")]:
+        assert client.get(url).status_code == 200, url
+    # visitors can't open admin pages or the secretariat
+    assert client.get(reverse("manage")).status_code == 302
+    assert client.get(reverse("secretariat", args=[game.pk])).status_code == 404
+
+
+def test_last_names_hidden_for_visitors(client, demo):
+    tp = TeamPlayer.objects.filter(team__tournament=demo).select_related("person").first()
+    tp.person.last_name = "Verylongsurname"
+    tp.person.save()
+    html = client.get(reverse("team", args=[tp.team_id])).content.decode()
+    html = html.split('<header class="topbar">', 1)[1]  # skip the local testing bar
+    assert "Verylongsurname" not in html and "V." in html
+    user = User.objects.create_user(email="x@example.invalid", password="x-pass-123")
+    client.force_login(user)
+    html = client.get(reverse("team", args=[tp.team_id])).content.decode()
+    assert "Verylongsurname" in html
+
+
+def test_admin_pages(client, demo, admin):
+    client.force_login(admin)
+    game = demo.games.first()
+    for name in ["manage_basics", "manage_teams", "manage_groups", "manage_playoffs", "manage_schedule"]:
+        assert client.get(reverse(name, args=[demo.slug])).status_code == 200, name
+    for url in [reverse("manage"), reverse("manage_game", args=[game.pk]), reverse("people"), reverse("clubs"),
+                reverse("person_new"), reverse("club_new")]:
+        assert client.get(url).status_code == 200, url
+
+
+def test_my_team_landing_page(client, demo):
+    user, team = _player_user(demo)
+    client.force_login(user)
+    res = client.get(reverse("home"))
+    assert res.status_code == 302 and res.url == reverse("my_team")
+    html = client.get(reverse("my_team")).content.decode()
+    assert team.display_name in html
+
+
+def _act(client, game, **data):
+    return client.post(reverse("secretariat_action", args=[game.pk]), json.dumps(data),
+                       content_type="application/json")
+
+
+def test_secretariat_only_for_duty_team_officials(client, demo):
+    game = Game.objects.filter(tournament=demo, group__isnull=False).exclude(duty_team=None).first()
+    duty_official = Official.objects.get(tournament=demo, team=game.duty_team).user
+    other = Official.objects.filter(tournament=demo).exclude(team=game.duty_team).first().user
+    client.force_login(other)
+    assert client.get(reverse("secretariat", args=[game.pk])).status_code == 404
+    client.force_login(duty_official)
+    assert client.get(reverse("secretariat", args=[game.pk])).status_code == 200
+    assert _act(client, game, action="start").status_code == 200
+
+
+def test_secretariat_full_game(client, demo, admin):
+    client.force_login(admin)
+    game = Game.objects.filter(tournament=demo, group__isnull=False).order_by("start").first()
+    home = game.home_team
+    scorer = TeamPlayer.objects.filter(team=home).first().person_id
+    assert _act(client, game, action="start").status_code == 200
+    assert _act(client, game, action="penalty", uuid="p1", team=game.away_team_id, seconds=60,
+                penalty_type="minor", reason="hook").status_code == 200
+    assert _act(client, game, action="goal", uuid="g1", team=home.id, player=scorer, seconds=80,
+                assist_state="none").status_code == 200
+    # same event again (offline retry) is ignored
+    assert _act(client, game, action="goal", uuid="g1", team=home.id, player=scorer, seconds=80).status_code == 200
+    game.refresh_from_db()
+    assert (game.home_score, game.away_score) == (1, 0)
+    assert GameEvent.objects.get(uuid="g1").strength == "pp"
+    # undo
+    _act(client, game, action="delete_event", uuid="g1")
+    game.refresh_from_db()
+    assert game.home_score == 0
+    _act(client, game, action="goal", uuid="g2", team=home.id, seconds=300)
+    assert _act(client, game, action="end_game").status_code == 200
+    game.refresh_from_db()
+    assert game.status == Game.FINISHED and game.finalized_by == admin
+    # reopen and finish again
+    assert _act(client, game, action="reopen").status_code == 200
+    assert _act(client, game, action="end_game").status_code == 200
+
+
+def test_official_reopen_window(client, demo):
+    game = Game.objects.filter(tournament=demo, group__isnull=False).exclude(duty_team=None).first()
+    official = Official.objects.get(tournament=demo, team=game.duty_team).user
+    client.force_login(official)
+    _act(client, game, action="start")
+    _act(client, game, action="end_game")
+    Game.objects.filter(pk=game.pk).update(ended_at=timezone.now() - timedelta(minutes=5))
+    res = _act(client, game, action="reopen")
+    assert res.status_code in (400, 404)
+
+
+def test_playoff_cannot_end_tied(client, demo, admin):
+    from devtools.simulate import simulate_next
+
+    client.force_login(admin)
+    simulate_next(demo, 18, random.Random(3))  # group stage
+    state = TournamentState(demo)
+    game = next(g for g in state.games if g.matchup_id and g.status == Game.SCHEDULED and g.home_team_id)
+    _act(client, game, action="start")
+    res = _act(client, game, action="end_game")
+    assert res.status_code == 400
+
+
+def test_whole_demo_tournament(demo):
+    from devtools.simulate import simulate_next
+
+    played = simulate_next(demo, 60, random.Random(11))
+    state = TournamentState(demo)
+    assert all(g.status in (Game.FINISHED, Game.CANCELLED) for g in state.games), played
+    ranking = state.final_ranking
+    assert [p for p, _, _ in ranking] == list(range(1, 11))
+    assert len({tm.id for _, tm, _ in ranking}) == 10
+    # best-of-3: two or three games played, never a fourth
+    ch = next(m for m in state.matchups.values() if m.code == "CH")
+    series = state.series(ch.id)
+    assert series.decided and max(series.home_wins, series.away_wins) == 2
+
+
+def test_dev_tools_act_as(client, demo, admin):
+    client.post(reverse("dev_act_as"), {"who": str(admin.pk), "next": "/manage/"})
+    assert client.get(reverse("manage")).status_code == 200
+    client.post(reverse("dev_act_as"), {"who": "anon"})
+    assert client.get(reverse("manage")).status_code == 302
+
+
+def test_tournament_only_admins_before_publishing(client, demo, admin):
+    Tournament.objects.filter(pk=demo.pk).update(published=False)
+    assert client.get(reverse("games", args=[demo.slug])).status_code == 404
+    client.force_login(admin)
+    assert client.get(reverse("games", args=[demo.slug])).status_code == 200

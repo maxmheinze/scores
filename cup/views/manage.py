@@ -1,0 +1,485 @@
+"""Admin area: tournament builder, schedule grid, game corrections."""
+
+from datetime import datetime, time, timedelta
+from functools import wraps
+from uuid import uuid4
+
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from .. import clock, policies
+from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES
+from ..engine.rules import merge_rules
+from ..engine.standings import TIEBREAKERS
+from ..forms import GameEditForm, RulesForm, TournamentForm, tiebreaker_choices
+from ..models import (AuditLog, Bracket, Club, Game, GameEvent, Group, GroupSlot, Matchup, Rink, Source, Stage, Team,
+                      TeamPlayer, Tournament)
+from ..services import builder
+from ..services.state import TournamentState, compute_score, refresh, update_strengths
+from .public import bracket_view
+
+STEPS = [("basics", "Basics"), ("teams", "Teams"), ("groups", "Groups"), ("playoffs", "Playoffs"),
+         ("schedule", "Schedule")]
+
+
+def admin_required(view):
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not policies.is_admin(request.user):
+            if not request.user.is_authenticated:
+                return redirect(f"/login/?next={request.path}")
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+def ctx_for(t, step, **extra):
+    return {"t": t, "step": step, "steps": STEPS, "now": clock.now(), "tab": "manage", **extra}
+
+
+@admin_required
+def dashboard(request):
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        date = request.POST.get("date")
+        if name and date:
+            previous = Tournament.objects.filter(legacy_id__isnull=True).order_by("-date").first() or \
+                Tournament.objects.order_by("-date").first()
+            t = Tournament.objects.create(
+                name=name, date=date, series=previous.series if previous else "Spital Cup",
+                venue=previous.venue if previous else "", points_system=previous.points_system if previous else "3-1-0",
+                tiebreakers=previous.tiebreakers if previous and previous.legacy_id is None else [],
+                rules=previous.rules if previous and previous.legacy_id is None else {},
+            )
+            Stage.objects.create(tournament=t, name="Group stage", kind=Stage.GROUPS, order=1)
+            Stage.objects.create(tournament=t, name="Playoffs", kind=Stage.PLAYOFF, order=2)
+            messages.success(request, "Tournament created. Start with the basics.")
+            return redirect("manage_basics", t.slug)
+    return render(request, "cup/manage/dashboard.html", {
+        "tournaments": Tournament.objects.order_by("-date"), "now": clock.now(), "tab": "manage"})
+
+
+@admin_required
+def basics(request, slug):
+    t = get_object_or_404(Tournament, slug=slug)
+    form = TournamentForm(request.POST or None, instance=t)
+    rules_form = RulesForm(request.POST or None, initial_rules=merge_rules(t.rules).as_dict())
+    if request.method == "POST" and form.is_valid() and rules_form.is_valid():
+        with transaction.atomic():
+            t = form.save(commit=False)
+            t.rules = rules_form.rules()
+            order = [request.POST.get(f"tb{i}") for i in range(len(TIEBREAKERS))]
+            t.tiebreakers = [k for i, k in enumerate(order) if k in TIEBREAKERS and k not in order[:i]]
+            t.save()
+            _save_rinks(t, form.cleaned_data["rinks"])
+            t.bump()
+        messages.success(request, "Saved.")
+        return redirect("manage_basics", t.slug)
+    tb_rows = [(i, (t.tiebreakers + [""] * 10)[i]) for i in range(len(TIEBREAKERS))]
+    return render(request, "cup/manage/basics.html", ctx_for(
+        t, "basics", form=form, rules_form=rules_form, tb_rows=tb_rows, tb_choices=tiebreaker_choices()))
+
+
+def _save_rinks(t, text):
+    names = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    existing = list(t.rinks.all())
+    for i, name in enumerate(names):
+        if i < len(existing):
+            r = existing[i]
+            if r.name != name or r.order != i:
+                r.name, r.order = name, i
+                r.save()
+        else:
+            Rink.objects.create(tournament=t, name=name, order=i)
+    for r in existing[len(names):]:
+        if not r.games.exists():
+            r.delete()
+
+
+@admin_required
+def teams(request, slug):
+    t = get_object_or_404(Tournament, slug=slug)
+    if request.method == "POST":
+        with transaction.atomic():
+            if request.POST.get("new_club"):
+                club, _ = Club.objects.get_or_create(name=request.POST["new_club"].strip(),
+                                                     defaults={"short_name": request.POST.get("new_short", "")[:12]})
+                Team.objects.get_or_create(tournament=t, club=club)
+            else:
+                selected = set(map(int, request.POST.getlist("club")))
+                for club in Club.objects.all():
+                    team = Team.objects.filter(tournament=t, club=club).first()
+                    if club.id in selected and not team:
+                        team = Team.objects.create(tournament=t, club=club)
+                    if team and club.id not in selected:
+                        if team.home_games.exists() or team.away_games.exists() or GroupSlot.objects.filter(
+                                source__team=team).exists():
+                            messages.warning(request, f"{team} is still used in groups or games and was kept.")
+                            continue
+                        team.delete()
+                        continue
+                    if team:
+                        seed = request.POST.get(f"seed_{club.id}")
+                        team.seed = int(seed) if seed and seed.isdigit() else None
+                        team.name = request.POST.get(f"name_{club.id}", "").strip()
+                        team.save()
+            t.bump()
+        messages.success(request, "Saved.")
+        return redirect("manage_teams", t.slug)
+    entries = {tm.club_id: tm for tm in Team.objects.filter(tournament=t)}
+    clubs = [(c, entries.get(c.id)) for c in Club.objects.all()]
+    clubs.sort(key=lambda x: (x[1] is None, not x[0].active, x[0].name))
+    return render(request, "cup/manage/teams.html", ctx_for(t, "teams", clubs=clubs, count=len(entries)))
+
+
+@admin_required
+def groups(request, slug):
+    t = get_object_or_404(Tournament, slug=slug)
+    stages = list(t.stages.filter(kind=Stage.GROUPS))
+    if not stages:
+        stages = [Stage.objects.create(tournament=t, name="Group stage", kind=Stage.GROUPS, order=1)]
+    first = stages[0]
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            with transaction.atomic():
+                _groups_action(request, t, first, action)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        return redirect("manage_groups", t.slug)
+    state = TournamentState(t)
+    blocks = []
+    for stage in stages:
+        gs = []
+        for g in stage.groups.all():
+            members = [(slot, state.resolve(slot.source)) for slot in state.slots.get(g.id, [])]
+            gs.append({"g": g, "members": members, "games": len(state.games_in_group(g.id)),
+                       "rules_form": RulesForm(prefix=f"g{g.id}", inherit=True, initial_rules=g.rules,
+                                               inherited=merge_rules(t.rules, stage.rules).as_dict())})
+        blocks.append({"stage": stage, "groups": gs})
+    assigned = {r.team.id for b in blocks if b["stage"] == first for x in b["groups"] for _, r in x["members"] if r.team}
+    unassigned = [tm for tm in Team.objects.filter(tournament=t).select_related("club") if tm.id not in assigned]
+    return render(request, "cup/manage/groups.html", ctx_for(
+        t, "groups", blocks=blocks, first=first, unassigned=unassigned, rinks=t.rinks.all(),
+        schedules=Group.SCHEDULES, source_options=builder.source_options(t)))
+
+
+def _groups_action(request, t, first, action):
+    P = request.POST
+    if action == "draw":
+        count = max(1, min(8, int(P.get("count", 2))))
+        if Game.objects.filter(group__stage=first).exclude(status=Game.SCHEDULED).exists():
+            raise ValueError("Games have already been played")
+        first.groups.all().delete()
+        teams_ = list(Team.objects.filter(tournament=t).select_related("club"))
+        for i, members in enumerate(builder.snake_draw(teams_, count)):
+            g = Group.objects.create(stage=first, name=chr(65 + i), order=i)
+            builder.set_group_members(g, [tm.id for tm in members])
+        messages.success(request, f"{count} groups created by seed. Drag teams to change.")
+    elif action == "add_group":
+        stage = get_object_or_404(Stage, pk=P.get("stage"), tournament=t)
+        n = stage.groups.count()
+        Group.objects.create(stage=stage, name=P.get("name") or chr(65 + n), order=n)
+    elif action == "members":
+        # JSON-like payload from the drag & drop board: group_<id> = comma separated team ids
+        for g in first.groups.all():
+            ids = [int(x) for x in P.get(f"group_{g.id}", "").split(",") if x.strip().isdigit()]
+            current = [s.source.team_id for s in g.slots.select_related("source") if s.source.kind == Source.TEAM]
+            if ids != current:
+                if g.games.exclude(status=Game.SCHEDULED).exists():
+                    raise ValueError(f"Group {g.name} already has results")
+                builder.set_group_members(g, ids)
+                g.games.all().delete()
+        messages.success(request, "Groups saved.")
+    elif action == "settings":
+        g = get_object_or_404(Group, pk=P.get("group"), stage__tournament=t)
+        g.name = P.get("name", g.name).strip() or g.name
+        g.rink_id = int(P["rink"]) if P.get("rink") else None
+        g.schedule = P.get("schedule", g.schedule)
+        rules_form = RulesForm(P, prefix=f"g{g.id}", inherit=True)
+        if rules_form.is_valid():
+            g.rules = rules_form.rules()
+        g.save()
+        messages.success(request, f"{g.name} saved.")
+    elif action == "slots":
+        # placement groups: positions filled from sources
+        g = get_object_or_404(Group, pk=P.get("group"), stage__tournament=t)
+        keys = [k for k in P.getlist("source") if k]
+        g.slots.all().delete()
+        for pos, key in enumerate(keys, start=1):
+            src = builder.source_from_key(t, key)
+            if src:
+                GroupSlot.objects.create(group=g, position=pos, source=src)
+        builder.cleanup_sources(t)
+        messages.success(request, f"{g.name} saved.")
+    elif action == "delete_group":
+        g = get_object_or_404(Group, pk=P.get("group"), stage__tournament=t)
+        if g.games.exclude(status=Game.SCHEDULED).exists():
+            raise ValueError("This group already has results")
+        g.delete()
+        builder.cleanup_sources(t)
+    elif action == "add_stage":
+        order = max([s.order for s in t.stages.all()] + [0]) + 1
+        Stage.objects.create(tournament=t, name=P.get("name") or "Placement round", kind=Stage.GROUPS, order=order)
+    elif action == "games":
+        n = 0
+        for g in Group.objects.filter(stage__tournament=t):
+            n += builder.create_group_games(g)
+        messages.success(request, f"{n} group games created. Place them on the schedule next.")
+    refresh(t)
+
+
+@admin_required
+def playoffs(request, slug):
+    t = get_object_or_404(Tournament, slug=slug)
+    stage = t.stages.filter(kind=Stage.PLAYOFF).first() or Stage.objects.create(
+        tournament=t, name="Playoffs", kind=Stage.PLAYOFF, order=max([s.order for s in t.stages.all()] + [0]) + 1)
+    if request.method == "POST":
+        try:
+            with transaction.atomic():
+                _playoffs_action(request, t, stage)
+                refresh(t)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        return redirect("manage_playoffs", t.slug)
+    state = TournamentState(t)
+    matchups = []
+    for b in Bracket.objects.filter(stage__tournament=t).order_by("stage__order", "order"):
+        rows = []
+        for m in b.matchups.all():
+            rows.append({"m": m, "home": m.home_source.as_key() if m.home_source else "",
+                         "away": m.away_source.as_key() if m.away_source else "",
+                         "games": m.games.count()})
+        matchups.append({"b": b, "rows": rows})
+    return render(request, "cup/manage/playoffs.html", ctx_for(
+        t, "playoffs", stage=stage, matchups=matchups, brackets=bracket_view(state),
+        source_options=builder.source_options(t), team_count=t.teams.count()))
+
+
+def _playoffs_action(request, t, stage):
+    P = request.POST
+    action = P.get("action")
+    if action == "template":
+        size = int(P.get("size", 4))
+        first = int(P["first_place"]) if P.get("first_place") else None
+        offset = int(P.get("offset") or 0)
+        b = builder.create_bracket(
+            t, stage, P.get("name") or "Champions Playoff", size, first, int(P.get("best_of") or 1),
+            int(P.get("final_best_of") or P.get("best_of") or 1), placement=P.get("placement") == "1",
+            entrants=builder.default_entrants(t, size, offset),
+            code_prefix=P.get("prefix", ""))
+        if P.get("losers") == "1" and size == 8:
+            builder.create_losers_bracket(t, stage, P.get("losers_name") or "Contenders Playoff", b,
+                                          (first or 1) + 4, int(P.get("best_of") or 1))
+        messages.success(request, f"{b.name} created. Check who plays where below.")
+    elif action == "add_matchup":
+        b = get_object_or_404(Bracket, pk=P.get("bracket"), stage__tournament=t)
+        n = b.matchups.count() + 1
+        Matchup.objects.create(bracket=b, code=P.get("code") or f"M{n}", round_name=P.get("round_name", ""),
+                               round=int(P.get("round") or 1), order=n)
+    elif action == "add_bracket":
+        Bracket.objects.create(stage=stage, name=P.get("name") or "Playoff", order=stage.brackets.count())
+    elif action == "save":
+        for m in Matchup.objects.filter(bracket__stage__tournament=t):
+            if f"code_{m.id}" not in P:
+                continue
+            m.code = P.get(f"code_{m.id}", m.code).strip() or m.code
+            m.round_name = P.get(f"round_name_{m.id}", "").strip()
+            m.round = int(P.get(f"round_{m.id}") or 1)
+            best_of = int(P.get(f"best_of_{m.id}") or 1)
+            if best_of != m.best_of and m.games.exclude(status=Game.SCHEDULED).exists():
+                raise ValueError(f"{m.code}: games already played, best-of can't change")
+            m.best_of = best_of if best_of in (1, 3, 5, 7) else 1
+            m.winner_place = int(P[f"wp_{m.id}"]) if P.get(f"wp_{m.id}") else None
+            m.loser_place = int(P[f"lp_{m.id}"]) if P.get(f"lp_{m.id}") else None
+            m.home_source = builder.source_from_key(t, P.get(f"home_{m.id}"), m.home_source)
+            m.away_source = builder.source_from_key(t, P.get(f"away_{m.id}"), m.away_source)
+            m.save()
+        for b in Bracket.objects.filter(stage__tournament=t):
+            if P.get(f"bname_{b.id}"):
+                b.name = P[f"bname_{b.id}"].strip()
+                b.save()
+        messages.success(request, "Playoffs saved.")
+    elif action == "delete_matchup":
+        m = get_object_or_404(Matchup, pk=P.get("matchup"), bracket__stage__tournament=t)
+        if m.games.exclude(status=Game.SCHEDULED).exists():
+            raise ValueError("This matchup has results")
+        m.delete()
+    elif action == "delete_bracket":
+        b = get_object_or_404(Bracket, pk=P.get("bracket"), stage__tournament=t)
+        if Game.objects.filter(matchup__bracket=b).exclude(status=Game.SCHEDULED).exists():
+            raise ValueError("This bracket has results")
+        b.delete()
+    elif action == "games":
+        n = 0
+        for m in Matchup.objects.filter(bracket__stage__tournament=t):
+            n += builder.create_matchup_games(m)
+        messages.success(request, f"{n} playoff games created. Place them on the schedule next.")
+    builder.cleanup_sources(t)
+
+
+@admin_required
+def schedule(request, slug):
+    t = get_object_or_404(Tournament, slug=slug)
+    rules = t.effective_rules
+    if request.method == "POST":
+        P = request.POST
+        action = P.get("action")
+        with transaction.atomic():
+            if action == "generate":
+                start = timezone.make_aware(datetime.combine(t.date, time.fromisoformat(P.get("start") or "09:00")))
+                warnings = builder.generate_schedule(t, start, int(P.get("slot") or rules.slot_minutes),
+                                                     assign_duty=P.get("duties") == "1",
+                                                     only_unscheduled=P.get("only_new") == "1")
+                for w in warnings:
+                    messages.warning(request, w)
+                messages.success(request, "Schedule generated. Drag games to adjust.")
+            elif action == "duties":
+                for w in builder.auto_duties(t, overwrite=P.get("overwrite") == "1"):
+                    messages.warning(request, w)
+                refresh(t)
+                messages.success(request, "Duty teams assigned.")
+            elif action == "shift":
+                start = timezone.make_aware(datetime.combine(t.date, time.fromisoformat(P.get("from"))))
+                n = builder.shift_from(t, start, int(P.get("minutes") or 0))
+                messages.success(request, f"{n} games moved.")
+            elif action == "add_game":
+                g = Game.objects.create(tournament=t, code=P.get("code") or "X")
+                return redirect("manage_game", g.pk)
+        return redirect("manage_schedule", t.slug)
+    state = TournamentState(t)
+    rinks, rows, unplaced = builder.grid(t, state)
+    problems = builder.conflicts(t, state)
+    from ..services.present import game_card
+
+    cards = {g.id: game_card(state, g) for g in state.games}
+    first_start = rows[0][0] if rows else None
+    if rows:
+        next_time = rows[-1][0] + timedelta(minutes=rules.slot_minutes)
+    else:
+        next_time = timezone.make_aware(datetime.combine(t.date, time(9, 0)))
+    return render(request, "cup/manage/schedule.html", ctx_for(
+        t, "schedule", rinks=rinks, rows=rows, unplaced=unplaced, problems=problems, cards=cards,
+        rules=rules, first_start=first_start, next_time=next_time,
+        problem_count=sum(len(v) for v in problems.values())))
+
+
+@admin_required
+@require_POST
+def move(request, slug):
+    t = get_object_or_404(Tournament, slug=slug)
+    game = get_object_or_404(Game, pk=request.POST.get("game"), tournament=t)
+    if game.status != Game.SCHEDULED:
+        return JsonResponse({"error": "Game already started"}, status=400)
+    start = datetime.fromisoformat(request.POST["start"])
+    if timezone.is_naive(start):
+        start = timezone.make_aware(start)
+    builder.move_game(game, start, int(request.POST["rink"]))
+    return JsonResponse({"ok": True})
+
+
+@admin_required
+def game_edit(request, pk):
+    game = get_object_or_404(Game.objects.select_related("tournament"), pk=pk)
+    t = game.tournament
+    form = GameEditForm(request.POST or None, instance=game)
+    if request.method == "POST":
+        P = request.POST
+        action = P.get("action", "save")
+        with transaction.atomic():
+            if action == "save" and form.is_valid():
+                game = form.save(commit=False)
+                if not game.matchup_id or game.home_source_id:
+                    if "home" in P:
+                        game.home_source = builder.source_from_key(t, P.get("home"), game.home_source)
+                        game.away_source = builder.source_from_key(t, P.get("away"), game.away_source)
+                game.duty_source = builder.source_from_key(t, P.get("duty"), game.duty_source) if P.get("duty") else None
+                if game.status == Game.FINISHED and not game.ended_at:
+                    game.ended_at = clock.now()
+                    game.finalized_by = request.user
+                game.save()
+                if game.status in (Game.FINISHED, Game.LIVE):
+                    _fix_teams(game)
+                    game.home_score, game.away_score = compute_score(game)
+                    game.save(update_fields=["home_score", "away_score"])
+                AuditLog.objects.create(tournament=t, game=game, user=request.user, action="admin_edit",
+                                        detail={k: v for k, v in P.items() if k != "csrfmiddlewaretoken"})
+                messages.success(request, "Saved.")
+            elif action == "add_event":
+                _fix_teams(game)
+                kind = P.get("kind")
+                team_id = int(P.get("team"))
+                seconds = None
+                if P.get("minute"):
+                    mm, _, ss = P["minute"].partition(":")
+                    seconds = int(mm) * 60 + int(ss or 0)
+                GameEvent.objects.create(
+                    uuid=str(uuid4()), game=game, kind=kind, team_id=team_id, seconds=seconds,
+                    phase=P.get("phase") or "reg", source="manual", created_by=request.user,
+                    player_id=P.get("player") or None, assist_id=P.get("assist") or None,
+                    assist_state="assisted" if P.get("assist") else (P.get("assist_state") or "unknown"),
+                    penalty_type=P.get("penalty_type", "") if kind == "penalty" else "",
+                    penalty_reason=P.get("reason", "") if kind == "penalty" else "")
+                update_strengths(game)
+                game.home_score, game.away_score = compute_score(game)
+                game.save(update_fields=["home_score", "away_score"])
+            elif action == "delete_event":
+                GameEvent.objects.filter(game=game, pk=P.get("event")).update(deleted_at=clock.now(),
+                                                                                deleted_by=request.user)
+                update_strengths(game)
+                game.home_score, game.away_score = compute_score(game)
+                game.save(update_fields=["home_score", "away_score"])
+            elif action == "delete_game":
+                if game.status != Game.SCHEDULED:
+                    messages.error(request, "Only games that have not started can be deleted.")
+                else:
+                    game.delete()
+                    refresh(t)
+                    return redirect("manage_schedule", t.slug)
+            refresh(t)
+        return redirect("manage_game", game.pk)
+    state = TournamentState(t)
+    game = next(g for g in state.games if g.pk == game.pk)
+    home, away = state.game_sides(game)
+    events = game.events.filter(deleted_at__isnull=True).select_related("player", "assist", "team__club")
+    players = {}
+    for side in (home, away):
+        if side.team:
+            players[side.team.id] = list(TeamPlayer.objects.filter(team=side.team).select_related("person"))
+    return render(request, "cup/manage/game.html", ctx_for(
+        t, "schedule", game=game, form=form, home=home, away=away, events=events, players=players,
+        source_options=builder.source_options(t, exclude_matchup=game.matchup),
+        home_key=game.home_source.as_key() if game.home_source else "",
+        away_key=game.away_source.as_key() if game.away_source else "",
+        duty_key=game.duty_source.as_key() if game.duty_source else "",
+        penalty_types=[(k, v[0]) for k, v in PENALTY_TYPES.items()],
+        penalty_reasons=[(k, v[0]) for k, v in PENALTY_REASONS.items()],
+        log=game.log.select_related("user")[:20]))
+
+
+def _fix_teams(game: Game):
+    """Make sure a game being scored has its teams set (resolved now)."""
+    if game.home_team_id and game.away_team_id:
+        return
+    state = TournamentState(game.tournament)
+    g = next(x for x in state.games if x.pk == game.pk)
+    home, away = state.game_sides(g)
+    game.home_team, game.away_team = home.team, away.team
+    game.save(update_fields=["home_team", "away_team"])
+
+
+@admin_required
+def delete_tournament(request, slug):
+    t = get_object_or_404(Tournament, slug=slug)
+    if request.method == "POST" and request.POST.get("confirm") == t.name:
+        t.delete()
+        messages.success(request, "Tournament deleted.")
+        return redirect("manage")
+    return render(request, "cup/manage/delete.html", ctx_for(t, "basics"))
+

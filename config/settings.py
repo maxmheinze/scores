@@ -72,7 +72,8 @@ MIDDLEWARE = [
     "axes.middleware.AxesMiddleware",
 ]
 if DEV_TOOLS:
-    MIDDLEWARE.append("devtools.middleware.ActAsMiddleware")
+    MIDDLEWARE.insert(MIDDLEWARE.index("django.contrib.messages.middleware.MessageMiddleware"),
+                      "devtools.middleware.ActAsMiddleware")
 
 ROOT_URLCONF = "config.urls"
 
@@ -88,7 +89,8 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.i18n",
                 "cup.context.site",
-            ],
+            ]
+            + (["devtools.context.devbar"] if DEV_TOOLS else []),
         },
     },
 ]

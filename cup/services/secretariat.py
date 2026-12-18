@@ -1,0 +1,201 @@
+"""Match secretariat actions. Every action is validated, logged and bumps the live version."""
+
+from __future__ import annotations
+
+from django.db import transaction
+
+from .. import clock, policies
+from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES
+from ..models import AuditLog, Game, GameEvent, Person, TeamPlayer
+from .present import game_clock
+from .state import compute_score, refresh, update_strengths
+
+
+class ActionError(Exception):
+    pass
+
+
+def game_seconds(game: Game, now=None) -> int | None:
+    """Current game time in seconds since the start of the game."""
+    rules = game.rules
+    elapsed = game_clock(game, now)
+    if game.phase == "so":
+        return None
+    if game.phase == "ot":
+        return rules.regulation_seconds + min(elapsed, rules.overtime_minutes * 60)
+    return (game.period - 1) * rules.period_seconds + min(elapsed, rules.period_seconds)
+
+
+def _stop_clock(game: Game, now):
+    if game.clock_running_since:
+        game.clock_elapsed = game_clock(game, now)
+        game.clock_running_since = None
+
+
+def _person_for(team_id: int, person_id) -> Person | None:
+    if not person_id:
+        return None
+    tp = TeamPlayer.objects.filter(team_id=team_id, person_id=person_id).select_related("person").first()
+    if not tp:
+        raise ActionError("Player is not on this team")
+    return tp.person
+
+
+@transaction.atomic
+def perform(game: Game, user, data: dict) -> dict:
+    game = Game.objects.select_for_update().get(pk=game.pk)
+    action = data.get("action")
+    now = clock.now()
+    rules = game.rules
+    info = {}
+
+    if action == "reopen":
+        if not policies.can_reopen(user, game):
+            raise ActionError("The game can no longer be reopened")
+    elif not policies.can_run_secretariat(user, game):
+        raise ActionError("Not allowed")
+
+    if action == "start":
+        if game.status != Game.SCHEDULED:
+            raise ActionError("Game already started")
+        if not (game.home_team_id and game.away_team_id):
+            raise ActionError("Teams are not known yet")
+        game.status, game.started_at, game.started_by = Game.LIVE, now, user
+        game.phase, game.period, game.clock_elapsed, game.clock_running_since = "reg", 1, 0, now
+        game.home_score = game.away_score = 0
+    elif action in ("pause", "resume", "set_clock", "next_period", "start_overtime", "start_shootout"):
+        _require_live(game)
+        if action == "pause":
+            _stop_clock(game, now)
+        elif action == "resume":
+            if not game.clock_running_since:
+                game.clock_running_since = now
+        elif action == "set_clock":
+            seconds = int(data.get("seconds", 0))
+            game.clock_elapsed = max(0, seconds)
+            game.clock_running_since = now if game.clock_running_since else None
+        elif action == "next_period":
+            if game.phase != "reg" or game.period >= rules.periods:
+                raise ActionError("No further period")
+            game.period += 1
+            game.clock_elapsed, game.clock_running_since = 0, None
+        elif action == "start_overtime":
+            if not rules.overtime or game.phase != "reg":
+                raise ActionError("No overtime in this game")
+            game.phase, game.clock_elapsed, game.clock_running_since = "ot", 0, None
+        elif action == "start_shootout":
+            if not rules.shootout or game.phase == "so":
+                raise ActionError("No shootout in this game")
+            _stop_clock(game, now)
+            game.phase = "so"
+    elif action in ("goal", "penalty"):
+        _require_live(game)
+        info = _add_event(game, user, data, now)
+    elif action == "delete_event":
+        _require_live(game)
+        ev = GameEvent.objects.filter(game=game, uuid=data.get("uuid"), deleted_at__isnull=True).first()
+        if ev:
+            ev.deleted_at, ev.deleted_by = now, user
+            ev.save(update_fields=["deleted_at", "deleted_by"])
+    elif action == "end_game":
+        _require_live(game)
+        _stop_clock(game, now)
+        home, away = compute_score(game)
+        if home == away and game.matchup_id and game.phase != "so" and not data.get("force"):
+            raise ActionError("A playoff game cannot end in a tie")
+        game.status, game.ended_at, game.finalized_by = Game.FINISHED, now, user
+        game.result_type = game.phase
+    elif action == "reopen":
+        game.status, game.ended_at, game.finalized_by = Game.LIVE, None, None
+    else:
+        raise ActionError("Unknown action")
+
+    if game.status in (Game.LIVE, Game.FINISHED):
+        game.home_score, game.away_score = compute_score(game)
+    game.save()
+    update_strengths(game)
+    AuditLog.objects.create(tournament=game.tournament, game=game, user=user, action=action,
+                            detail={k: v for k, v in data.items() if k != "action"})
+    if action in ("end_game", "reopen", "start"):
+        refresh(game.tournament)
+    else:
+        game.tournament.bump()
+    return info
+
+
+def _require_live(game: Game):
+    if game.status != Game.LIVE:
+        raise ActionError("Game is not running")
+
+
+def _add_event(game: Game, user, data: dict, now) -> dict:
+    uuid = str(data.get("uuid") or "")[:40]
+    if not uuid:
+        raise ActionError("Missing event id")
+    if GameEvent.objects.filter(uuid=uuid).exists():
+        return {"duplicate": True}  # sent twice (offline queue): ignore
+    team_id = int(data.get("team"))
+    if team_id not in (game.home_team_id, game.away_team_id):
+        raise ActionError("Team is not playing")
+    seconds = data.get("seconds")
+    seconds = game_seconds(game, now) if seconds in (None, "") else int(seconds)
+    event = GameEvent(uuid=uuid, game=game, team_id=team_id, kind=data["action"], seconds=seconds,
+                      period=game.period if game.phase == "reg" else None, phase=game.phase, created_by=user,
+                      player=_person_for(team_id, data.get("player")))
+    if event.kind == GameEvent.GOAL:
+        event.assist = _person_for(team_id, data.get("assist"))
+        event.assist_state = "assisted" if event.assist else (data.get("assist_state") or "unknown")
+        if event.assist and event.assist == event.player:
+            raise ActionError("Scorer and assist must differ")
+    else:
+        if game.phase == "so":
+            raise ActionError("No penalties during the shootout")
+        event.penalty_type = data.get("penalty_type") if data.get("penalty_type") in PENALTY_TYPES else "minor"
+        event.penalty_reason = data.get("reason") if data.get("reason") in PENALTY_REASONS else "unknown"
+    event.save()
+    return {"event": uuid}
+
+
+def state_json(game: Game, user) -> dict:
+    """Everything the secretariat screen needs."""
+    rules = game.rules
+    now = clock.now()
+
+    def side(team):
+        if not team:
+            return None
+        players = [{"id": tp.person_id, "num": tp.number, "name": tp.person.full_name}
+                   for tp in TeamPlayer.objects.filter(team=team).select_related("person")]
+        return {"id": team.id, "name": team.display_name, "short": team.short, "logo": team.logo_url,
+                "players": players}
+
+    events = []
+    for e in game.events.filter(deleted_at__isnull=True).select_related("player", "assist").order_by(
+            "phase", "seconds", "created_at"):
+        events.append({
+            "uuid": e.uuid, "kind": e.kind, "team": e.team_id, "clock": e.clock, "phase": e.phase,
+            "player": e.player.full_name if e.player else None, "assist": e.assist.full_name if e.assist else None,
+            "assist_state": e.assist_state, "strength": e.strength, "penalty_type": e.penalty_type,
+            "penalty_reason": e.penalty_reason,
+        })
+    reopen_until = None
+    if game.status == Game.FINISHED and game.ended_at:
+        from datetime import timedelta
+
+        reopen_until = (game.ended_at + timedelta(minutes=game.tournament.reopen_minutes)).isoformat()
+    return {
+        "id": game.id, "status": game.status, "phase": game.phase, "period": game.period,
+        "home": side(game.home_team), "away": side(game.away_team),
+        "score": [game.home_score or 0, game.away_score or 0],
+        "clock": {"elapsed": game_clock(game, now), "running": bool(game.clock_running_since)},
+        "server_now": now.isoformat(),
+        "rules": {"periods": rules.periods, "period_seconds": rules.period_seconds,
+                  "ot_seconds": rules.overtime_minutes * 60, "overtime": rules.overtime, "shootout": rules.shootout,
+                  "effective_time": rules.effective_time},
+        "is_playoff": bool(game.matchup_id),
+        "events": events,
+        "reopen_until": reopen_until,
+        "can_reopen": policies.can_reopen(user, game),
+        "is_admin": policies.is_admin(user),
+        "label": game.label,
+    }

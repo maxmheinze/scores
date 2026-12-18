@@ -1,0 +1,63 @@
+{% extends "cup/base.html" %}{% load cup static %}
+{% block content %}
+{% include "cup/manage/_steps.html" %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><form method="post" class="card-app h-100" data-confirm="Place all games that have not started? Times and rinks of these games are recalculated.">{% csrf_token %}<input type="hidden" name="action" value="generate">
+    <h3 class="mt-0">Generate schedule</h3>
+    <div class="d-flex gap-2 flex-wrap">
+      <div><label class="form-label">First game</label><input class="form-control form-control-sm" type="time" name="start" value="{% if first_start %}{{ first_start|time:'H:i' }}{% else %}09:00{% endif %}"></div>
+      <div><label class="form-label">Slot (min)</label><input class="form-control form-control-sm" name="slot" value="{{ rules.slot_minutes }}" style="width:80px" inputmode="numeric"></div>
+    </div>
+    <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="duties" value="1" id="du" checked><label class="form-check-label text-reset" for="du">Assign duty teams</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="only_new" value="1" id="on"><label class="form-check-label text-reset" for="on">Only games without a time</label></div>
+    <button class="btn btn-yellow btn-sm mt-2">Generate</button>
+    <p class="helptext mt-2">Group rink rules are respected, teams get rest where possible, playoff games come after the games they depend on.</p>
+  </form></div>
+  <div class="col-lg-6"><div class="card-app h-100">
+    <h3 class="mt-0">Adjust</h3>
+    <form method="post" class="d-flex gap-2 align-items-end flex-wrap mb-2">{% csrf_token %}<input type="hidden" name="action" value="shift">
+      <div><label class="form-label">Delay games from</label><input class="form-control form-control-sm" type="time" name="from" required></div>
+      <div><label class="form-label">by (min)</label><input class="form-control form-control-sm" name="minutes" value="5" style="width:70px"></div>
+      <button class="btn btn-sm btn-ghost">Shift</button>
+    </form>
+    <form method="post" class="d-flex gap-2 align-items-center mb-2">{% csrf_token %}<input type="hidden" name="action" value="duties">
+      <button class="btn btn-sm btn-ghost">Fill missing duty teams</button>
+      <label class="form-check-label text-reset small"><input class="form-check-input" type="checkbox" name="overwrite" value="1"> redo all</label>
+    </form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="add_game"><button class="btn btn-sm btn-ghost"><i class="bi bi-plus"></i> Add a game by hand</button></form>
+    <div class="mt-2 small">{% if problem_count %}<span class="text-warning"><i class="bi bi-exclamation-triangle"></i> {{ problem_count }} warning{{ problem_count|pluralize }} (orange cards)</span>{% else %}<span class="muted"><i class="bi bi-check2"></i> No conflicts</span>{% endif %}</div>
+  </div></div>
+</div>
+
+<p class="helptext">Drag a game onto another time or rink. Dropping onto a game swaps the two. Click the pencil to edit teams, duty, referee or the result.</p>
+<div class="grid-wrap"><table class="sched" id="sched" data-move-url="{% url 'manage_move' t.slug %}">
+  <thead><tr><th></th>{% for r in rinks %}<th>{{ r.name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for time, cells in rows %}
+    <tr><td class="time">{{ time|time:"H:i" }}</td>
+      {% for games in cells %}
+      <td class="cell" data-start="{{ time.isoformat }}" data-rink="{% for r in rinks %}{% if forloop.counter == forloop.parentloop.counter %}{{ r.id }}{% endif %}{% endfor %}">
+        {% for g in games %}{% with c=cards|get:g.id p=problems|get:g.id %}
+        <div class="gcard{% if g.status != 'scheduled' %} locked{% endif %}{% if p %} problem{% endif %}" {% if g.status == 'scheduled' %}draggable="true"{% endif %} data-game="{{ g.id }}">
+          <a class="edit" href="{% url 'manage_game' g.id %}"><i class="bi bi-pencil"></i></a>
+          <div><span class="code">{{ g.code }}</span><span class="muted">{{ c.label }}</span></div>
+          <div class="fw-semibold">{{ c.home.short }} – {{ c.away.short }}{% if g.has_score %} · {{ g.home_score }}:{{ g.away_score }}{% endif %}</div>
+          <div class="duty"><i class="bi bi-clipboard"></i> {{ c.duty|default:"no duty team" }}{% if g.referee %} · {{ g.referee }}{% endif %}</div>
+          {% for msg in p %}<div class="warn">{{ msg }}</div>{% endfor %}
+        </div>
+        {% endwith %}{% endfor %}
+      </td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  {% if next_time %}
+    <tr><td class="time muted">{{ next_time|time:"H:i" }}</td>{% for r in rinks %}<td class="cell" data-start="{{ next_time.isoformat }}" data-rink="{{ r.id }}"></td>{% endfor %}</tr>
+  {% endif %}
+  </tbody>
+</table></div>
+{% if unplaced %}
+<h3>Without time or rink</h3>
+<div class="tiles">{% for g in unplaced %}{% with c=cards|get:g.id %}<div class="gcard" draggable="true" data-game="{{ g.id }}"><a class="edit" href="{% url 'manage_game' g.id %}"><i class="bi bi-pencil"></i></a><span class="code">{{ g.code }}</span> {{ c.home.short }} – {{ c.away.short }}<div class="duty">{{ c.label }}</div></div>{% endwith %}{% endfor %}</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'cup/js/builder.js' %}"></script>{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "cup/base.html" %}{% load cup %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{% url 'manage' %}">Manage</a></div><h1>Clubs</h1></div><a class="btn btn-yellow ms-auto" href="{% url 'club_new' %}"><i class="bi bi-plus"></i> New club</a></div>
+<div class="card-app"><ul class="list">{% for c in clubs %}<li>{% if c.logo %}{% logo url=c.logo.url name=c.name size='sm' %}{% else %}{% logo name=c.name size='sm' %}{% endif %}<a class="grow text-reset fw-semibold" href="{% url 'club_edit' c.pk %}">{{ c.name }}</a><span class="muted small">{{ c.short_name }}{% if not c.active %} · inactive{% endif %}</span></li>{% endfor %}</ul></div>
+{% endblock %}
