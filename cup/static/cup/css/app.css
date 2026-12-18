@@ -278,3 +278,4 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .btn-back { padding: .6rem 1.1rem; font-size: 1rem; font-weight: 600; border-radius: 12px; }
 .btn-back .bi { margin-right: 4px; }
 .brand .name .scores { color: #8a96a3; }
+.score .vs.colon { font-size: .85em; margin: 0 .14em; position: relative; top: -.04em; }

@@ -13,7 +13,7 @@
       <span class="tname fs-6">{{ card.home.name }}</span>{% if card.home.provisional and card.home.team %}<span class="prov">{{ card.home.label }}</span>{% endif %}
     </div>
     <div class="score" style="font-size:3.4rem">
-      {% if card.is_live or card.is_final %}{{ card.home.score|default:0 }}<span class="vs">:</span>{{ card.away.score|default:0 }}{% else %}<span class="vs">{% if game.start %}{{ game.start|time:"H:i" }}{% else %}vs{% endif %}</span>{% endif %}
+      {% if card.is_live or card.is_final %}{{ card.home.score|default:0 }}<span class="vs colon">:</span>{{ card.away.score|default:0 }}{% else %}<span class="vs">{% if game.start %}{{ game.start|time:"H:i" }}{% else %}vs{% endif %}</span>{% endif %}
       {% if card.is_live %}<span class="clock"><span class="live-dot"></span>{% if game.phase == 'so' %}{% translate "Shootout" %}{% else %}{{ card.period_label }} <span data-clock="{{ card.clock_seconds }}" data-running="{{ card.clock_running|yesno:'1,0' }}" data-clock-at="{{ now.isoformat }}">{{ card.clock_seconds|mmss }}</span>{% endif %}</span>
       {% elif card.suffix %}<span class="suffix">{% if card.suffix == 'OT' %}{% translate "after overtime" %}{% elif card.suffix == 'SO' %}{% translate "after shootout" %}{% else %}{% translate "forfeit" %}{% endif %}</span>
       {% elif game.status == 'scheduled' and game.start %}<span class="suffix" data-countdown="{{ game.start.isoformat }}"></span>{% endif %}
