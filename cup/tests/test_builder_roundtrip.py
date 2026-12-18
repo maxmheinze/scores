@@ -82,3 +82,21 @@ def test_new_tournament_does_not_copy_demo(admin_client):
     t = Tournament.objects.get(name="Cup Z")
     assert t.venue != "Demo hall" and t.points_system == "3-1-0"
     assert Stage.objects.filter(tournament=t).count() == 2
+
+
+def test_group_ties_playoff_overtime(admin_client):
+    """Default: no overtime (ties allowed); a bracket switches overtime and shootout on."""
+    from cup.services.demo import create_demo
+    from cup.models import Bracket, Game
+
+    t = create_demo()
+    t.rules = {**t.rules, "overtime": False, "shootout": False}
+    t.save()
+    b = Bracket.objects.get(stage__tournament=t, name="Champions Playoff")
+    data = {"action": "save", f"bname_{b.id}": b.name, f"b{b.id}-rule_overtime": "1", f"b{b.id}-rule_shootout": "1"}
+    admin_client.post(reverse("manage_playoffs", args=[t.slug]), data)
+    b.refresh_from_db()
+    assert b.rules == {"overtime": True, "shootout": True}
+    group_game = Game.objects.filter(tournament=t, group__isnull=False).first()
+    final = Game.objects.get(tournament=t, matchup__bracket=b, matchup__code="F")
+    assert not group_game.rules.overtime and final.rules.overtime and final.rules.shootout

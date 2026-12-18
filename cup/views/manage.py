@@ -268,7 +268,9 @@ def playoffs(request, slug):
             rows.append({"m": m, "home": m.home_source.as_key() if m.home_source else "",
                          "away": m.away_source.as_key() if m.away_source else "",
                          "games": m.games.count()})
-        matchups.append({"b": b, "rows": rows})
+        matchups.append({"b": b, "rows": rows, "rules_form": RulesForm(
+            prefix=f"b{b.id}", inherit=True, initial_rules=b.rules,
+            inherited=merge_rules(t.rules, b.stage.rules).as_dict())})
     return render(request, "cup/manage/playoffs.html", ctx_for(
         t, "playoffs", stage=stage, matchups=matchups, brackets=bracket_view(state),
         source_options=builder.source_options(t), team_count=t.teams.count()))
@@ -316,7 +318,10 @@ def _playoffs_action(request, t, stage):
         for b in Bracket.objects.filter(stage__tournament=t):
             if P.get(f"bname_{b.id}"):
                 b.name = P[f"bname_{b.id}"].strip()
-                b.save()
+            rules_form = RulesForm(P, prefix=f"b{b.id}", inherit=True)
+            if rules_form.is_valid():
+                b.rules = rules_form.rules()
+            b.save()
         messages.success(request, "Playoffs saved.")
     elif action == "delete_matchup":
         m = get_object_or_404(Matchup, pk=P.get("matchup"), bracket__stage__tournament=t)

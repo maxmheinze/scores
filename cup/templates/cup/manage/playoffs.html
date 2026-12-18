@@ -43,6 +43,9 @@
     </tr>{% endfor %}</tbody>
   </table></div>
   <button class="btn btn-sm btn-ghost mt-2" form="add-m-{{ x.b.id }}"><i class="bi bi-plus"></i> Add matchup</button>
+  <details class="mt-2"><summary>Rules for this bracket{% if x.b.rules %} ({{ x.b.rules|length }} changed){% endif %}</summary>
+    <div class="row g-2 mt-1">{% for f in x.rules_form %}<div class="col-6 col-md-3"><label class="form-label">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
+  </details>
 </div>
 {% endfor %}
 <button class="btn btn-yellow">Save playoffs</button>
