@@ -2,6 +2,11 @@
 
 - Every club gets an Elo-style rating (start 1500) that moves after each game,
   a bit more for clear wins.
+- Older cups count less: at the start of every cup each rating moves part of the
+  way back to 1500 (line-ups change between cups), so a cup's influence fades
+  with every later cup.
+- Games of the cup being predicted move ratings much more (higher K), so with
+  every game played the current form outweighs the history.
 - Expected goals per team follow from the rating difference; goals are drawn from a
   Poisson distribution.
 - Remaining group games are simulated many times to estimate where each team finishes.
@@ -16,6 +21,8 @@ from .standings import Result, compute_table
 
 START = 1500.0
 K = 32.0
+K_CURRENT = 90.0  # games in the cup being predicted
+CARRY_OVER = 0.55  # share of a rating's distance from 1500 kept into the next cup
 AVG_GOALS = 2.6  # per team and game, roughly the Spital Cup average
 
 
@@ -23,14 +30,26 @@ def expected_score(r_a: float, r_b: float) -> float:
     return 1.0 / (1.0 + 10 ** ((r_b - r_a) / 400.0))
 
 
-def update_ratings(ratings: dict, results: list[tuple]) -> dict:
-    """results: chronological (club_a, club_b, goals_a, goals_b)."""
-    for a, b, ga, gb in results:
+def update_ratings(ratings: dict, results: list[tuple], current=None) -> dict:
+    """results: chronological (club_a, club_b, goals_a, goals_b[, cup]).
+
+    When a new cup starts, all ratings shrink towards START (CARRY_OVER). Games of
+    the cup `current` use the larger K_CURRENT."""
+    cup = None
+    for row in results:
+        a, b, ga, gb = row[:4]
+        this_cup = row[4] if len(row) > 4 else None
+        if this_cup != cup:
+            if cup is not None:
+                for club in ratings:
+                    ratings[club] = START + CARRY_OVER * (ratings[club] - START)
+            cup = this_cup
+        k = K_CURRENT if current is not None and this_cup == current else K
         ra, rb = ratings.get(a, START), ratings.get(b, START)
         exp_a = expected_score(ra, rb)
         actual = 1.0 if ga > gb else 0.0 if ga < gb else 0.5
         margin = math.log(abs(ga - gb) + 1) + 1 if ga != gb else 1.0
-        delta = K * margin * (actual - exp_a)
+        delta = k * margin * (actual - exp_a)
         ratings[a] = ra + delta
         ratings[b] = rb - delta
     return ratings

@@ -181,3 +181,17 @@ def test_predictions_are_probabilities():
     assert abs(pa + pt + pb - 1) < 1e-6 and pa > pb
     assert series_probability(0.6, 3) > 0.6
     assert abs(series_probability(0.5, 3) - 0.5) < 1e-9
+
+
+def test_old_cups_fade_and_current_cup_counts_more():
+    from cup.engine.predict import START, update_ratings
+
+    history = [("A", "B", 5, 0, 1)] * 4  # A dominated cup 1
+    after_one = update_ratings({}, history)
+    later = update_ratings({}, history + [("C", "D", 1, 1, 2)] * 3 + [("C", "D", 1, 1, 3)])
+    assert START < later["A"] < after_one["A"]  # two cups later the old dominance has faded
+    # in the current cup, B beating A twice outweighs the faded history
+    now = update_ratings({}, history + [("B", "A", 3, 1, 9)] * 2, current=9)
+    assert now["B"] > now["A"]
+    slow = update_ratings({}, history + [("B", "A", 3, 1, 9)] * 2)
+    assert slow["B"] < now["B"]
