@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:21+0100\n"
+"POT-Creation-Date: 2026-12-18 17:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -166,7 +166,7 @@ msgstr "Weniger Niederlagen"
 msgid "Fewer penalty minutes"
 msgstr "Weniger Strafminuten"
 
-#: cup/engine/standings.py:40
+#: cup/engine/standings.py:40 cup/templatetags/cup.py:69
 msgid "Seed"
 msgstr "Setzung"
 
@@ -679,7 +679,8 @@ msgid "Goals"
 msgstr "Tore"
 
 #: cup/templates/cup/_table.html:3 cup/templates/cup/club.html:10
-#: cup/templates/cup/stats.html:8 cup/templates/cup/team.html:16
+#: cup/templates/cup/standings.html:35 cup/templates/cup/stats.html:8
+#: cup/templates/cup/team.html:16
 msgid "Pts"
 msgstr "Pkt"
 
@@ -809,7 +810,7 @@ msgstr "Spieler:in"
 
 #: cup/templates/cup/club.html:10 cup/templates/cup/player.html:7
 #: cup/templates/cup/player.html:10 cup/templates/cup/stats.html:8
-#: cup/templates/cup/team.html:16
+#: cup/templates/cup/team.html:16 cup/templatetags/cup.py:69
 msgid "PIM"
 msgstr "Strafmin."
 
@@ -916,7 +917,7 @@ msgstr "Öffentliche Ansicht"
 msgid "Tournament"
 msgstr "Turnier"
 
-#: cup/templates/cup/manage/basics.html:14 cup/templates/cup/standings.html:36
+#: cup/templates/cup/manage/basics.html:14
 msgid "Tie-breakers"
 msgstr "Kriterien bei Punktgleichheit"
 
@@ -1822,7 +1823,7 @@ msgstr "(Noch) kein Sekretariatsdienst eingeteilt."
 msgid "Where you might finish"
 msgstr "Wo ihr landen könntet"
 
-#: cup/templates/cup/me.html:48 cup/templates/cup/standings.html:34
+#: cup/templates/cup/me.html:48 cup/templates/cup/standings.html:33
 #: cup/views/manage.py:28
 msgid "Playoffs"
 msgstr "Playoffs"
@@ -1982,21 +1983,10 @@ msgstr "Pkt/Spiel"
 msgid "+/- per game"
 msgstr "+/- pro Spiel"
 
-#: cup/templates/cup/standings.html:32
-msgid ""
-"Compared per game, because groups can differ in size. Head-to-head does not "
-"apply."
-msgstr "Pro Spiel verglichen, weil Gruppen unterschiedlich groß sein können. Direkte Vergleiche zählen hier nicht."
-
-#: cup/templates/cup/standings.html:36
-msgid "points"
-msgstr "Punkte"
-
-#: cup/templates/cup/standings.html:36
-msgid ""
-"If several teams are level, the criteria are applied again to the teams "
-"still level, using only their games against each other."
-msgstr "Liegen mehrere Teams gleichauf, werden die Kriterien erneut auf die noch gleichauf liegenden Teams angewendet, nur mit ihren Spielen gegeneinander."
+#: cup/templates/cup/standings.html:35
+msgctxt "short"
+msgid "Tie-breakers"
+msgstr "Reihung"
 
 #: cup/templates/cup/team.html:8
 msgid "Club page"
@@ -2130,6 +2120,34 @@ msgstr "Erledigt. Wenn wir die E-Mail-Adresse kennen, ist eine Nachricht unterwe
 #: cup/templates/registration/password_reset_email.html:1
 msgid "Reset your Spital Cup password here:"
 msgstr "Hier kannst du dein Spital-Cup-Passwort zurücksetzen:"
+
+#: cup/templatetags/cup.py:67
+msgid "H2H Pts"
+msgstr "DV Pkt"
+
+#: cup/templatetags/cup.py:67
+msgid "H2H GD"
+msgstr "DV TD"
+
+#: cup/templatetags/cup.py:67
+msgid "H2H GF"
+msgstr "DV Tore"
+
+#: cup/templatetags/cup.py:68
+msgid "GD"
+msgstr "TD"
+
+#: cup/templatetags/cup.py:68
+msgid "GF"
+msgstr "Tore"
+
+#: cup/templatetags/cup.py:68
+msgid "W"
+msgstr "S"
+
+#: cup/templatetags/cup.py:69
+msgid "L"
+msgstr "N"
 
 #: cup/views/manage.py:27
 msgid "Basics"

@@ -324,3 +324,4 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .sec-pen.waiting b { font-size: 1.15rem; }
 .board-pens .waiting, .board-pens .personal { color: var(--muted); }
 .tag-pp { display: inline-block; background: #ffe24a; color: #1d2b38; font-weight: 700; font-size: .62rem; padding: 0 .3rem; border-radius: .25rem; margin-left: .3rem; vertical-align: middle; letter-spacing: .04em; }
+.tb-line abbr { text-decoration: none; cursor: help; }

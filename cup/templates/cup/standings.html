@@ -29,11 +29,10 @@
       <thead><tr><th></th><th class="team-cell">{% translate "Team" %}</th><th>{% translate "Group" %}</th><th>{% translate "GP" %}</th><th>{% translate "Pts/game" %}</th><th>{% translate "+/- per game" %}</th></tr></thead>
       <tbody>{% for row, group, team, ppg, gdpg in c.rows %}<tr><td class="rank">{{ forloop.counter }}</td><td class="team-cell"><a href="{% url 'team' team.pk %}">{% logo team size='xs' %}{{ team.display_name }}</a></td><td>{{ group.name }}</td><td>{{ row.gp }}</td><td>{{ ppg|floatformat:2 }}</td><td>{{ gdpg|floatformat:2 }}</td></tr>{% endfor %}</tbody>
     </table></div>
-    <p class="notes">{% translate "Compared per game, because groups can differ in size. Head-to-head does not apply." %}</p>
   {% endfor %}
   {% if brackets or playoff_tables %}<h2>{% translate "Playoffs" %}</h2>{% include "cup/_bracket.html" %}{% include "cup/_playoff_tables.html" %}{% endif %}
   {% if tiebreakers %}
-  <p class="notes mt-4"><strong>{% translate "Tie-breakers" %}:</strong> {% translate "points" %}{% for k in tiebreakers %}, {% get_current_language as LANG %}{% if LANG == 'de' %}{{ k|tiebreaker }}{% else %}{{ k|tiebreaker|lower }}{% endif %}{% endfor %}. {% translate "If several teams are level, the criteria are applied again to the teams still level, using only their games against each other." %}</p>
+  <p class="notes mt-4 tb-line"><strong>{% translate "Tie-breakers" context "short" %}:</strong> {% translate "Pts" %}{% for k in tiebreakers %} › <abbr title="{{ k|tiebreaker }}">{{ k|tiebreaker_short }}</abbr>{% endfor %}</p>
   {% endif %}
 </div>
 {% endblock %}

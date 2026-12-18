@@ -2,7 +2,7 @@ from django import template
 from django.utils.html import format_html
 
 from .. import policies
-from django.utils.translation import get_language
+from django.utils.translation import get_language, gettext_lazy
 
 from ..engine.penalties import PENALTY_REASONS, penalty_label
 from ..engine.standings import TIEBREAKERS
@@ -61,6 +61,18 @@ def penalty_type(key, game=None):
 @register.filter
 def penalty_reason(key):
     return PENALTY_REASONS.get(key, (key, key))[_lang()]
+
+
+TIEBREAKER_SHORT = {
+    "h2h_points": gettext_lazy("H2H Pts"), "h2h_gd": gettext_lazy("H2H GD"), "h2h_gf": gettext_lazy("H2H GF"),
+    "gd": gettext_lazy("GD"), "gf": gettext_lazy("GF"), "wins": gettext_lazy("W"),
+    "fewer_losses": gettext_lazy("L"), "pim": gettext_lazy("PIM"), "seed": gettext_lazy("Seed"),
+}
+
+
+@register.filter
+def tiebreaker_short(key):
+    return TIEBREAKER_SHORT.get(key, key)
 
 
 @register.filter
