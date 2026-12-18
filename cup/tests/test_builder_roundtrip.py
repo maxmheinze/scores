@@ -183,3 +183,16 @@ def test_empty_placement_stages_disappear(admin_client):
     html = admin_client.get(reverse("manage_groups", args=[t.slug])).content.decode()
     assert "Placement round" not in html
     assert not Stage.objects.filter(tournament=t, name="Placement round").exists()
+
+
+def test_continue_buttons_create_games_and_keep_times(admin_client):
+    from cup.services.demo import create_demo
+    from cup.models import Game
+
+    t = create_demo()
+    before = dict(Game.objects.filter(tournament=t).values_list("id", "start"))
+    res = admin_client.post(reverse("manage_groups", args=[t.slug]), {"action": "games"})
+    assert res.url == reverse("manage_playoffs", args=[t.slug])
+    res = admin_client.post(reverse("manage_playoffs", args=[t.slug]), {"action": "games"})
+    assert res.url == reverse("manage_schedule", args=[t.slug])
+    assert dict(Game.objects.filter(tournament=t).values_list("id", "start")) == before

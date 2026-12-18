@@ -272,11 +272,16 @@ def create_group_games(group: Group) -> int:
     if group.schedule == "manual":
         return 0
     t = group.stage.tournament
+    positions = [s.position for s in group.slots.all()]
+    rounds = round_robin(positions, double=group.schedule == "double")
+    wanted = sorted((h, a) for pairs in rounds for h, a in pairs)
+    existing = sorted((g.home_source.rank, g.away_source.rank) for g in group.games.select_related(
+        "home_source", "away_source") if g.home_source and g.away_source)
+    if existing == wanted and group.games.count() == len(wanted):
+        return 0  # already up to date: keep the games and their times
     if group.games.exclude(status=Game.SCHEDULED).exists():
         raise ValueError(f"Group {group.name} has games that already started")
     group.games.all().delete()
-    positions = [s.position for s in group.slots.all()]
-    rounds = round_robin(positions, double=group.schedule == "double")
     n = 0
     for rnd, pairs in enumerate(rounds, start=1):
         for home, away in pairs:

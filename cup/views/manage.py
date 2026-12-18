@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import models, transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -164,11 +164,12 @@ def groups(request, slug):
     if request.method == "POST":
         action = request.POST.get("action")
         try:
+            go = None
             with transaction.atomic():
-                _groups_action(request, t, first, action)
+                go = _groups_action(request, t, first, action)
         except ValueError as exc:
             messages.error(request, str(exc))
-        return redirect("manage_groups", t.slug)
+        return redirect(go or "manage_groups", t.slug)
     state = TournamentState(t)
     blocks = []
     for stage in stages:
@@ -244,7 +245,11 @@ def _groups_action(request, t, first, action):
         n = 0
         for g in Group.objects.filter(stage__tournament=t, stage__kind=Stage.GROUPS):
             n += builder.create_group_games(g)
-        messages.success(request, f"{n} group games created. Place them on the schedule next.")
+        total = Game.objects.filter(tournament=t, group__stage__kind=Stage.GROUPS).count()
+        messages.success(request, f"Group games are ready: {total} games"
+                                  + (f" ({n} new or changed)." if n else ", nothing changed."))
+        refresh(t)
+        return "manage_playoffs"
     refresh(t)
 
 
@@ -255,12 +260,13 @@ def playoffs(request, slug):
         tournament=t, name="Playoffs", kind=Stage.PLAYOFF, order=max([s.order for s in t.stages.all()] + [0]) + 1)
     if request.method == "POST":
         try:
+            go = None
             with transaction.atomic():
-                _playoffs_action(request, t, stage)
+                go = _playoffs_action(request, t, stage)
                 refresh(t)
         except ValueError as exc:
             messages.error(request, str(exc))
-        return redirect("manage_playoffs", t.slug)
+        return redirect(go or "manage_playoffs", t.slug)
     state = TournamentState(t)
     matchups = []
     for b in Bracket.objects.filter(stage__tournament=t).order_by("stage__order", "order"):
@@ -363,6 +369,10 @@ def _playoffs_action(request, t, stage):
                 g.schedule = schedule
                 g.save(update_fields=["schedule"])
                 builder.create_group_games(g)
+        if P.get("go") == "schedule":
+            builder.cleanup_sources(t)
+            _create_playoff_games(request, t, stage)
+            return "manage_schedule"
         messages.success(request, "Playoffs saved.")
     elif action == "delete_matchup":
         m = get_object_or_404(Matchup, pk=P.get("matchup"), bracket__stage__tournament=t)
@@ -381,14 +391,23 @@ def _playoffs_action(request, t, stage):
             raise ValueError("This bracket has results")
         b.delete()
     elif action == "games":
-        n = 0
-        for m in Matchup.objects.filter(bracket__stage__tournament=t):
-            n += builder.create_matchup_games(m)
-        for g in Group.objects.filter(stage=stage):
-            if not g.games.exists():
-                n += builder.create_group_games(g)
-        messages.success(request, f"{n} playoff games created. Place them on the schedule next.")
+        builder.cleanup_sources(t)
+        _create_playoff_games(request, t, stage)
+        return "manage_schedule"
     builder.cleanup_sources(t)
+
+
+def _create_playoff_games(request, t, stage):
+    """Create missing playoff games; games that are already right (and their times) are kept."""
+    n = 0
+    for m in Matchup.objects.filter(bracket__stage__tournament=t):
+        n += builder.create_matchup_games(m)
+    for g in Group.objects.filter(stage=stage):
+        n += builder.create_group_games(g)
+    total = Game.objects.filter(tournament=t).filter(models.Q(matchup__isnull=False) | models.Q(group__stage=stage)).count()
+    messages.success(request, f"Playoffs saved. {total} playoff games"
+                              + (f" ({n} new or changed)." if n else ", nothing changed.")
+                              + " Now place them on the schedule.")
 
 
 @admin_required

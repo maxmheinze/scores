@@ -24,7 +24,7 @@
 </div>
 
 {% if matchups or playoff_groups %}
-<form method="post" data-track-changes>{% csrf_token %}<input type="hidden" name="action" value="save">
+<form method="post" id="playoffs-form" data-track-changes>{% csrf_token %}<input type="hidden" name="action" value="save">
 {% for x in matchups %}
 <div class="card-app mb-3">
   <div class="d-flex gap-2 align-items-center mb-2"><input class="form-control fw-bold" name="bname_{{ x.b.id }}" value="{{ x.b.name }}" style="max-width:320px">
@@ -65,7 +65,7 @@
   </details>
 </div>
 {% endfor %}
-<button class="btn btn-yellow">Save playoffs</button>
+<button class="btn btn-ghost">Save</button>
 </form>
 {% for x in matchups %}
 <form method="post" id="del-b-{{ x.b.id }}" data-confirm="Delete {{ x.b.name }}?">{% csrf_token %}<input type="hidden" name="action" value="delete_bracket"><input type="hidden" name="bracket" value="{{ x.b.id }}"></form>
@@ -79,8 +79,7 @@
 <h2>Preview</h2>
 {% include "cup/_bracket.html" %}
 {% include "cup/_playoff_tables.html" %}
-<form method="post" class="mt-3 d-flex gap-2">{% csrf_token %}<input type="hidden" name="action" value="games">
-  <button class="btn btn-yellow">Create playoff games</button>
-  <a class="btn btn-ghost" href="{% url 'manage_schedule' t.slug %}">Next: schedule <i class="bi bi-arrow-right"></i></a>
-</form>
+<form method="post" class="mt-4" id="games-form">{% csrf_token %}<input type="hidden" name="action" value="games"></form>
+<button class="btn btn-yellow mt-4" {% if matchups or playoff_groups %}form="playoffs-form" name="go" value="schedule"{% else %}form="games-form"{% endif %}>Continue: schedule <i class="bi bi-arrow-right"></i></button>
+<p class="helptext mt-1">Saves the playoffs above and creates their games, or updates them if something changed. Games that are still right keep their times.</p>
 {% endblock %}
