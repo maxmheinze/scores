@@ -158,9 +158,15 @@
       h("button", { class: "pick special", onclick: () => onPick(value) }, label)));
   }
 
+  // With effective playing time the clock stops on every goal and penalty.
+  function stopForEvent() {
+    if (state.rules.effective_time && state.clock.running && state.phase !== "so") enqueue({ action: "pause" });
+  }
+
   function goalFlow(teamId) {
     const team = side(teamId);
     let seconds = gameSeconds();
+    stopForEvent();
     const timeInput = h("input", { class: "form-control form-control-sm", style: "width:90px", value: fmt(seconds), inputmode: "numeric" });
     const timeRow = state.phase === "so" ? h("p", { class: "muted small" }, "Shootout: log only the deciding goal.")
       : h("div", { class: "d-flex gap-2 align-items-center mb-3" }, h("span", { class: "muted small" }, "Game time"), timeInput);
@@ -185,6 +191,7 @@
   function penaltyFlow(teamId) {
     const team = side(teamId);
     const seconds = gameSeconds();
+    stopForEvent();
     const timeInput = h("input", { class: "form-control form-control-sm", style: "width:90px", value: fmt(seconds), inputmode: "numeric" });
     sheet("Penalty " + team.short, h("div", {},
       h("div", { class: "d-flex gap-2 align-items-center mb-3" }, h("span", { class: "muted small" }, "Game time"), timeInput),
