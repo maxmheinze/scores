@@ -947,7 +947,7 @@ msgstr "noch nicht begonnen"
 
 #: cup/templates/cup/club.html:3
 msgid "Edit club"
-msgstr "Verein bearbeiten"
+msgstr "Club bearbeiten"
 
 #: cup/templates/cup/club.html:4 cup/templates/cup/manage/club.html:17
 msgid "Tournaments"
@@ -1127,7 +1127,7 @@ msgstr "Turnier löschen"
 
 #: cup/templates/cup/manage/club.html:3
 msgid "Back to clubs"
-msgstr "Zurück zu den Vereinen"
+msgstr "Zurück zu den Clubs"
 
 #: cup/templates/cup/manage/club.html:3 cup/templates/cup/manage/game.html:3
 msgid "Public page"
@@ -1169,23 +1169,23 @@ msgstr "Noch keine."
 
 #: cup/templates/cup/manage/club.html:21
 msgid "Merge another club into this one"
-msgstr "Anderen Verein hier zusammenführen"
+msgstr "Anderen Club hier zusammenführen"
 
 #: cup/templates/cup/manage/club.html:22
 msgid ""
 "For duplicates or a club that renamed itself. Its teams, players and members "
 "move here and the other club is deleted. Past tournaments keep showing the "
 "name it played under."
-msgstr "Für Doppelte oder einen umbenannten Verein. Seine Teams, Spieler:innen und Mitglieder wandern hierher, der andere Verein wird gelöscht. Vergangene Turniere zeigen weiter den Namen, unter dem gespielt wurde."
+msgstr "Für Doppelte oder einen umbenannten Club. Seine Teams, Spieler:innen und Mitglieder wandern hierher, der andere Club wird gelöscht. Vergangene Turniere zeigen weiter den Namen, unter dem gespielt wurde."
 
 #: cup/templates/cup/manage/club.html:23
 #, python-format
 msgid "Merge the chosen club into %(n)s? This can't be undone."
-msgstr "Den gewählten Verein mit %(n)s zusammenführen? Das kann nicht rückgängig gemacht werden."
+msgstr "Den gewählten Club mit %(n)s zusammenführen? Das kann nicht rückgängig gemacht werden."
 
 #: cup/templates/cup/manage/club.html:24
 msgid "choose club…"
-msgstr "Verein wählen…"
+msgstr "Club wählen…"
 
 #: cup/templates/cup/manage/club.html:25
 #, python-format
@@ -1194,22 +1194,22 @@ msgstr "Mit %(n)s zusammenführen"
 
 #: cup/templates/cup/manage/club.html:30
 msgid "Split off a separate club"
-msgstr "Eigenen Verein abspalten"
+msgstr "Eigenen Club abspalten"
 
 #: cup/templates/cup/manage/club.html:31
 msgid ""
 "If two different clubs ended up as one. Tick the tournaments that belong to "
 "the other club: those teams, with their players and results, move to a new "
 "club. It starts with the same logo; change it afterwards."
-msgstr "Falls zwei verschiedene Vereine zu einem wurden. Hake die Turniere des anderen Vereins an: Diese Teams wandern mit Spieler:innen und Ergebnissen in einen neuen Verein. Er bekommt vorerst dasselbe Logo; das kannst du danach ändern."
+msgstr "Falls zwei verschiedene Clubs zu einem wurden. Hake die Turniere des anderen Clubs an: Diese Teams wandern mit Spieler:innen und Ergebnissen in einen neuen Club. Er bekommt vorerst dasselbe Logo; das kannst du danach ändern."
 
 #: cup/templates/cup/manage/club.html:32
 msgid "Create a new club with the ticked tournaments?"
-msgstr "Neuen Verein mit den angehakten Turnieren anlegen?"
+msgstr "Neuen Club mit den angehakten Turnieren anlegen?"
 
 #: cup/templates/cup/manage/club.html:33
 msgid "Name of the new club"
-msgstr "Name des neuen Vereins"
+msgstr "Name des neuen Clubs"
 
 #: cup/templates/cup/manage/club.html:35
 msgid "Also move members"
@@ -1221,11 +1221,11 @@ msgstr "Abspalten"
 
 #: cup/templates/cup/manage/clubs.html:4 cup/templates/cup/more.html:14
 msgid "Clubs"
-msgstr "Vereine"
+msgstr "Clubs"
 
 #: cup/templates/cup/manage/clubs.html:4 cup/templates/cup/manage/teams.html:23
 msgid "New club"
-msgstr "Neuer Verein"
+msgstr "Neuer Club"
 
 #: cup/templates/cup/manage/clubs.html:5
 msgid "· inactive"
@@ -1264,7 +1264,7 @@ msgstr "Personen &amp; Logins"
 
 #: cup/templates/cup/manage/dashboard.html:22
 msgid "Clubs &amp; logos"
-msgstr "Vereine &amp; Logos"
+msgstr "Clubs &amp; Logos"
 
 #: cup/templates/cup/manage/dashboard.html:23
 msgid "Raw data (Django admin)"
@@ -1930,7 +1930,7 @@ msgstr[1] "%(n)s Teams ausgewählt."
 msgid ""
 "Tick the clubs that take part; seeds are used for the group draw (1 = "
 "strongest)."
-msgstr "Hake die teilnehmenden Vereine an; die Setzung wird für die Gruppenauslosung verwendet (1 = stärkstes Team)."
+msgstr "Hake die teilnehmenden Clubs an; die Setzung wird für die Gruppenauslosung verwendet (1 = stärkstes Team)."
 
 #: cup/templates/cup/manage/teams.html:11
 msgid "inactive"
@@ -2164,7 +2164,7 @@ msgstr "Reihung"
 
 #: cup/templates/cup/team.html:8
 msgid "Club page"
-msgstr "Vereinsseite"
+msgstr "Clubseite"
 
 #: cup/templates/cup/team.html:8
 msgid "Edit players"
@@ -2221,7 +2221,7 @@ msgstr "Bestehende Spieler:innen hinzufügen"
 
 #: cup/templates/cup/team_players.html:32
 msgid "Club members"
-msgstr "Vereinsmitglieder"
+msgstr "Clubmitglieder"
 
 #: cup/templates/cup/team_players.html:34
 msgid "Anyone else"
@@ -2519,7 +2519,7 @@ msgstr "%(other)s mit %(person)s zusammengeführt."
 #: cup/views/people.py:207
 #, python-format
 msgid "Both clubs played in %(cups)s, so they can't be one club."
-msgstr "Beide Vereine haben bei %(cups)s gespielt, daher können sie nicht ein Verein sein."
+msgstr "Beide Clubs haben bei %(cups)s gespielt, daher können sie nicht ein Club sein."
 
 #: cup/views/people.py:250
 #, python-format
@@ -2533,18 +2533,18 @@ msgstr "Gib einen Namen ein und hake mindestens ein Turnier an."
 #: cup/views/people.py:260
 #, python-format
 msgid "A club called %(name)s exists already. Use merge there instead."
-msgstr "Einen Verein namens %(name)s gibt es schon. Nutze stattdessen dort das Zusammenführen."
+msgstr "Einen Club namens %(name)s gibt es schon. Nutze stattdessen dort das Zusammenführen."
 
 #: cup/views/people.py:262
 msgid "Leave at least one tournament with this club (or just rename it)."
-msgstr "Lass mindestens ein Turnier bei diesem Verein (oder benenne ihn einfach um)."
+msgstr "Lass mindestens ein Turnier bei diesem Club (oder benenne ihn einfach um)."
 
 #: cup/views/people.py:266
 #, python-format
 msgid "%(name)s is now a separate club with %(n)s tournament."
 msgid_plural "%(name)s is now a separate club with %(n)s tournaments."
-msgstr[0] "%(name)s ist jetzt ein eigener Verein mit %(n)s Turnier."
-msgstr[1] "%(name)s ist jetzt ein eigener Verein mit %(n)s Turnieren."
+msgstr[0] "%(name)s ist jetzt ein eigener Club mit %(n)s Turnier."
+msgstr[1] "%(name)s ist jetzt ein eigener Club mit %(n)s Turnieren."
 
 #: cup/views/people.py:310
 msgid "This email already has a login; no invitation sent."
