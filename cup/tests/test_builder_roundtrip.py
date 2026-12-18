@@ -226,3 +226,14 @@ def test_duties_never_clash_and_codes_unique(admin_client):
             assert duty.id not in by_slot[g.start], g.code
             checked += 1
     assert checked >= 30
+
+
+def test_finish_setup(admin_client):
+    admin_client.post(reverse("manage"), {"name": "Cup F", "date": "2027-01-06"})
+    t = Tournament.objects.get(name="Cup F")
+    html = admin_client.get(reverse("manage_schedule", args=[t.slug])).content.decode()
+    assert "Finish setup" in html
+    res = admin_client.post(reverse("manage_schedule", args=[t.slug]), {"action": "finish", "publish": "1"})
+    assert res.url == reverse("manage")
+    t.refresh_from_db()
+    assert t.published

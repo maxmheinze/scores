@@ -59,5 +59,20 @@
 <h3>Without time or rink</h3>
 <div class="tiles">{% for g in unplaced %}{% with c=cards|get:g.id %}<div class="gcard" draggable="true" data-game="{{ g.id }}"><a class="edit" href="{% url 'manage_game' g.id %}"><i class="bi bi-pencil"></i></a><span class="code">{{ g.code }}</span> {{ c.home.short }} – {{ c.away.short }}<div class="duty">{{ c.label }}</div></div>{% endwith %}{% endfor %}</div>
 {% endif %}
+<div class="card-app mt-4">
+  <h3 class="mt-0">Finish</h3>
+  <p class="helptext mt-0">Everything on this page is saved as you go (also every drag &amp; drop). Before you finish, check:</p>
+  <ul class="list-unstyled small mb-3">
+    <li><i class="bi {% if no_time %}bi-exclamation-triangle text-warning{% else %}bi-check-lg text-success{% endif %}"></i> {% if no_time %}{{ no_time }} game{{ no_time|pluralize }} without time or rink{% else %}All games have a time and rink{% endif %}</li>
+    <li><i class="bi {% if no_duty %}bi-exclamation-triangle text-warning{% else %}bi-check-lg text-success{% endif %}"></i> {% if no_duty %}{{ no_duty }} game{{ no_duty|pluralize }} without a match secretariat{% else %}Every game has a match secretariat{% endif %}</li>
+    <li><i class="bi {% if problem_count %}bi-exclamation-triangle text-warning{% else %}bi-check-lg text-success{% endif %}"></i> {% if problem_count %}{{ problem_count }} warning{{ problem_count|pluralize }} (orange cards above){% else %}No warnings{% endif %}</li>
+    <li><i class="bi {% if t.published %}bi-check-lg text-success{% else %}bi-eye-slash text-warning{% endif %}"></i> {% if t.published %}Visible to everyone{% else %}Only visible to admins so far{% endif %}</li>
+  </ul>
+  <form method="post" class="d-flex gap-3 align-items-center flex-wrap">{% csrf_token %}<input type="hidden" name="action" value="finish">
+    {% if not t.published %}<div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="publish" value="1" id="pub"><label class="form-check-label text-reset" for="pub">Make it visible to everyone now</label></div>{% endif %}
+    <button class="btn btn-yellow">Finish setup <i class="bi bi-check-lg"></i></button>
+  </form>
+  <p class="helptext mt-2 mb-0">You can come back to any step later. Changes are live immediately.</p>
+</div>
 {% endblock %}
 {% block scripts %}<script src="{% static 'cup/js/builder.js' %}"></script>{% endblock %}

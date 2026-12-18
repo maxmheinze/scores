@@ -440,6 +440,14 @@ def schedule(request, slug):
                 start = timezone.make_aware(datetime.combine(t.date, time.fromisoformat(P.get("from"))))
                 n = builder.shift_from(t, start, int(P.get("minutes") or 0))
                 messages.success(request, f"{n} games moved.")
+            elif action == "finish":
+                if P.get("publish") == "1" and not t.published:
+                    t.published = True
+                    t.save(update_fields=["published"])
+                    AuditLog.objects.create(tournament=t, user=request.user, action="publish")
+                messages.success(request, f"{t.name} is set up and everything is saved."
+                                 + (" It is visible to everyone." if t.published else " It is only visible to admins."))
+                return redirect("manage")
             elif action == "add_game":
                 g = Game.objects.create(tournament=t, code=P.get("code") or "X")
                 return redirect("manage_game", g.pk)
@@ -458,7 +466,9 @@ def schedule(request, slug):
     return render(request, "cup/manage/schedule.html", ctx_for(
         t, "schedule", rinks=rinks, rows=rows, unplaced=unplaced, problems=problems, cards=cards,
         rules=rules, first_start=first_start, next_time=next_time,
-        problem_count=sum(len(v) for v in problems.values())))
+        problem_count=sum(len(v) for v in problems.values()),
+        no_duty=sum(1 for g in state.games if g.status != Game.CANCELLED and not g.duty_source_id and not g.duty_team_id),
+        no_time=len(unplaced)))
 
 
 @admin_required
