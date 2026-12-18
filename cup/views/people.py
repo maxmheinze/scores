@@ -182,6 +182,19 @@ def merge_people(keep: Person, other: Person) -> None:
 # --- clubs (admins) --------------------------------------------------------------------------------
 
 
+def split_club(club: Club, name: str, teams: list, member_ids: list) -> Club:
+    """Move some tournaments (teams, with their players) and members to a new club."""
+    new = Club.objects.create(name=name, logo=club.logo.name if club.logo else "")
+    for team in teams:
+        if team.name == name:
+            team.name = ""  # the new club carries that name now
+        team.club = new
+        team.save()
+    ClubMembership.objects.filter(club=club, pk__in=member_ids).update(club=new)
+    AuditLog.objects.create(action="split_club", detail={"from": club.pk, "new": new.pk, "teams": [t.pk for t in teams]})
+    return new
+
+
 def merge_clubs(keep: Club, other: Club) -> None:
     """Move all teams and members of `other` to `keep` and delete `other` (duplicates, renamed clubs).
 
@@ -235,6 +248,21 @@ def club_edit(request, pk=None):
                 messages.success(request, f"{other.name} was merged into {club.name}.")
             except ValueError as exc:
                 messages.error(request, str(exc))
+            return redirect("club_edit", club.pk)
+        if action == "split":
+            name = request.POST.get("name", "").strip()
+            teams = list(club.teams.filter(pk__in=[x for x in request.POST.getlist("team") if x.isdigit()]))
+            if not name or not teams:
+                messages.error(request, "Enter a name and tick at least one tournament.")
+            elif Club.objects.filter(name__iexact=name).exists():
+                messages.error(request, f"A club called {name} exists already. Use merge there instead.")
+            elif len(teams) == club.teams.count():
+                messages.error(request, "Leave at least one tournament with this club (or just rename it).")
+            else:
+                with transaction.atomic():
+                    new = split_club(club, name, teams, [int(x) for x in request.POST.getlist("member") if x.isdigit()])
+                messages.success(request, f"{new.name} is now a separate club with {len(teams)} tournament(s).")
+                return redirect("club_edit", new.pk)
             return redirect("club_edit", club.pk)
         if action == "remove_member":
             ClubMembership.objects.filter(club=club, pk=request.POST.get("membership")).update(until=clock.now().date())

@@ -25,6 +25,20 @@
       <button class="btn btn-sm btn-danger-soft text-nowrap">Merge into {{ club.name }}</button>
     </form>
   </div></div>
+  {% if history|length > 1 %}
+  <div class="col-lg-6"><div class="card-app">
+    <h3 class="mt-0">Split off a separate club</h3>
+    <p class="helptext mt-0">If two different clubs ended up as one. Tick the tournaments that belong to the other club: those teams, with their players and results, move to a new club. It starts with the same logo; change it afterwards.</p>
+    <form method="post" data-confirm="Create a new club with the ticked tournaments?">{% csrf_token %}<input type="hidden" name="action" value="split">
+      <label class="form-label">Name of the new club</label><input class="form-control form-control-sm mb-2" name="name" required>
+      {% for tm in history %}<div class="form-check"><input class="form-check-input" type="checkbox" name="team" value="{{ tm.pk }}" id="sp{{ tm.pk }}"><label class="form-check-label text-reset" for="sp{{ tm.pk }}">{{ tm.tournament.name }}{% if tm.name %} <span class="muted small">as {{ tm.name }}</span>{% endif %}</label></div>{% endfor %}
+      {% if members %}<details class="mt-2"><summary>Also move members</summary>
+        {% for m in members %}{% if not m.until %}<div class="form-check"><input class="form-check-input" type="checkbox" name="member" value="{{ m.pk }}" id="mm{{ m.pk }}"><label class="form-check-label text-reset" for="mm{{ m.pk }}">{{ m.person.full_name }}</label></div>{% endif %}{% endfor %}
+      </details>{% endif %}
+      <button class="btn btn-sm btn-ghost mt-2">Split off</button>
+    </form>
+  </div></div>
+  {% endif %}
   {% endif %}
 </div>
 {% endblock %}

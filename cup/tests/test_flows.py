@@ -199,3 +199,18 @@ def test_merge_clubs(client, admin, db):
     Team.objects.create(tournament=t2, club=c)
     client.post(reverse("club_edit", args=[a.pk]), {"action": "merge", "other": c.pk})
     assert Club.objects.filter(pk=c.pk).exists()  # both played in New cup: refused
+
+
+def test_split_club(client, admin, db):
+    from cup.models import Club, Team, Tournament
+
+    client.force_login(admin)
+    a = Club.objects.create(name="Kreuzgasse Chargers I")
+    t1 = Tournament.objects.create(name="Old cup", date="2024-01-06", slug="old")
+    t2 = Tournament.objects.create(name="New cup", date="2025-01-06", slug="new")
+    old = Team.objects.create(tournament=t1, club=a, name="Kreuzgasse Chargers")
+    Team.objects.create(tournament=t2, club=a)
+    client.post(reverse("club_edit", args=[a.pk]), {"action": "split", "name": "Kreuzgasse Chargers", "team": [old.pk]})
+    old.refresh_from_db()
+    assert old.club.name == "Kreuzgasse Chargers" and old.club != a and old.name == ""
+    assert a.teams.count() == 1
