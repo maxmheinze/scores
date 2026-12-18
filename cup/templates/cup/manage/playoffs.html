@@ -23,7 +23,7 @@
 </div>
 
 {% if matchups %}
-<form method="post">{% csrf_token %}<input type="hidden" name="action" value="save">
+<form method="post" data-track-changes>{% csrf_token %}<input type="hidden" name="action" value="save">
 {% for x in matchups %}
 <div class="card-app mb-3">
   <div class="d-flex gap-2 align-items-center mb-2"><input class="form-control fw-bold" name="bname_{{ x.b.id }}" value="{{ x.b.name }}" style="max-width:320px">

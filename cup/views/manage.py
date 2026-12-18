@@ -39,6 +39,12 @@ def admin_required(view):
     return wrapper
 
 
+def _next_step(request, default: str) -> str:
+    """After saving: stay on the step, or go to the step named by the button that was pressed."""
+    go = request.POST.get("go")
+    return f"manage_{go}" if go in dict(STEPS) else default
+
+
 def ctx_for(t, step, **extra):
     return {"t": t, "step": step, "steps": STEPS, "now": clock.now(), "tab": "manage", **extra}
 
@@ -49,14 +55,20 @@ def dashboard(request):
         name = request.POST.get("name", "").strip()
         date = request.POST.get("date")
         if name and date:
-            previous = Tournament.objects.filter(legacy_id__isnull=True).order_by("-date").first() or \
-                Tournament.objects.order_by("-date").first()
+            # Copy settings from the latest real tournament built here (never from the demo).
+            previous = (Tournament.objects.filter(legacy_id__isnull=True).exclude(series="Demo")
+                        .order_by("-date", "-id").first())
+            last_imported = Tournament.objects.filter(legacy_id__isnull=False).order_by("-date").first()
             t = Tournament.objects.create(
                 name=name, date=date, series=previous.series if previous else "Spital Cup",
-                venue=previous.venue if previous else "", points_system=previous.points_system if previous else "3-1-0",
-                tiebreakers=previous.tiebreakers if previous and previous.legacy_id is None else [],
-                rules=previous.rules if previous and previous.legacy_id is None else {},
+                venue=previous.venue if previous else (last_imported.venue if last_imported else ""),
+                points_system=previous.points_system if previous else "3-1-0",
+                tiebreakers=previous.tiebreakers if previous else [],
+                rules=previous.rules if previous else {},
             )
+            if previous:
+                for rink in previous.rinks.all():
+                    Rink.objects.create(tournament=t, name=rink.name, order=rink.order)
             Stage.objects.create(tournament=t, name="Group stage", kind=Stage.GROUPS, order=1)
             Stage.objects.create(tournament=t, name="Playoffs", kind=Stage.PLAYOFF, order=2)
             messages.success(request, "Tournament created. Start with the basics.")
@@ -80,7 +92,7 @@ def basics(request, slug):
             _save_rinks(t, form.cleaned_data["rinks"])
             t.bump()
         messages.success(request, "Saved.")
-        return redirect("manage_basics", t.slug)
+        return redirect(_next_step(request, "manage_basics"), t.slug)
     tb_rows = [(i, (t.tiebreakers + [""] * 10)[i]) for i in range(len(TIEBREAKERS))]
     return render(request, "cup/manage/basics.html", ctx_for(
         t, "basics", form=form, rules_form=rules_form, tb_rows=tb_rows, tb_choices=tiebreaker_choices()))
@@ -131,7 +143,7 @@ def teams(request, slug):
                         team.save()
             t.bump()
         messages.success(request, "Saved.")
-        return redirect("manage_teams", t.slug)
+        return redirect(_next_step(request, "manage_teams"), t.slug)
     entries = {tm.club_id: tm for tm in Team.objects.filter(tournament=t)}
     clubs = [(c, entries.get(c.id)) for c in Club.objects.all()]
     clubs.sort(key=lambda x: (x[1] is None, not x[0].active, x[0].name))

@@ -11,7 +11,7 @@
 {% for block in blocks %}
 <h2>{{ block.stage.name }}</h2>
 {% if block.stage == first %}
-<form method="post" id="board-form">{% csrf_token %}<input type="hidden" name="action" value="members">
+<form method="post" id="board-form" data-track-changes>{% csrf_token %}<input type="hidden" name="action" value="members">
   <div class="board" id="board">
     {% for x in block.groups %}
     <div class="col" data-group="{{ x.g.id }}"><div class="small-caps mb-2">Group {{ x.g.name }}</div>
@@ -30,7 +30,7 @@
 <div class="row g-3 mt-1">
 {% for x in block.groups %}
   <div class="col-md-6 col-xl-4"><div class="card-app">
-    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="settings"><input type="hidden" name="group" value="{{ x.g.id }}">
+    <form method="post" data-track-changes>{% csrf_token %}<input type="hidden" name="action" value="settings"><input type="hidden" name="group" value="{{ x.g.id }}">
       <div class="d-flex gap-2 mb-2"><div class="flex-grow-1"><label class="form-label">Name</label><input class="form-control form-control-sm" name="name" value="{{ x.g.name }}"></div>
       <div><label class="form-label">Rink</label><select class="form-select form-select-sm" name="rink"><option value="">any</option>{% for r in rinks %}<option value="{{ r.id }}" {% if r.id == x.g.rink_id %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div></div>
       <label class="form-label">Schedule</label>

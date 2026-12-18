@@ -1,7 +1,7 @@
-{% extends "cup/base.html" %}
+{% extends "cup/base.html" %}{% load static %}
 {% block content %}
 {% include "cup/manage/_steps.html" %}
-<form method="post" class="row g-3">{% csrf_token %}
+<form method="post" class="row g-3" data-track-changes>{% csrf_token %}
   <div class="col-lg-6"><div class="card-app">
     <h3 class="mt-0">Tournament</h3>
     {% for f in form %}
@@ -24,7 +24,8 @@
     <p class="helptext">Groups, playoffs and single matchups can override any of these.</p>
     <div class="row g-2">{% for f in rules_form %}<div class="col-6"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
   </div></div>
-  <div class="col-12 d-flex gap-2"><button class="btn btn-yellow">Save</button><a class="btn btn-ghost" href="{% url 'manage_teams' t.slug %}">Next: teams <i class="bi bi-arrow-right"></i></a>
+  <div class="col-12 d-flex gap-2"><button class="btn btn-ghost">Save</button><button class="btn btn-yellow" name="go" value="teams">Save and continue: teams <i class="bi bi-arrow-right"></i></button>
   <a class="btn btn-danger-soft ms-auto" href="{% url 'manage_delete' t.slug %}">Delete tournament</a></div>
 </form>
 {% endblock %}
+{% block scripts %}<script src="{% static 'cup/js/builder.js' %}"></script>{% endblock %}

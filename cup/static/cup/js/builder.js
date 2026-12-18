@@ -63,3 +63,28 @@
     sync();
   }
 })();
+
+// Warn before leaving a builder page with changes that were not saved.
+(function () {
+  "use strict";
+  const forms = Array.from(document.querySelectorAll("form[data-track-changes]"));
+  if (!forms.length) return;
+  const dirty = new Set();
+  forms.forEach((form) => {
+    form.addEventListener("input", () => dirty.add(form));
+    form.addEventListener("change", () => dirty.add(form));
+    form.addEventListener("submit", () => dirty.clear());
+  });
+  // the drag & drop board marks its form as changed too
+  const board = document.getElementById("board");
+  if (board) board.addEventListener("drop", () => dirty.add(document.getElementById("board-form")));
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link || !dirty.size || link.target === "_blank") return;
+    if (!window.confirm("You have changes that are not saved. Leave this page without saving?")) e.preventDefault();
+    else dirty.clear();
+  });
+  window.addEventListener("beforeunload", (e) => {
+    if (dirty.size) { e.preventDefault(); e.returnValue = ""; }
+  });
+})();
