@@ -137,7 +137,7 @@ h3 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
 
 /* Bracket tree */
 .bracket { display: flex; gap: 22px; overflow-x: auto; padding: 6px 2px 14px; }
-.bracket .round { display: flex; flex-direction: column; justify-content: space-around; gap: 12px; min-width: 210px; }
+.bracket .round { display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; min-width: 210px; }
 .bracket .round-title { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
 .match { background: var(--surface); border-radius: 12px; border: 1px solid var(--line); padding: 6px 8px; position: relative; color: var(--text); display: block; }
 .match:hover { color: var(--text); border-color: rgba(243, 246, 17, .45); }
@@ -149,7 +149,10 @@ h3 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
 .match .row-team .sc { font-family: "Bebas Neue"; font-size: 1.15rem; min-width: 18px; text-align: right; }
 .match .ph { color: var(--muted); font-style: italic; }
 .match .place { position: absolute; right: -10px; top: -9px; font-size: .62rem; background: var(--yellow); color: var(--navy); border-radius: 6px; padding: 0 5px; font-weight: 700; }
-.round + .round .match::before { content: ""; position: absolute; left: -22px; top: 50%; width: 22px; border-top: 1px solid var(--line); }
+.bracket { position: relative; }
+.bracket-lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.bracket-lines path { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 1.5; }
+.bracket .round { position: relative; z-index: 1; }
 
 /* Final ranking */
 .ranking { list-style: none; padding: 0; margin: 0; }

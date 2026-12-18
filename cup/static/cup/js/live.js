@@ -80,3 +80,60 @@
     if (msg && !window.confirm(msg)) e.preventDefault();
   });
 })();
+
+// Bracket connectors: an elbow line from each game to the game its winner moves on to.
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  function draw() {
+    document.querySelectorAll(".bracket").forEach((bracket) => {
+      bracket.querySelectorAll(".bracket-lines").forEach((el) => el.remove());
+      const box = bracket.getBoundingClientRect();
+      // place each game halfway between the games that feed it
+      const GAP = 12;
+      bracket.querySelectorAll(".round").forEach((round, i) => {
+        const matches = Array.from(round.querySelectorAll(".match"));
+        matches.forEach((m) => { m.style.marginTop = ""; });
+        if (i === 0) return;
+        matches.forEach((m) => {
+          const prev = m.previousElementSibling;
+          const cursor = prev ? prev.getBoundingClientRect().bottom + GAP : m.getBoundingClientRect().top;
+          const mids = m.dataset.from.trim().split(/\s+/).filter(Boolean)
+            .map((id) => bracket.querySelector('.match[data-m="' + id + '"]'))
+            .filter(Boolean).map((f) => { const r = f.getBoundingClientRect(); return r.top + r.height / 2; });
+          const height = m.getBoundingClientRect().height;
+          const want = mids.length ? mids.reduce((a, b) => a + b, 0) / mids.length - height / 2 : cursor;
+          const top = Math.max(want, cursor);
+          m.style.marginTop = (top - cursor) + "px";
+        });
+      });
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("class", "bracket-lines");
+      svg.setAttribute("width", bracket.scrollWidth);
+      svg.setAttribute("height", bracket.scrollHeight);
+      const pos = (el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left - box.left + bracket.scrollLeft, right: r.right - box.left + bracket.scrollLeft,
+                 mid: r.top - box.top + bracket.scrollTop + r.height / 2 };
+      };
+      bracket.querySelectorAll(".match[data-from]").forEach((to) => {
+        to.dataset.from.trim().split(/\s+/).filter(Boolean).forEach((id) => {
+          const from = bracket.querySelector('.match[data-m="' + id + '"]');
+          if (!from) return;
+          const a = pos(from), b = pos(to);
+          if (b.left <= a.right) return;
+          const x = a.right + (b.left - a.right) / 2;
+          const path = document.createElementNS(NS, "path");
+          path.setAttribute("d", `M${a.right} ${a.mid} H${x} V${b.mid} H${b.left}`);
+          svg.appendChild(path);
+        });
+      });
+      bracket.prepend(svg);
+    });
+  }
+  window.addEventListener("load", draw);
+  window.addEventListener("resize", draw);
+  new MutationObserver((changes) => {
+    if (changes.some((c) => Array.from(c.addedNodes).some((n) => n.nodeType === 1 && (n.id === "live-region" || n.querySelector?.(".bracket"))))) draw();
+  }).observe(document.body, { childList: true, subtree: true });
+})();
