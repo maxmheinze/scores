@@ -18,7 +18,17 @@ def _game_for(request, pk) -> Game:
 
 
 def page(request, pk):
-    game = _game_for(request, pk)
+    game = get_object_or_404(Game.objects.select_related("tournament", "duty_team"), pk=pk)
+    if not policies.can_view_tournament(request.user, game.tournament):
+        raise Http404
+    if not policies.can_run_secretariat(request.user, game) and not policies.can_reopen(request.user, game):
+        # say why instead of a bare "not found"
+        duty = game.duty_team
+        return render(request, "cup/secretariat_denied.html", {
+            "game": game, "t": game.tournament, "tab": "games", "duty": duty,
+            "duty_has_officials": bool(duty and duty.officials.exists()),
+            "by_players": game.tournament.secretariat_by_players,
+        }, status=403)
     lang = 1 if (request.LANGUAGE_CODE or "en").startswith("de") else 0
     return render(request, "cup/secretariat.html", {
         "game": game, "t": game.tournament, "now": clock.now(), "tab": "games",

@@ -42,7 +42,7 @@ def test_public_pages_as_visitor(client, demo):
         assert client.get(url).status_code == 200, url
     # visitors can't open admin pages or the secretariat
     assert client.get(reverse("manage")).status_code == 302
-    assert client.get(reverse("secretariat", args=[game.pk])).status_code == 404
+    assert client.get(reverse("secretariat", args=[game.pk])).status_code == 403  # explains who may open it
 
 
 def test_last_names_hidden_for_visitors(client, demo):
@@ -87,7 +87,7 @@ def test_secretariat_only_for_duty_team_officials(client, demo):
     duty_official = Official.objects.get(tournament=demo, team=game.duty_team).user
     other = Official.objects.filter(tournament=demo).exclude(team=game.duty_team).first().user
     client.force_login(other)
-    assert client.get(reverse("secretariat", args=[game.pk])).status_code == 404
+    assert client.get(reverse("secretariat", args=[game.pk])).status_code == 403  # explains who may open it
     client.force_login(duty_official)
     assert client.get(reverse("secretariat", args=[game.pk])).status_code == 200
     assert _act(client, game, action="start").status_code == 200

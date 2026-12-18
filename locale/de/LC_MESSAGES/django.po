@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:10+0100\n"
+"POT-Creation-Date: 2026-12-18 17:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -734,6 +734,7 @@ msgstr "Menü"
 
 #: cup/templates/cup/base.html:35 cup/templates/cup/base.html:41
 #: cup/templates/cup/base.html:63 cup/templates/cup/more.html:27
+#: cup/templates/cup/secretariat_denied.html:11
 #: cup/templates/registration/login.html:3
 #: cup/templates/registration/login.html:9
 #: cup/templates/registration/password_change_done.html:7
@@ -843,6 +844,8 @@ msgstr "strafverifiziert"
 
 #: cup/templates/cup/game.html:28 cup/templates/cup/game.html:33
 #: cup/templates/cup/secretariat.html:2
+#: cup/templates/cup/secretariat_denied.html:2
+#: cup/templates/cup/secretariat_denied.html:6
 msgid "Match secretariat"
 msgstr "Spielsekretariat"
 
@@ -1915,6 +1918,41 @@ msgstr "Cup"
 #: cup/templates/cup/secretariat.html:5
 msgid "Loading…"
 msgstr "Lädt…"
+
+#: cup/templates/cup/secretariat_denied.html:10
+msgid "Please log in to run the match secretariat."
+msgstr "Bitte melde dich an, um das Spielsekretariat zu führen."
+
+#: cup/templates/cup/secretariat_denied.html:13
+#, python-format
+msgid ""
+"The match secretariat of this game is run by <strong>%(team)s</strong>. Only "
+"its players, its officials and the organisers can open it."
+msgstr "Das Spielsekretariat dieses Spiels führt <strong>%(team)s</strong>. Nur dessen Spieler:innen, Offizielle und die Turnierleitung können es öffnen."
+
+#: cup/templates/cup/secretariat_denied.html:13
+#, python-format
+msgid ""
+"The match secretariat of this game is run by <strong>%(team)s</strong>. Only "
+"its officials and the organisers can open it."
+msgstr "Das Spielsekretariat dieses Spiels führt <strong>%(team)s</strong>. Nur dessen Offizielle und die Turnierleitung können es öffnen."
+
+#: cup/templates/cup/secretariat_denied.html:14
+#, python-format
+msgid ""
+"%(team)s has no officials yet. The organisers can add them on the team's "
+"player page."
+msgstr "%(team)s hat noch keine Offiziellen. Die Turnierleitung kann sie auf der Spielerseite des Teams eintragen."
+
+#: cup/templates/cup/secretariat_denied.html:16
+msgid ""
+"No team is assigned to the match secretariat of this game yet, so only the "
+"organisers can open it."
+msgstr "Diesem Spiel ist noch kein Sekretariats-Team zugeteilt, daher kann es nur die Turnierleitung öffnen."
+
+#: cup/templates/cup/secretariat_denied.html:18
+msgid "Back to the game"
+msgstr "Zurück zum Spiel"
 
 #: cup/templates/cup/standings.html:7
 msgid "Official"
