@@ -82,6 +82,18 @@ def source_from_key(t: Tournament, key: str | None, existing: Source | None = No
     return source
 
 
+def sync_game_codes(t: Tournament) -> int:
+    """Playoff games carry their matchup's code (QF1, or QF1-2 for game 2 of a series)."""
+    n = 0
+    for g in Game.objects.filter(tournament=t, matchup__isnull=False).select_related("matchup"):
+        code = f"{g.matchup.code}-{g.series_number}" if g.matchup.best_of > 1 and g.series_number else g.matchup.code
+        if g.code != code:
+            g.code = code
+            g.save(update_fields=["code"])
+            n += 1
+    return n
+
+
 def duplicate_codes(t: Tournament) -> list[str]:
     codes = list(Matchup.objects.filter(bracket__stage__tournament=t).values_list("code", flat=True))
     return sorted({c for c in codes if codes.count(c) > 1})

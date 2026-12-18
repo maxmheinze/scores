@@ -237,3 +237,19 @@ def test_finish_setup(admin_client):
     assert res.url == reverse("manage")
     t.refresh_from_db()
     assert t.published
+
+
+def test_renaming_matchup_renames_games(admin_client):
+    from cup.services.demo import create_demo
+    from cup.models import Matchup, Game
+
+    t = create_demo()
+    m = Matchup.objects.get(bracket__stage__tournament=t, code="CP-F")
+    data = {"action": "save"}
+    for x in Matchup.objects.filter(bracket__stage__tournament=t):
+        data.update({f"code_{x.id}": "CX-F" if x.id == m.id else x.code, f"round_{x.id}": x.round,
+                     f"best_of_{x.id}": x.best_of, f"home_{x.id}": x.home_source.as_key() if x.home_source else "",
+                     f"away_{x.id}": x.away_source.as_key() if x.away_source else "",
+                     f"wp_{x.id}": x.winner_place or "", f"lp_{x.id}": x.loser_place or ""})
+    admin_client.post(reverse("manage_playoffs", args=[t.slug]), data)
+    assert Game.objects.get(matchup=m).code == "CX-F"

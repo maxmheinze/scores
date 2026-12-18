@@ -369,6 +369,7 @@ def _playoffs_action(request, t, stage):
                 g.schedule = schedule
                 g.save(update_fields=["schedule"])
                 builder.create_group_games(g)
+        builder.sync_game_codes(t)
         dupes = builder.duplicate_codes(t)
         if dupes:
             raise ValueError("Each game code may only be used once in the tournament, otherwise "
