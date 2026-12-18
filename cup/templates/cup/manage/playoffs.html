@@ -23,6 +23,7 @@
   <form method="post" class="d-flex gap-2 flex-wrap">{% csrf_token %}<input type="hidden" name="action" value="add_bracket"><input class="form-control form-control-sm" name="name" placeholder="Empty bracket, e.g. Play-in" style="max-width:260px"><button class="btn btn-sm btn-ghost">Add empty bracket</button></form>
 </div>
 
+{% if duplicate_codes %}<div class="messages"><div class="alert alert-warning py-2 mb-3"><i class="bi bi-exclamation-triangle"></i> These game codes are used in more than one bracket: <strong>{{ duplicate_codes|join:", " }}</strong>. Then "Loser F" could mean either final, also for the match secretariat. Rename them in one bracket (e.g. CH-F, CH-SF1) and save.</div></div>{% endif %}
 {% if matchups or playoff_groups %}
 <form method="post" id="playoffs-form" data-track-changes>{% csrf_token %}<input type="hidden" name="action" value="save">
 {% for x in matchups %}

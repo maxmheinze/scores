@@ -170,10 +170,12 @@ def assign_duties(games: list[DutyGame], candidates: list, group_of: dict | None
         if not options:
             result[g.key] = None
             continue
-        nearby = on_rink.get((g.slot - 1, g.rink), set()) | on_rink.get((g.slot + 1, g.rink), set())
+        nearby = on_rink.get((g.slot - 1, g.rink), set())  # just played here: already at the rink
+        plays_next = playing.get(g.slot + 1, set())
 
         def score(c):
             return (
+                1 if c in plays_next else 0,  # no duty right before an own game, where possible
                 count[c],
                 0 if c in nearby else 1,
                 0 if g.group is not None and group_of.get(c) == g.group else 1,
@@ -203,6 +205,8 @@ def _rebalance(games, result, count, playing, duty_slot) -> None:
                     break
                 if c in playing.get(g.slot, set()) or g.slot in duty_slot.get(c, set()):
                     continue
+                if c in playing.get(g.slot + 1, set()) and current not in playing.get(g.slot + 1, set()):
+                    continue  # don't trade a good duty for one right before an own game
                 result[g.key] = c
                 count[current] -= 1
                 count[c] += 1

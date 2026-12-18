@@ -196,3 +196,33 @@ def test_continue_buttons_create_games_and_keep_times(admin_client):
     res = admin_client.post(reverse("manage_playoffs", args=[t.slug]), {"action": "games"})
     assert res.url == reverse("manage_schedule", args=[t.slug])
     assert dict(Game.objects.filter(tournament=t).values_list("id", "start")) == before
+
+
+def test_duties_never_clash_and_codes_unique(admin_client):
+    """Auto duties: the duty team can never be playing in the same game or slot."""
+    from cup.services.demo import create_demo
+    from cup.services import builder
+    from cup.models import Bracket, Game, Stage
+    from cup.services.state import TournamentState
+    import random
+    from devtools.simulate import simulate_next
+
+    t = create_demo()
+    stage = Stage.objects.get(tournament=t, kind=Stage.PLAYOFF)
+    b = builder.create_bracket(t, stage, "Extra Playoff", 2, 11, entrants=["", ""])
+    assert not b.matchups.get().code == "F" and builder.duplicate_codes(t) == []
+    b.delete()
+    builder.auto_duties(t, overwrite=True)
+    simulate_next(t, 100, random.Random(3))
+    state = TournamentState(t)
+    by_slot = {}
+    for g in state.games:
+        if g.is_final:
+            by_slot.setdefault(g.start, set()).update({g.home_team_id, g.away_team_id})
+    checked = 0
+    for g in state.games:
+        duty = state.game_duty(g).team
+        if g.is_final and duty:
+            assert duty.id not in by_slot[g.start], g.code
+            checked += 1
+    assert checked >= 30

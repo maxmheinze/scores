@@ -82,6 +82,11 @@ def source_from_key(t: Tournament, key: str | None, existing: Source | None = No
     return source
 
 
+def duplicate_codes(t: Tournament) -> list[str]:
+    codes = list(Matchup.objects.filter(bracket__stage__tournament=t).values_list("code", flat=True))
+    return sorted({c for c in codes if codes.count(c) > 1})
+
+
 def cleanup_sources(t: Tournament) -> None:
     """Remove sources nothing refers to any more."""
     used = set(GroupSlot.objects.filter(group__stage__tournament=t).values_list("source_id", flat=True))
@@ -205,6 +210,13 @@ def create_bracket(t: Tournament, stage: Stage, name: str, size: int, first_plac
     entrants = entrants or default_entrants(t, size)
     final_best_of = final_best_of or best_of
     p = code_prefix
+    taken = set(Matchup.objects.filter(bracket__stage__tournament=t).values_list("code", flat=True))
+    if not p and taken & {"F", "SF", "SF1", "3", "QF1"}:
+        # codes must be unique in the tournament: "Challengers Playoff" -> "CH-"
+        p = "".join(w[0] for w in name.split() if w[:1].isalnum()).upper()[:2] or "X"
+        p = (name[:2].upper() if len(p) < 2 else p) + "-"
+        while any(c.startswith(p) for c in taken):
+            p = p[:-1] + "X-"
 
     def mk(code, round_name, rnd, order, home_key, away_key, bo, wp=None, lp=None):
         m = Matchup.objects.create(bracket=bracket, code=code, round_name=round_name, round=rnd, order=order,
@@ -427,19 +439,174 @@ def auto_duties(t: Tournament, overwrite: bool = False) -> list[str]:
             g.duty_source = Source.objects.create(tournament=t, kind=Source.TEAM, team_id=team_id)
             g.save(update_fields=["duty_source"])
 
-    warnings = []
-    by_slot_rink = {(slot_of[g.id], g.rink_id): g for g in all_games}
-    for g in dependent:
-        prev = by_slot_rink.get((slot_of[g.id] - 1, g.rink_id))
-        if prev and prev.matchup_id and prev.matchup.best_of == 1:
-            g.duty_source = Source.objects.create(tournament=t, kind=Source.LOSER, matchup=prev.matchup)
-            g.save(update_fields=["duty_source"])
-        elif prev and prev.group_id:
-            # loser not defined for group games: use the team ranked last after that group
-            warnings.append(f"{g.code}: please choose the duty team")
-        else:
-            warnings.append(f"{g.code}: please choose the duty team")
+    warnings = _placeholder_duties(t, state, all_games, slot_of, dependent)
     cleanup_sources(t)
+    return warnings
+
+
+def _placeholder_duties(t: Tournament, state: TournamentState, all_games: list, slot_of: dict,
+                        todo: list) -> list[str]:
+    """Duties for games whose teams are not known yet (mostly playoffs).
+
+    Candidates are "identities": a known team, a group position once the group is over,
+    or the winner / loser of a playoff game once it is played. For each identity we know
+    every later game it *might* play (following winner/loser paths), so a duty is never
+    given to a team that could be playing at the same time, and where possible not to one
+    that could play right after. Preferred: teams that just played on this rink.
+    """
+    # who plays in each game, as identities
+    def ident(src):
+        if src is None:
+            return None
+        res = state.resolve(src)
+        if res.team and res.final:
+            return ("team", res.team.id)
+        if src.kind == Source.SEED:
+            slot = next((x for x in state.slots.get(src.group_id, []) if x.position == src.rank), None)
+            return ident(slot.source) if slot else None
+        if src.kind == Source.GROUP_RANK:
+            return ("rank", src.group_id, src.rank)
+        if src.kind == Source.CROSS_RANK:
+            return ("cross", src.stage_id, src.rank, src.n)
+        if src.kind in (Source.WINNER, Source.LOSER):
+            return (src.kind, src.matchup_id)
+        return None
+
+    def sides(g):
+        if g.matchup_id and g.home_source_id is None:
+            m = state.matchups[g.matchup_id]
+            srcs = (m.home_source, m.away_source)
+        else:
+            srcs = (g.home_source, g.away_source)
+        return {i for i in (ident(x) for x in srcs) if i}
+
+    plays: dict = defaultdict(set)  # identity -> slots it plays in directly
+    side_of: dict = {}
+    for g in all_games:
+        side_of[g.id] = sides(g)
+        for i in side_of[g.id]:
+            plays[i].add(slot_of[g.id])
+
+    # identity -> identities it can turn into later (winner/loser of its games, group positions)
+    children: dict = defaultdict(set)
+    for m in state.matchups.values():
+        for src in (m.home_source, m.away_source):
+            i = ident(src)
+            if i:
+                children[i] |= {(Source.WINNER, m.id), (Source.LOSER, m.id)}
+    for group in state.groups.values():
+        size = len(state.slots.get(group.id, []))
+        later = {("rank", group.id, r) for r in range(1, size + 1)}
+        later |= {("cross", group.stage_id, r, n) for r in range(1, size + 1) for n in range(1, 9)}
+        for slot in state.slots.get(group.id, []):
+            i = ident(slot.source)
+            if i:
+                children[i] |= later
+        for r in range(1, size + 1):  # "B2" may also be "the best 2nd-placed team"
+            children[("rank", group.id, r)] |= {("cross", group.stage_id, r, n) for n in range(1, 9)}
+
+    memo: dict = {}
+
+    def future(i, seen=None):
+        """(slots it might play in, identities it might become)"""
+        if i in memo:
+            return memo[i]
+        seen = seen or set()
+        if i in seen:
+            return set(), set()
+        seen.add(i)
+        slots, idents = set(plays.get(i, ())), {i}
+        for c in children.get(i, ()):
+            s2, i2 = future(c, seen)
+            slots |= s2
+            idents |= i2
+        memo[i] = (slots, idents)
+        return memo[i]
+
+    # when each identity is known, and where it last played
+    ready: dict = {}
+    last_rink: dict = {}
+    for tm in state.teams:
+        ready[("team", tm)] = 0
+    for m in state.matchups.values():
+        gs = [g for g in all_games if g.matchup_id == m.id]
+        if gs:
+            last = max(gs, key=lambda g: slot_of[g.id])
+            for kind in (Source.WINNER, Source.LOSER):
+                ready[(kind, m.id)] = slot_of[last.id] + 1
+                last_rink[(kind, m.id)] = (slot_of[last.id], last.rink_id)
+    for group in state.groups.values():
+        gs = [g for g in all_games if g.group_id == group.id]
+        if gs:
+            last = max(gs, key=lambda g: slot_of[g.id])
+            for r in range(1, len(state.slots.get(group.id, [])) + 1):
+                ready[("rank", group.id, r)] = slot_of[last.id] + 1
+                last_rink[("rank", group.id, r)] = (slot_of[last.id], last.rink_id)
+    for g in sorted(all_games, key=lambda g: slot_of[g.id]):  # known teams: where they really played
+        for i in side_of[g.id]:
+            if i[0] == "team":
+                last_rink[i] = (slot_of[g.id], g.rink_id)
+
+    # duties already set count as busy
+    duty_at: dict = defaultdict(set)  # slot -> identities on duty
+    load: dict = defaultdict(int)
+    todo_ids = {g.id for g in todo}
+    for g in all_games:
+        if g.id in todo_ids:
+            continue
+        i = ident(g.duty_source) if g.duty_source_id else (("team", g.duty_team_id) if g.duty_team_id else None)
+        if i:
+            duty_at[slot_of[g.id]].add(i)
+            load[i] += 1
+
+    def related(a, b):
+        return b in future(a)[1] or a in future(b)[1]
+
+    warnings = []
+    for g in sorted(todo, key=lambda g: (slot_of[g.id], str(g.rink_id))):
+        s = slot_of[g.id]
+        best = None
+        for i, when in ready.items():
+            if when > s:
+                continue
+            slots, _ = future(i)
+            if s in slots or any(related(i, x) for x in side_of[g.id]):
+                continue
+            if any(related(i, x) for x in duty_at[s]):
+                continue
+            here = last_rink.get(i)
+            if here and here[0] >= s:
+                here = None
+            cost = 0
+            if s + 1 in slots:
+                cost += 100  # duty right before an own game
+            if not any(x > s for x in slots):
+                cost -= 4  # no more games: free anyway
+            if here and here[0] == s - 1:
+                cost -= 10 + (5 if here[1] == g.rink_id else 0)  # just played, already there
+            if any(related(i, x) for x in duty_at[s - 1]):
+                cost += 30  # two duties in a row
+            cost += 20 * load[i]
+            if i[0] == "team" and any(x > s for x in slots):
+                cost += 50  # a known team whose later games are not fixed yet: risky
+            key = (cost, str(i))
+            if best is None or key < best[0]:
+                best = (key, i)
+        if best is None:
+            warnings.append(f"{g.code}: please choose the duty team")
+            continue
+        i = best[1]
+        kind = i[0]
+        if kind == "team":
+            src = Source.objects.create(tournament=t, kind=Source.TEAM, team_id=i[1])
+        elif kind == "rank":
+            src = Source.objects.create(tournament=t, kind=Source.GROUP_RANK, group_id=i[1], rank=i[2])
+        else:
+            src = Source.objects.create(tournament=t, kind=kind, matchup_id=i[1])
+        g.duty_source = src
+        g.save(update_fields=["duty_source"])
+        duty_at[s].add(i)
+        load[i] += 1
     return warnings
 
 

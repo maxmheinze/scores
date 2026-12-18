@@ -286,7 +286,7 @@ def playoffs(request, slug):
                                                        inherited=merge_rules(t.rules, stage.rules).as_dict())})
     return render(request, "cup/manage/playoffs.html", ctx_for(
         t, "playoffs", stage=stage, matchups=matchups, playoff_groups=playoff_groups,
-        playoff_tables=playoff_tables(state), brackets=bracket_view(state),
+        playoff_tables=playoff_tables(state), duplicate_codes=builder.duplicate_codes(t), brackets=bracket_view(state),
         source_options=builder.source_options(t), team_count=t.teams.count(),
         remaining=len(builder.remaining_entrants(t)[0]), first_free=builder.remaining_entrants(t)[1]))
 
@@ -369,6 +369,11 @@ def _playoffs_action(request, t, stage):
                 g.schedule = schedule
                 g.save(update_fields=["schedule"])
                 builder.create_group_games(g)
+        dupes = builder.duplicate_codes(t)
+        if dupes:
+            raise ValueError("Each game code may only be used once in the tournament, otherwise "
+                             "\"Winner/Loser of …\" is ambiguous. Used more than once: " + ", ".join(dupes)
+                             + ". Give one of the brackets a prefix, e.g. CH-F.")
         if P.get("go") == "schedule":
             builder.cleanup_sources(t)
             _create_playoff_games(request, t, stage)
