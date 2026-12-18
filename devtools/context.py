@@ -5,10 +5,29 @@ from cup.models import Official, TeamPlayer, User
 from cup.services.present import current_tournament
 
 
+def page_tournament(request):
+    """The tournament of the page being viewed (so the bar simulates SC6 on SC6's pages)."""
+    from cup.models import Game, Team, Tournament
+
+    match = getattr(request, "resolver_match", None)
+    kwargs = match.kwargs if match else {}
+    name = match.url_name if match else ""
+    try:
+        if "slug" in kwargs and name != "club":
+            return Tournament.objects.filter(slug=kwargs["slug"]).first()
+        if "pk" in kwargs and name in ("game", "game_board", "secretariat", "manage_game"):
+            return Tournament.objects.filter(games__pk=kwargs["pk"]).first()
+        if "pk" in kwargs and name in ("team", "team_players"):
+            return Tournament.objects.filter(teams__pk=kwargs["pk"]).first()
+    except (ValueError, TypeError):
+        return None
+    return None
+
+
 def devbar(request):
     if not settings.DEV_TOOLS:
         return {}
-    t = current_tournament(request.user)
+    t = page_tournament(request) or current_tournament(request.user)
     personas = [("anon", "Visitor (not logged in)")]
     for u in User.objects.filter(is_staff=True, is_active=True)[:3]:
         name = u.person.full_name if hasattr(u, "person") else u.email
@@ -29,5 +48,8 @@ def devbar(request):
     from .models import DevState
 
     state = DevState.load()
+    from cup.services.demo import DEMO_NAME
+
     return {"dev": {"personas": personas, "acting": request.session.get("act_as", ""), "tournament": t,
+                    "demo_name": DEMO_NAME,
                     "fake": state.fake_now is not None, "now": clock.now(), "speed": state.speed}}

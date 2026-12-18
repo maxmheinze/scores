@@ -57,6 +57,29 @@ def simulate(request):
 
 
 @require_POST
+def reset_results(request):
+    """Put every game of a tournament back to 'not played' (for trying out a real cup locally)."""
+    from cup.models import Game, GameEvent
+    from cup.services.state import refresh
+
+    t = get_object_or_404(Tournament, slug=request.POST.get("tournament"))
+    games = Game.objects.filter(tournament=t)
+    GameEvent.objects.filter(game__in=games).delete()
+    games.update(status=Game.SCHEDULED, result_type="reg", forfeit_winner="", home_score=None, away_score=None,
+                 phase="reg", period=1, clock_elapsed=0, clock_running_since=None, started_at=None,
+                 started_by=None, ended_at=None, finalized_by=None)
+    # teams that came from results are filled in again by refresh()
+    from django.db.models import Q
+
+    games.filter(Q(home_source__isnull=False) | Q(matchup__isnull=False)).update(home_team=None, away_team=None)
+    games.filter(duty_source__isnull=False).update(duty_team=None)
+    refresh(t)
+    t.bump()
+    messages.success(request, f"All results of {t.name} were reset.")
+    return _back(request)
+
+
+@require_POST
 def reset_demo(request):
     t = create_demo()
     messages.success(request, "Testcup was reset.")

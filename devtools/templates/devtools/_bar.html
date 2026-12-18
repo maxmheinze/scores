@@ -15,8 +15,12 @@
   </form>
   {% if dev.tournament %}
   <form method="post" action="{% url 'dev_simulate' %}" class="d-flex gap-1 align-items-center">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="tournament" value="{{ dev.tournament.slug }}">
-    <span>Simulate next</span><select name="count"><option>1</option><option>2</option><option>4</option><option>10</option><option>50</option></select><span>games</span><button>Play</button>
+    <span>Simulate <strong>{{ dev.tournament.name }}</strong>: next</span><select name="count"><option>1</option><option>2</option><option>4</option><option>10</option><option>50</option></select><span>games</span><button>Play</button>
   </form>
   {% endif %}
+  {% if dev.tournament and dev.tournament.name != dev.demo_name %}
+  <form method="post" action="{% url 'dev_reset_results' %}" data-confirm="Reset ALL results of {{ dev.tournament.name }} (goals, penalties, scores) back to not played?">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="tournament" value="{{ dev.tournament.slug }}"><button>Reset results</button></form>
+  {% else %}
   <form method="post" action="{% url 'dev_reset_demo' %}" data-confirm="Recreate the Testcup from scratch?">{% csrf_token %}<button>Reset Testcup</button></form>
+  {% endif %}
 </div></div>{% endif %}
