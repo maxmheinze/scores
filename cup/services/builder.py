@@ -136,6 +136,49 @@ def default_entrants(t: Tournament, size: int, offset: int = 0) -> list[str]:
     return keys + [""] * (size - len(keys))
 
 
+def remaining_entrants(t: Tournament) -> tuple[list[str], int]:
+    """Teams not yet in any playoff, best first, and the best place still free.
+
+    Counts group positions used by existing brackets (directly like "A1" or as
+    "best 3rd-placed"), adds losers of play-in style games whose loser goes nowhere,
+    then lists the rest of the group positions rank by rank.
+    """
+    stage = Stage.objects.filter(tournament=t, kind=Stage.GROUPS).order_by("order").first()
+    matchups = list(Matchup.objects.filter(bracket__stage__tournament=t)
+                    .select_related("home_source", "away_source", "bracket"))
+    sources = [s for m in matchups for s in (m.home_source, m.away_source) if s]
+    direct = {(s.group_id, s.rank) for s in sources if s.kind == Source.GROUP_RANK}
+    cross: dict[int, set[int]] = {}
+    for s in sources:
+        if s.kind == Source.CROSS_RANK:
+            cross.setdefault(s.rank, set()).add(s.n)
+    used = len(direct) + sum(len(v) for v in cross.values())
+
+    # losers of games whose winner moves on in another bracket but whose loser has no game or place
+    referenced = {(s.kind, s.matchup_id) for s in sources if s.matchup_id}
+    losers = []
+    for m in matchups:
+        winner_elsewhere = any(
+            s.kind == Source.WINNER and s.matchup_id == m.id for o in matchups if o.bracket_id != m.bracket_id
+            for s in (o.home_source, o.away_source) if s)
+        if winner_elsewhere and (Source.LOSER, m.id) not in referenced and not m.loser_place:
+            losers.append(f"loser:{m.id}")
+
+    rest = []
+    if stage:
+        groups_ = list(stage.groups.order_by("order", "name"))
+        sizes = {g.id: g.slots.count() for g in groups_}
+        for r in range(1, max(sizes.values(), default=0) + 1):
+            with_rank = [g for g in groups_ if sizes[g.id] >= r]
+            if r in cross:
+                free = len(with_rank) - sum(1 for g in with_rank if (g.id, r) in direct)
+                rest += [f"cross:{stage.id}:{r}:{n}" for n in range(1, free + 1) if n not in cross[r]]
+            else:
+                rest += [f"rank:{g.id}:{r}" for g in with_rank if (g.id, r) not in direct]
+    first_free = used - len(losers) + 1 if matchups else 1
+    return losers + rest, first_free
+
+
 @transaction.atomic
 def create_bracket(t: Tournament, stage: Stage, name: str, size: int, first_place: int | None,
                    best_of: int = 1, final_best_of: int | None = None, placement: bool = True,

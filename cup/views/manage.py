@@ -273,7 +273,8 @@ def playoffs(request, slug):
             inherited=merge_rules(t.rules, b.stage.rules).as_dict())})
     return render(request, "cup/manage/playoffs.html", ctx_for(
         t, "playoffs", stage=stage, matchups=matchups, brackets=bracket_view(state),
-        source_options=builder.source_options(t), team_count=t.teams.count()))
+        source_options=builder.source_options(t), team_count=t.teams.count(),
+        remaining=len(builder.remaining_entrants(t)[0]), first_free=builder.remaining_entrants(t)[1]))
 
 
 def _playoffs_action(request, t, stage):
@@ -281,12 +282,16 @@ def _playoffs_action(request, t, stage):
     action = P.get("action")
     if action == "template":
         size = int(P.get("size", 4))
-        first = int(P["first_place"]) if P.get("first_place") else None
-        offset = int(P.get("offset") or 0)
+        remaining, first_free = builder.remaining_entrants(t)
+        first = int(P["first_place"]) if (P.get("first_place") or "").isdigit() else first_free
+        if (P.get("offset") or "").isdigit():
+            entrants = builder.default_entrants(t, size, int(P["offset"]))
+        else:
+            entrants = (remaining + [""] * size)[:size]
         b = builder.create_bracket(
             t, stage, P.get("name") or "Champions Playoff", size, first, int(P.get("best_of") or 1),
             int(P.get("final_best_of") or P.get("best_of") or 1), placement=P.get("placement") == "1",
-            entrants=builder.default_entrants(t, size, offset),
+            entrants=entrants,
             code_prefix=P.get("prefix", ""))
         if P.get("losers") == "1" and size == 8:
             builder.create_losers_bracket(t, stage, P.get("losers_name") or "Contenders Playoff", b,

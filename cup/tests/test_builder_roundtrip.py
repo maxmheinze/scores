@@ -100,3 +100,21 @@ def test_group_ties_playoff_overtime(admin_client):
     group_game = Game.objects.filter(tournament=t, group__isnull=False).first()
     final = Game.objects.get(tournament=t, matchup__bracket=b, matchup__code="F")
     assert not group_game.rules.overtime and final.rules.overtime and final.rules.shootout
+
+
+def test_placement_playoff_takes_remaining_teams(admin_client):
+    """A new playoff is filled with the teams not yet in one, and places continue."""
+    from cup.services.demo import create_demo
+    from cup.models import Bracket
+
+    t = create_demo()
+    Bracket.objects.get(stage__tournament=t, name="Challengers Playoff").delete()
+    admin_client.post(reverse("manage_playoffs", args=[t.slug]), {
+        "action": "template", "name": "Challengers Playoff", "size": "2", "best_of": "3", "prefix": "CH-"})
+    b = Bracket.objects.get(stage__tournament=t, name="Challengers Playoff")
+    m = b.matchups.get()
+    assert m.home_source.kind == "loser" and m.home_source.matchup.code == "PI"
+    assert m.away_source.kind == "group_rank" and m.away_source.rank == 4
+    assert (m.winner_place, m.loser_place, m.best_of) == (9, 10, 3)
+    html = admin_client.get(reverse("manage_groups", args=[t.slug])).content.decode()
+    assert "Placement round" not in html
