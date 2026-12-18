@@ -6,6 +6,7 @@
   <h1>{{ card.label }}</h1>
   <div class="sub">{% if game.start %}{{ game.start|date:"D H:i" }}{% endif %}{% if game.rink %} · {{ game.rink.name }}{% endif %} · {{ game.code }}</div>
 </div></div>
+<div class="mb-3 d-flex gap-2 flex-wrap"><a class="btn btn-ghost btn-sm" href="{% url 'game_board' game.pk %}"><i class="bi bi-display"></i> {% translate "Scoreboard" %}</a></div>
 <div class="hero">
   <div class="tile-body">
     <div class="side{% if card.is_final and not card.home.winner %} loser{% endif %}">

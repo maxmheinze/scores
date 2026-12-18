@@ -12,6 +12,7 @@ urlpatterns = [
     path("t/<slug:slug>/stats/", public.stats, name="stats"),
     path("t/<slug:slug>/live/", public.live_version, name="live_version"),
     path("g/<int:pk>/", public.game_detail, name="game"),
+    path("g/<int:pk>/board/", public.game_board, name="game_board"),
     path("g/<int:pk>/secretariat/", secretariat.page, name="secretariat"),
     path("g/<int:pk>/secretariat/state/", secretariat.state, name="secretariat_state"),
     path("g/<int:pk>/secretariat/action/", secretariat.action, name="secretariat_action"),

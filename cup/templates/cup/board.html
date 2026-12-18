@@ -1,0 +1,48 @@
+{% load static i18n cup %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ game.code }} · {{ card.home.short }} – {{ card.away.short }} · Scoreboard</title>
+  <link rel="icon" href="{% static 'cup/img/favicon-32x32.png' %}">
+  <link rel="stylesheet" href="{% static 'cup/vendor/icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'cup/css/app.css' %}">
+</head>
+<body class="board-page" data-now="{{ now.isoformat }}"{% if dev and dev.fake %} data-speed="{{ dev.speed }}"{% endif %} data-live-url="{% url 'live_version' t.slug %}" data-version="{{ t.version }}">
+<div class="board-tools">
+  <a href="{% url 'game' game.pk %}"><i class="bi bi-x-lg"></i> {% translate "Close" %}</a>
+  <button type="button" id="board-fullscreen"><i class="bi bi-arrows-fullscreen"></i> {% translate "Full screen" %}</button>
+</div>
+<div id="live-region" class="board">
+  <div class="board-meta">{{ t.name }} · {{ card.label }}{% if game.rink %} · {{ game.rink.name }}{% endif %}</div>
+  <div class="board-main">
+    <div class="board-team">
+      {% logo url=card.home.logo name=card.home.name size='lg' %}
+      <div class="board-name">{{ card.home.name }}</div>
+      <div class="board-score">{% if card.is_live or card.is_final %}{{ card.home.score|default:0 }}{% endif %}</div>
+      <div class="board-pens">{% for p in penalties.home %}<span data-pen-end="{{ p.end }}">{% if p.number %}#{{ p.number }} {% endif %}<b></b></span>{% endfor %}</div>
+    </div>
+    <div class="board-center">
+      {% if card.is_live %}
+        {% if game.phase == 'so' %}<div class="board-clock">SO</div>
+        {% else %}<div class="board-clock{% if card.clock_running %} running{% endif %}" data-clock="{{ card.clock_seconds }}" data-running="{{ card.clock_running|yesno:'1,0' }}" data-clock-max="{{ card.clock_max|default:'' }}" data-clock-at="{{ now.isoformat }}" data-offset="{{ offset|default:0 }}">{{ card.clock_seconds|mmss }}</div>{% endif %}
+        <div class="board-period">{% if game.phase == 'ot' %}{% translate "Overtime" %}{% elif game.phase == 'so' %}{% translate "Shootout" %}{% elif card.period_label %}{% blocktranslate with n=game.period %}Period {{ n }}{% endblocktranslate %}{% endif %}</div>
+      {% elif card.is_final %}
+        <div class="board-clock">{% translate "Final" %}</div><div class="board-period">{{ card.suffix }}</div>
+      {% else %}
+        <div class="board-clock idle">{% if game.start %}{{ game.start|time:"H:i" }}{% else %}–{% endif %}</div><div class="board-period">{% translate "not started" %}</div>
+      {% endif %}
+    </div>
+    <div class="board-team">
+      {% logo url=card.away.logo name=card.away.name size='lg' %}
+      <div class="board-name">{{ card.away.name }}</div>
+      <div class="board-score">{% if card.is_live or card.is_final %}{{ card.away.score|default:0 }}{% endif %}</div>
+      <div class="board-pens">{% for p in penalties.away %}<span data-pen-end="{{ p.end }}">{% if p.number %}#{{ p.number }} {% endif %}<b></b></span>{% endfor %}</div>
+    </div>
+  </div>
+  <div class="board-note">{% translate "Updates every few seconds from the match secretariat." %}</div>
+</div>
+<script src="{% static 'cup/js/live.js' %}"></script>
+<script src="{% static 'cup/js/board.js' %}"></script>
+</body>
+</html>

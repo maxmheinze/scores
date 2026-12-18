@@ -120,3 +120,51 @@ def _expire(segments: list[list], t: int) -> list[list]:
         if seg is not None:
             active.append(seg)
     return active
+
+
+def running_penalties(events: list[Ev], now: int, minor: int = 2, major: int = 5, personal: int = 10) -> list[dict]:
+    """Penalties still being served at game second `now`, for a scoreboard.
+
+    Returns [{"id", "team", "end"}] where `end` is the game second the penalty (all of a 2+2)
+    is over. Minors end early when the opponents score, like in goal_strengths."""
+    timed = sorted((e for e in events if e.seconds is not None and e.seconds <= now),
+                   key=lambda e: (e.seconds, e.kind != "penalty"))
+    segments: list[list] = []  # [team, start, end, releasable, chained_minutes, id]
+    personals = []
+    for e in timed:
+        t = e.seconds
+        segments = [s for s in _expire_keep_id(segments, t)]
+        if e.kind == "penalty":
+            if e.penalty_type == "minor":
+                segments.append([e.team, t, t + minor * 60, True, 0, e.id])
+            elif e.penalty_type == "double":
+                segments.append([e.team, t, t + minor * 60, True, minor, e.id])
+            elif e.penalty_type in ("major", "match"):
+                segments.append([e.team, t, t + major * 60, False, 0, e.id])
+            elif e.penalty_type == "personal":
+                personals.append({"id": e.id, "team": e.team, "end": t + personal * 60})
+            continue
+        if e.kind == "goal":
+            own = sum(1 for s in segments if s[0] == e.team)
+            other = sum(1 for s in segments if s[0] != e.team)
+            if own < other:
+                releasable = sorted((s for s in segments if s[0] != e.team and s[3]), key=lambda s: s[2])
+                if releasable:
+                    seg = releasable[0]
+                    segments.remove(seg)
+                    if seg[4]:
+                        segments.append([seg[0], t, t + seg[4] * 60, True, 0, seg[5]])
+    segments = _expire_keep_id(segments, now)
+    result = [{"id": s[5], "team": s[0], "end": s[2] + s[4] * 60} for s in segments]
+    result += [p for p in personals if p["end"] > now]
+    return sorted(result, key=lambda p: p["end"])
+
+
+def _expire_keep_id(segments: list[list], t: int) -> list[list]:
+    active = []
+    for seg in segments:
+        while seg is not None and seg[2] <= t:
+            seg = [seg[0], seg[2], seg[2] + seg[4] * 60, True, 0, seg[5]] if seg[4] else None
+        if seg is not None:
+            active.append(seg)
+    return active

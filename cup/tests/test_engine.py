@@ -195,3 +195,15 @@ def test_old_cups_fade_and_current_cup_counts_more():
     assert now["B"] > now["A"]
     slow = update_ratings({}, history + [("B", "A", 3, 1, 9)] * 2)
     assert slow["B"] < now["B"]
+
+
+def test_running_penalties_for_scoreboard():
+    from cup.engine.penalties import Ev, running_penalties
+
+    evs = [Ev(1, "penalty", "A", 60, "minor"), Ev(2, "penalty", "B", 90, "double"), Ev(3, "penalty", "A", 100, "personal")]
+    now = running_penalties(evs, 120)
+    assert [(p["id"], p["end"]) for p in now] == [(1, 180), (2, 330), (3, 700)]
+    # A's minor is over at 180; A scores in power play at 190: B's first 2 min end, the second 2 start
+    evs.append(Ev(4, "goal", "A", 190))
+    after = {p["id"]: p["end"] for p in running_penalties(evs, 200)}
+    assert after == {2: 310, 3: 700}

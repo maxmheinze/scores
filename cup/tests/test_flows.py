@@ -257,3 +257,17 @@ def test_own_duty_highlighted_in_games(client, demo):
     client.force_login(Official.objects.get(tournament=demo, team=game.duty_team).user)
     html = client.get(reverse("games", args=[demo.slug])).content.decode()
     assert "duty-mine" in html and "your duty" in html and " mine" in html
+
+
+def test_scoreboard(client, demo, admin):
+    from cup.services.secretariat import perform
+
+    g = Game.objects.filter(tournament=demo, group__isnull=False).order_by("start").first()
+    assert client.get(reverse("game_board", args=[g.pk])).status_code == 200  # before the start
+    perform(g, admin, {"action": "start"})
+    scorer = TeamPlayer.objects.filter(team=g.away_team).first().person_id
+    perform(g, admin, {"action": "penalty", "uuid": "pen-1", "team": g.away_team_id, "player": scorer,
+                       "seconds": 0, "penalty_type": "minor", "penalty_reason": "hooking"})
+    html = client.get(reverse("game_board", args=[g.pk])).content.decode()
+    assert 'data-pen-end="120"' in html and "board-clock" in html
+    assert reverse("game_board", args=[g.pk]) in client.get(reverse("game", args=[g.pk])).content.decode()
