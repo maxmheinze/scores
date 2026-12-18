@@ -70,11 +70,24 @@
   const forms = Array.from(document.querySelectorAll("form[data-track-changes]"));
   if (!forms.length) return;
   const dirty = new Set();
+  // only real changes count: compare with what the form contained when the page loaded
+  const snapshot = (form) => JSON.stringify(Array.from(new FormData(form).entries()));
+  const initial = new Map(forms.map((f) => [f, snapshot(f)]));
+  const check = (form) => (snapshot(form) === initial.get(form) ? dirty.delete(form) : dirty.add(form));
   forms.forEach((form) => {
-    form.addEventListener("input", () => dirty.add(form));
-    form.addEventListener("change", () => dirty.add(form));
-    form.addEventListener("submit", () => dirty.clear());
+    form.addEventListener("input", () => check(form));
+    form.addEventListener("change", () => check(form));
   });
+  // any form being sent is a deliberate action: only ask if *other* forms hold unsaved changes
+  document.addEventListener("submit", (e) => {
+    dirty.delete(e.target);
+    if (dirty.size && !window.confirm("Another part of this page has changes that are not saved. Continue without saving them?")) {
+      e.preventDefault();
+      dirty.add(e.target);
+      return;
+    }
+    dirty.clear();
+  }, true);
   // the drag & drop board marks its form as changed too
   const board = document.getElementById("board");
   if (board) board.addEventListener("drop", () => dirty.add(document.getElementById("board-form")));

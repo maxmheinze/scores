@@ -153,7 +153,11 @@ def teams(request, slug):
 @admin_required
 def groups(request, slug):
     t = get_object_or_404(Tournament, slug=slug)
-    stages = list(t.stages.filter(kind=Stage.GROUPS))
+    # Placement rounds are playoffs now (step 4); drop empty leftover group stages from before.
+    for extra in t.stages.filter(kind=Stage.GROUPS).order_by("order")[1:]:
+        if not extra.groups.exists():
+            extra.delete()
+    stages = list(t.stages.filter(kind=Stage.GROUPS).order_by("order"))
     if not stages:
         stages = [Stage.objects.create(tournament=t, name="Group stage", kind=Stage.GROUPS, order=1)]
     first = stages[0]
@@ -236,9 +240,6 @@ def _groups_action(request, t, first, action):
             raise ValueError("This group already has results")
         g.delete()
         builder.cleanup_sources(t)
-    elif action == "add_stage":
-        order = max([s.order for s in t.stages.all()] + [0]) + 1
-        Stage.objects.create(tournament=t, name=P.get("name") or "Placement round", kind=Stage.GROUPS, order=order)
     elif action == "games":
         n = 0
         for g in Group.objects.filter(stage__tournament=t, stage__kind=Stage.GROUPS):

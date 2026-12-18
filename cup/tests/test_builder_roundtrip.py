@@ -173,3 +173,13 @@ def test_playoff_round_robin_gives_places(admin_client):
     assert not Game.objects.filter(tournament=t, status="scheduled", home_team__isnull=False).exists()
     places = {p: team for p, team, _ in TournamentState(t).final_ranking}
     assert {9, 10, 11} <= set(places)
+
+
+def test_empty_placement_stages_disappear(admin_client):
+    from cup.services.demo import create_demo
+
+    t = create_demo()
+    Stage.objects.create(tournament=t, name="Placement round", kind=Stage.GROUPS, order=5)
+    html = admin_client.get(reverse("manage_groups", args=[t.slug])).content.decode()
+    assert "Placement round" not in html
+    assert not Stage.objects.filter(tournament=t, name="Placement round").exists()
