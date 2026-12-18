@@ -47,7 +47,7 @@
 {% if path %}
 <h2>{% translate "Playoffs" %}</h2>
 <div class="card-app"><ul class="list">
-  {% for x in path %}<li><span class="grow"><strong>{{ x.m.bracket.name }}</strong> · {{ x.m.round_name|default:x.m.code }}<br><span class="muted small">{% if x.s.home.team %}{{ x.s.home.team.display_name }}{% else %}{{ x.s.home.label }}{% endif %} – {% if x.s.away.team %}{{ x.s.away.team.display_name }}{% else %}{{ x.s.away.label }}{% endif %}{% if x.m.best_of > 1 %} ({{ x.s.home_wins }}:{{ x.s.away_wins }}){% endif %}</span></span>
+  {% for x in path %}<li><span class="grow"><strong>{{ x.m.bracket.name }}</strong> · {% if x.m.round_name %}{% translate x.m.round_name %}{% else %}{{ x.m.code }}{% endif %}<br><span class="muted small">{% if x.s.home.team %}{{ x.s.home.team.display_name }}{% else %}{{ x.s.home.label }}{% endif %} – {% if x.s.away.team %}{{ x.s.away.team.display_name }}{% else %}{{ x.s.away.label }}{% endif %}{% if x.m.best_of > 1 %} ({{ x.s.home_wins }}:{{ x.s.away_wins }}){% endif %}</span></span>
   {% if x.s.decided %}<span class="small fw-bold">{% if x.s.winner == team %}<i class="bi bi-check2-circle"></i> {% translate "won" %}{% else %}{% translate "lost" %}{% endif %}</span>{% elif x.odds %}<span class="small muted">{% if x.s.home.team == team %}{{ x.odds.0|pct }}{% else %}{{ x.odds.1|pct }}{% endif %}</span>{% endif %}</li>{% endfor %}
 </ul></div>
 {% elif possible %}

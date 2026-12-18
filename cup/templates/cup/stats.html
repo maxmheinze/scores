@@ -5,7 +5,7 @@
 <h2>{% translate "Scorers" %}</h2>
 {% if lines %}
 <div class="table-wrap"><table class="table-app">
-  <thead><tr><th></th><th class="team-cell">{% translate "Player" %}</th><th class="team-cell hide-sm">{% translate "Team" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>PIM</th></tr></thead>
+  <thead><tr><th></th><th class="team-cell">{% translate "Player" %}</th><th class="team-cell hide-sm">{% translate "Team" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>{% translate "PIM" %}</th></tr></thead>
   <tbody>
   {% for line in lines %}
     <tr class="{% if my_team and line.team.id == my_team.id %}mine{% endif %}">

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ game.code }} · {{ card.home.short }} – {{ card.away.short }} · Scoreboard</title>
+  <title>{{ game.code }} · {{ card.home.short }} – {{ card.away.short }} {% translate "· Scoreboard" %}</title>
   <link rel="icon" href="{% static 'cup/img/favicon-32x32.png' %}">
   <link rel="stylesheet" href="{% static 'cup/vendor/icons/bootstrap-icons.min.css' %}">
   <link rel="stylesheet" href="{% static 'cup/css/app.css' %}">
@@ -20,7 +20,8 @@
       {% logo url=card.home.logo name=card.home.name size='lg' %}
       <div class="board-name">{{ card.home.name }}</div>
       <div class="board-score">{% if card.is_live or card.is_final %}{{ card.home.score|default:0 }}{% endif %}</div>
-      <div class="board-pens">{% for p in penalties.home %}<span data-pen-end="{{ p.end }}">{% if p.number %}#{{ p.number }} {% endif %}<b></b></span>{% endfor %}</div>
+      {% if penalties.pp == 'home' %}<div class="board-pp">{% translate "Power play" %}</div>{% endif %}
+      <div class="board-pens">{% for p in penalties.home %}{% if p.waiting %}<span class="waiting" title="{% translate "waits until a penalty of this team ends" %}">{% if p.number %}#{{ p.number }} {% endif %}<b>+{{ p.left|mmss }}</b></span>{% else %}<span data-pen-end="{{ p.end }}"{% if p.personal %} class="personal"{% endif %}>{% if p.number %}#{{ p.number }} {% endif %}<b></b></span>{% endif %}{% endfor %}</div>
     </div>
     <div class="board-center">
       {% if card.is_live %}
@@ -37,11 +38,13 @@
       {% logo url=card.away.logo name=card.away.name size='lg' %}
       <div class="board-name">{{ card.away.name }}</div>
       <div class="board-score">{% if card.is_live or card.is_final %}{{ card.away.score|default:0 }}{% endif %}</div>
-      <div class="board-pens">{% for p in penalties.away %}<span data-pen-end="{{ p.end }}">{% if p.number %}#{{ p.number }} {% endif %}<b></b></span>{% endfor %}</div>
+      {% if penalties.pp == 'away' %}<div class="board-pp">{% translate "Power play" %}</div>{% endif %}
+      <div class="board-pens">{% for p in penalties.away %}{% if p.waiting %}<span class="waiting" title="{% translate "waits until a penalty of this team ends" %}">{% if p.number %}#{{ p.number }} {% endif %}<b>+{{ p.left|mmss }}</b></span>{% else %}<span data-pen-end="{{ p.end }}"{% if p.personal %} class="personal"{% endif %}>{% if p.number %}#{{ p.number }} {% endif %}<b></b></span>{% endif %}{% endfor %}</div>
     </div>
   </div>
   <div class="board-note">{% translate "Updates every few seconds from the match secretariat." %}</div>
 </div>
+<script src="{% url 'javascript-catalog' %}"></script>
 <script src="{% static 'cup/js/live.js' %}"></script>
 <script src="{% static 'cup/js/board.js' %}"></script>
 </body>

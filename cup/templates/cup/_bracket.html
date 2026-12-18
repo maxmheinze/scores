@@ -3,7 +3,7 @@
 <div class="bracket">
   {% for round in b.rounds %}
   <div class="round">
-    <div class="round-title">{{ round.0.m.round_name|default:"" }}</div>
+    <div class="round-title">{% if round.0.m.round_name %}{% translate round.0.m.round_name %}{% endif %}</div>
     {% for x in round %}
     {% with m=x.m s=x.s %}
     <a class="match" data-m="{{ m.id }}" data-from="{% if m.home_source.kind == 'winner' %}{{ m.home_source.matchup_id }} {% endif %}{% if m.away_source.kind == 'winner' %}{{ m.away_source.matchup_id }}{% endif %}" href="{% if x.games %}{% url 'game' x.games.0.game.pk %}{% else %}#{% endif %}">

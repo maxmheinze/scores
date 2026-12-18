@@ -1,10 +1,10 @@
-{% extends "cup/base.html" %}
+{% extends "cup/base.html" %}{% load i18n %}
 {% block content %}
-<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'manage' %}"><i class="bi bi-arrow-left"></i> Back to overview</a></div>
-<div class="page-head"><div><h1>People &amp; logins</h1><div class="sub">{{ total }} people</div></div>
-  <a class="btn btn-yellow ms-auto" href="{% url 'person_new' %}"><i class="bi bi-plus"></i> New person</a></div>
-<form class="mb-3" method="get"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name or email"></form>
+<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'manage' %}"><i class="bi bi-arrow-left"></i> {% translate "Back to overview" %}</a></div>
+<div class="page-head"><div><h1>{% translate "People &amp; logins" %}</h1><div class="sub">{% blocktranslate count n=total %}{{ n }} person{% plural %}{{ n }} people{% endblocktranslate %}</div></div>
+  <a class="btn btn-yellow ms-auto" href="{% url 'person_new' %}"><i class="bi bi-plus"></i> {% translate "New person" %}</a></div>
+<form class="mb-3" method="get"><input class="form-control" name="q" value="{{ q }}" placeholder="{% translate 'Search name or email' %}"></form>
 <div class="card-app"><ul class="list">
-{% for p in people %}<li><span class="grow"><a class="text-reset fw-semibold" href="{% url 'person_edit' p.pk %}">{{ p.full_name }}</a> <span class="muted small">{% if p.user %}{{ p.user.email }}{% if p.user.is_staff %} · admin{% endif %}{% if not p.user.is_active %} · disabled{% endif %}{% else %}no login{% endif %}</span></span></li>{% empty %}<li class="muted">Nobody found.</li>{% endfor %}
+{% for p in people %}<li><span class="grow"><a class="text-reset fw-semibold" href="{% url 'person_edit' p.pk %}">{{ p.full_name }}</a> <span class="muted small">{% if p.user %}{{ p.user.email }}{% if p.user.is_staff %} {% translate "· admin" %}{% endif %}{% if not p.user.is_active %} {% translate "· disabled" %}{% endif %}{% else %}{% translate "no login" %}{% endif %}</span></span></li>{% empty %}<li class="muted">{% translate "Nobody found." %}</li>{% endfor %}
 </ul></div>
 {% endblock %}

@@ -1,9 +1,9 @@
-{% extends "cup/base.html" %}
+{% extends "cup/base.html" %}{% load i18n %}
 {% block content %}
 {% include "cup/manage/_steps.html" %}
 <form method="post" class="card-app" style="max-width:480px">{% csrf_token %}
-  <p>This deletes <strong>{{ t.name }}</strong> with all its games, events and team lists. Type the name to confirm.</p>
+  <p>{% blocktranslate with name=t.name %}This deletes <strong>{{ name }}</strong> with all its games, events and team lists. Type the name to confirm.{% endblocktranslate %}</p>
   <input class="form-control mb-2" name="confirm" autocomplete="off">
-  <button class="btn btn-danger-soft">Delete for good</button>
+  <button class="btn btn-danger-soft">{% translate "Delete for good" %}</button>
 </form>
 {% endblock %}

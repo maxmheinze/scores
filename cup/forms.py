@@ -1,5 +1,6 @@
 from django import forms
 from django.conf import settings
+from django.utils.translation import gettext_lazy
 
 from .engine.rules import DEFAULT_RULES, RULE_CHOICES, RULE_LABELS, clean_overrides
 from .engine.standings import POINT_SYSTEM_LABELS, TIEBREAKERS
@@ -8,13 +9,22 @@ from .models import Club, Game, Person, Tournament
 
 class TournamentForm(forms.ModelForm):
     rinks = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False,
-                            help_text="One rink per line, e.g. Feld 1")
+                            label=gettext_lazy("Rinks"), help_text=gettext_lazy("One rink per line, e.g. Feld 1"))
 
     class Meta:
         model = Tournament
         fields = ["name", "series", "date", "venue", "published", "points_system", "language",
                   "secretariat_by_players", "reopen_minutes", "info"]
-        widgets = {"date": forms.DateInput(attrs={"type": "date"}), "info": forms.Textarea(attrs={"rows": 2})}
+        widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), "info": forms.Textarea(attrs={"rows": 2})}
+        labels = {"name": gettext_lazy("Name"), "series": gettext_lazy("Series"), "date": gettext_lazy("Date"), "venue": gettext_lazy("Venue"),
+                  "published": gettext_lazy("Published"), "points_system": gettext_lazy("Points system"), "language": gettext_lazy("Language"),
+                  "secretariat_by_players": gettext_lazy("Players run the secretariat"),
+                  "reopen_minutes": gettext_lazy("Reopen window (min)"), "info": gettext_lazy("Info")}
+        help_texts = {"series": gettext_lazy("Event series, e.g. Spital Cup or USI-Turnier"),
+                      "published": gettext_lazy("Visible to everyone, not only admins"),
+                      "secretariat_by_players": gettext_lazy("Players of the duty team may also run the match secretariat"),
+                      "reopen_minutes": gettext_lazy("How long officials can reopen a finished game"),
+                      "info": gettext_lazy("Short note shown on the tournament page")}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -41,12 +51,12 @@ class RulesForm(forms.Form):
             if key in RULE_CHOICES:
                 choices = list(RULE_CHOICES[key])
                 if inherit:
-                    choices = [("", f"Inherit ({dict(choices).get(base, base)})")] + choices
+                    choices = [("", gettext_lazy("Inherit (%(value)s)") % {"value": dict(choices).get(base, base)})] + choices
                 field = forms.ChoiceField(label=label, choices=choices, required=False)
             elif isinstance(default, bool):
-                choices = [("1", "Yes"), ("0", "No")]
+                choices = [("1", gettext_lazy("Yes")), ("0", gettext_lazy("No"))]
                 if inherit:
-                    choices = [("", f"Inherit ({'Yes' if base else 'No'})")] + choices
+                    choices = [("", gettext_lazy("Inherit (%(value)s)") % {"value": gettext_lazy("Yes") if base else gettext_lazy("No")})] + choices
                 field = forms.ChoiceField(label=label, choices=choices, required=False)
             else:
                 field = forms.IntegerField(label=label, min_value=0, max_value=999, required=not inherit,
@@ -73,21 +83,27 @@ class ClubForm(forms.ModelForm):
     class Meta:
         model = Club
         fields = ["name", "short_name", "logo", "color", "active"]
+        labels = {"name": gettext_lazy("Name"), "short_name": gettext_lazy("Short name"), "logo": gettext_lazy("Logo"), "color": gettext_lazy("Colour"),
+                  "active": gettext_lazy("Active")}
+        help_texts = {"short_name": gettext_lazy("For tight spaces, e.g. FFC"), "color": gettext_lazy("Hex colour, e.g. #1d2b38")}
 
 
 class PersonForm(forms.ModelForm):
-    email = forms.EmailField(required=False, help_text="Needed to log in. An invitation is sent when set.")
+    email = forms.EmailField(required=False, label=gettext_lazy("Email"),
+                             help_text=gettext_lazy("Needed to log in. An invitation is sent when set."))
 
     class Meta:
         model = Person
         fields = ["first_name", "last_name", "photo"]
+        labels = {"first_name": gettext_lazy("First name"), "last_name": gettext_lazy("Last name"), "photo": gettext_lazy("Photo")}
 
 
 class QuickPlayerForm(forms.Form):
-    first_name = forms.CharField(max_length=80)
-    last_name = forms.CharField(max_length=80, required=False)
-    number = forms.IntegerField(required=False, min_value=0, max_value=999)
-    email = forms.EmailField(required=False, help_text="Optional: sends an invitation to set up a login")
+    first_name = forms.CharField(max_length=80, label=gettext_lazy("First name"))
+    last_name = forms.CharField(max_length=80, required=False, label=gettext_lazy("Last name"))
+    number = forms.IntegerField(required=False, min_value=0, max_value=999, label=gettext_lazy("Number"))
+    email = forms.EmailField(required=False, label=gettext_lazy("Email"),
+                             help_text=gettext_lazy("Optional: sends an invitation to set up a login"))
 
 
 class GameEditForm(forms.ModelForm):
@@ -97,6 +113,8 @@ class GameEditForm(forms.ModelForm):
     class Meta:
         model = Game
         fields = ["code", "start", "rink", "referee", "status", "result_type", "forfeit_winner"]
+        labels = {"code": gettext_lazy("Code"), "start": gettext_lazy("Start"), "rink": gettext_lazy("Rink"), "referee": gettext_lazy("Referee"),
+                  "status": gettext_lazy("Status"), "result_type": gettext_lazy("Result type"), "forfeit_winner": gettext_lazy("Forfeit winner")}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

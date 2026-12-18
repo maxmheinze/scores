@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .. import clock, policies
-from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES
+from ..engine.penalties import PENALTY_REASONS, penalty_types
 from ..engine.rules import merge_rules
 from ..engine.standings import TIEBREAKERS
 from ..forms import GameEditForm, RulesForm, TournamentForm, tiebreaker_choices
@@ -22,9 +22,10 @@ from ..models import (AuditLog, Bracket, Club, Game, GameEvent, Group, GroupSlot
 from ..services import builder
 from ..services.state import TournamentState, compute_score, refresh, update_strengths
 from .public import bracket_view, playoff_tables
+from django.utils.translation import gettext as _, gettext_lazy
 
-STEPS = [("basics", "Basics"), ("teams", "Teams"), ("groups", "Groups"), ("playoffs", "Playoffs"),
-         ("schedule", "Schedule")]
+STEPS = [("basics", gettext_lazy("Basics")), ("teams", gettext_lazy("Teams")), ("groups", gettext_lazy("Groups")),
+         ("playoffs", gettext_lazy("Playoffs")), ("schedule", gettext_lazy("Schedule"))]
 
 
 def admin_required(view):
@@ -74,7 +75,7 @@ def dashboard(request):
                     Rink.objects.create(tournament=t, name=rink.name, order=rink.order)
             Stage.objects.create(tournament=t, name="Group stage", kind=Stage.GROUPS, order=1)
             Stage.objects.create(tournament=t, name="Playoffs", kind=Stage.PLAYOFF, order=2)
-            messages.success(request, "Tournament created. Start with the basics.")
+            messages.success(request, _("Tournament created. Start with the basics."))
             return redirect("manage_basics", t.slug)
     return render(request, "cup/manage/dashboard.html", {
         "tournaments": Tournament.objects.order_by("-date"), "now": clock.now(), "tab": "manage"})
@@ -94,7 +95,7 @@ def basics(request, slug):
             t.save()
             _save_rinks(t, form.cleaned_data["rinks"])
             t.bump()
-        messages.success(request, "Saved.")
+        messages.success(request, _("Saved."))
         return redirect(_next_step(request, "manage_basics"), t.slug)
     tb_rows = [(i, (t.tiebreakers + [""] * 10)[i]) for i in range(len(TIEBREAKERS))]
     return render(request, "cup/manage/basics.html", ctx_for(
@@ -123,7 +124,7 @@ def teams(request, slug):
     if request.method == "POST":
         with transaction.atomic():
             if request.POST.get("new_club"):
-                club, _ = Club.objects.get_or_create(name=request.POST["new_club"].strip(),
+                club, _created = Club.objects.get_or_create(name=request.POST["new_club"].strip(),
                                                      defaults={"short_name": request.POST.get("new_short", "")[:12]})
                 Team.objects.get_or_create(tournament=t, club=club)
             else:
@@ -135,7 +136,7 @@ def teams(request, slug):
                     if team and club.id not in selected:
                         if team.home_games.exists() or team.away_games.exists() or GroupSlot.objects.filter(
                                 source__team=team).exists():
-                            messages.warning(request, f"{team} is still used in groups or games and was kept.")
+                            messages.warning(request, _("%(team)s is still used in groups or games and was kept.") % {"team": team})
                             continue
                         team.delete()
                         continue
@@ -145,7 +146,7 @@ def teams(request, slug):
                         team.name = request.POST.get(f"name_{club.id}", "").strip()
                         team.save()
             t.bump()
-        messages.success(request, "Saved.")
+        messages.success(request, _("Saved."))
         return redirect(_next_step(request, "manage_teams"), t.slug)
     entries = {tm.club_id: tm for tm in Team.objects.filter(tournament=t)}
     clubs = [(c, entries.get(c.id)) for c in Club.objects.all()]
@@ -195,13 +196,13 @@ def _groups_action(request, t, first, action):
     if action == "draw":
         count = max(1, min(8, int(P.get("count", 2))))
         if Game.objects.filter(group__stage=first).exclude(status=Game.SCHEDULED).exists():
-            raise ValueError("Games have already been played")
+            raise ValueError(_("Games have already been played"))
         first.groups.all().delete()
         teams_ = list(Team.objects.filter(tournament=t).select_related("club"))
         for i, members in enumerate(builder.snake_draw(teams_, count)):
             g = Group.objects.create(stage=first, name=chr(65 + i), order=i)
             builder.set_group_members(g, [tm.id for tm in members])
-        messages.success(request, f"{count} groups created by seed. Drag teams to change.")
+        messages.success(request, _("%(count)s groups created by seed. Drag teams to change.") % {"count": count})
     elif action == "add_group":
         stage = get_object_or_404(Stage, pk=P.get("stage"), tournament=t)
         n = stage.groups.count()
@@ -213,10 +214,10 @@ def _groups_action(request, t, first, action):
             current = [s.source.team_id for s in g.slots.select_related("source") if s.source.kind == Source.TEAM]
             if ids != current:
                 if g.games.exclude(status=Game.SCHEDULED).exists():
-                    raise ValueError(f"Group {g.name} already has results")
+                    raise ValueError(_("Group %(name)s already has results") % {"name": g.name})
                 builder.set_group_members(g, ids)
                 g.games.all().delete()
-        messages.success(request, "Groups saved.")
+        messages.success(request, _("Groups saved."))
     elif action == "settings":
         g = get_object_or_404(Group, pk=P.get("group"), stage__tournament=t)
         g.name = P.get("name", g.name).strip() or g.name
@@ -226,7 +227,7 @@ def _groups_action(request, t, first, action):
         if rules_form.is_valid():
             g.rules = rules_form.rules()
         g.save()
-        messages.success(request, f"{g.name} saved.")
+        messages.success(request, _("%(name)s saved.") % {"name": g.name})
     elif action == "slots":
         # placement groups: positions filled from sources
         g = get_object_or_404(Group, pk=P.get("group"), stage__tournament=t)
@@ -237,11 +238,11 @@ def _groups_action(request, t, first, action):
             if src:
                 GroupSlot.objects.create(group=g, position=pos, source=src)
         builder.cleanup_sources(t)
-        messages.success(request, f"{g.name} saved.")
+        messages.success(request, _("%(name)s saved.") % {"name": g.name})
     elif action == "delete_group":
         g = get_object_or_404(Group, pk=P.get("group"), stage__tournament=t)
         if g.games.exclude(status=Game.SCHEDULED).exists():
-            raise ValueError("This group already has results")
+            raise ValueError(_("This group already has results"))
         g.delete()
         builder.cleanup_sources(t)
     elif action == "games":
@@ -249,8 +250,9 @@ def _groups_action(request, t, first, action):
         for g in Group.objects.filter(stage__tournament=t, stage__kind=Stage.GROUPS):
             n += builder.create_group_games(g)
         total = Game.objects.filter(tournament=t, group__stage__kind=Stage.GROUPS).count()
-        messages.success(request, f"Group games are ready: {total} games"
-                                  + (f" ({n} new or changed)." if n else ", nothing changed."))
+        messages.success(request, (_("Group games are ready: %(total)s games (%(n)s new or changed).") if n
+                                   else _("Group games are ready: %(total)s games, nothing changed."))
+                         % {"total": total, "n": n})
         refresh(t)
         return "manage_playoffs"
     refresh(t)
@@ -307,13 +309,14 @@ def _playoffs_action(request, t, stage):
         else:
             entrants = (remaining + [""] * size)[:size]
             if len(remaining) < size:
-                messages.warning(request, f"Only {len(remaining)} teams are not in a playoff yet. "
-                                          "Fill the empty spots below.")
+                messages.warning(request, _("Only %(n)s teams are not in a playoff yet. Fill the empty spots below.")
+                                 % {"n": len(remaining)})
         if fmt.endswith(("rr", "rr2")):
             g = builder.create_playoff_group(t, stage, P.get("name") or "Placement round", entrants, first or 1,
                                              "double" if fmt.endswith("rr2") else "single")
-            messages.success(request, f"{g.name} created: {size} teams play each other, the table decides "
-                                      f"places {g.first_place}–{g.first_place + size - 1}.")
+            messages.success(request, _("%(name)s created: %(size)s teams play each other, the table decides "
+                                        "places %(a)s–%(b)s.")
+                             % {"name": g.name, "size": size, "a": g.first_place, "b": g.first_place + size - 1})
             return
         b = builder.create_bracket(
             t, stage, P.get("name") or "Champions Playoff", size, first, int(P.get("best_of") or 1),
@@ -323,7 +326,7 @@ def _playoffs_action(request, t, stage):
         if P.get("losers") == "1" and size == 8:
             builder.create_losers_bracket(t, stage, P.get("losers_name") or "Contenders Playoff", b,
                                           (first or 1) + 4, int(P.get("best_of") or 1))
-        messages.success(request, f"{b.name} created. Check who plays where below.")
+        messages.success(request, _("%(name)s created. Check who plays where below.") % {"name": b.name})
     elif action == "add_matchup":
         b = get_object_or_404(Bracket, pk=P.get("bracket"), stage__tournament=t)
         n = b.matchups.count() + 1
@@ -340,7 +343,7 @@ def _playoffs_action(request, t, stage):
             m.round = int(P.get(f"round_{m.id}") or 1)
             best_of = int(P.get(f"best_of_{m.id}") or 1)
             if best_of != m.best_of and m.games.exclude(status=Game.SCHEDULED).exists():
-                raise ValueError(f"{m.code}: games already played, best-of can't change")
+                raise ValueError(_("%(code)s: games already played, best-of can't change") % {"code": m.code})
             m.best_of = best_of if best_of in (1, 3, 5, 7) else 1
             m.winner_place = int(P[f"wp_{m.id}"]) if P.get(f"wp_{m.id}") else None
             m.loser_place = int(P[f"lp_{m.id}"]) if P.get(f"lp_{m.id}") else None
@@ -375,29 +378,29 @@ def _playoffs_action(request, t, stage):
         builder.sync_game_codes(t)
         dupes = builder.duplicate_codes(t)
         if dupes:
-            raise ValueError("Each game code may only be used once in the tournament, otherwise "
-                             "\"Winner/Loser of …\" is ambiguous. Used more than once: " + ", ".join(dupes)
-                             + ". Give one of the brackets a prefix, e.g. CH-F.")
+            raise ValueError(_("Each game code may only be used once in the tournament, otherwise \"Winner/Loser "
+                               "of …\" is ambiguous. Used more than once: %(codes)s. Give one of the brackets a "
+                               "prefix, e.g. CH-F.") % {"codes": ", ".join(dupes)})
         if P.get("go") == "schedule":
             builder.cleanup_sources(t)
             _create_playoff_games(request, t, stage)
             return "manage_schedule"
-        messages.success(request, "Playoffs saved.")
+        messages.success(request, _("Playoffs saved."))
     elif action == "delete_matchup":
         m = get_object_or_404(Matchup, pk=P.get("matchup"), bracket__stage__tournament=t)
         if m.games.exclude(status=Game.SCHEDULED).exists():
-            raise ValueError("This matchup has results")
+            raise ValueError(_("This matchup has results"))
         m.delete()
     elif action == "delete_group":
         g = get_object_or_404(Group, pk=P.get("group"), stage=stage)
         if g.games.exclude(status=Game.SCHEDULED).exists():
-            raise ValueError("This round robin has results")
+            raise ValueError(_("This round robin has results"))
         g.delete()
         builder.cleanup_sources(t)
     elif action == "delete_bracket":
         b = get_object_or_404(Bracket, pk=P.get("bracket"), stage__tournament=t)
         if Game.objects.filter(matchup__bracket=b).exclude(status=Game.SCHEDULED).exists():
-            raise ValueError("This bracket has results")
+            raise ValueError(_("This bracket has results"))
         b.delete()
     elif action == "games":
         builder.cleanup_sources(t)
@@ -414,9 +417,10 @@ def _create_playoff_games(request, t, stage):
     for g in Group.objects.filter(stage=stage):
         n += builder.create_group_games(g)
     total = Game.objects.filter(tournament=t).filter(models.Q(matchup__isnull=False) | models.Q(group__stage=stage)).count()
-    messages.success(request, f"Playoffs saved. {total} playoff games"
-                              + (f" ({n} new or changed)." if n else ", nothing changed.")
-                              + " Now place them on the schedule.")
+    messages.success(request, (_("Playoffs saved. %(total)s playoff games (%(n)s new or changed). Now place them "
+                                 "on the schedule.") if n else
+                               _("Playoffs saved. %(total)s playoff games, nothing changed. Now place them on the "
+                                 "schedule.")) % {"total": total, "n": n})
 
 
 @admin_required
@@ -434,23 +438,25 @@ def schedule(request, slug):
                                                      only_unscheduled=P.get("only_new") == "1")
                 for w in warnings:
                     messages.warning(request, w)
-                messages.success(request, "Schedule generated. Drag games to adjust.")
+                messages.success(request, _("Schedule generated. Drag games to adjust."))
             elif action == "duties":
                 for w in builder.auto_duties(t, overwrite=P.get("overwrite") == "1"):
                     messages.warning(request, w)
                 refresh(t)
-                messages.success(request, "Duty teams assigned.")
+                messages.success(request, _("Duty teams assigned."))
             elif action == "shift":
                 start = timezone.make_aware(datetime.combine(t.date, time.fromisoformat(P.get("from"))))
                 n = builder.shift_from(t, start, int(P.get("minutes") or 0))
-                messages.success(request, f"{n} games moved.")
+                messages.success(request, _("%(n)s games moved.") % {"n": n})
             elif action == "finish":
                 if P.get("publish") == "1" and not t.published:
                     t.published = True
                     t.save(update_fields=["published"])
                     AuditLog.objects.create(tournament=t, user=request.user, action="publish")
-                messages.success(request, f"{t.name} is set up and everything is saved."
-                                 + (" It is visible to everyone." if t.published else " It is only visible to admins."))
+                messages.success(request, (_("%(name)s is set up and everything is saved. It is visible to everyone.")
+                                           if t.published else
+                                           _("%(name)s is set up and everything is saved. It is only visible to "
+                                             "admins.")) % {"name": t.name})
                 return redirect("manage")
             elif action == "add_game":
                 g = Game.objects.create(tournament=t, code=P.get("code") or "X")
@@ -494,6 +500,7 @@ def game_edit(request, pk):
     game = get_object_or_404(Game.objects.select_related("tournament"), pk=pk)
     t = game.tournament
     form = GameEditForm(request.POST or None, instance=game)
+    lang = 1 if (request.LANGUAGE_CODE or "en").startswith("de") else 0
     if request.method == "POST":
         P = request.POST
         action = P.get("action", "save")
@@ -515,14 +522,14 @@ def game_edit(request, pk):
                     game.save(update_fields=["home_score", "away_score"])
                 AuditLog.objects.create(tournament=t, game=game, user=request.user, action="admin_edit",
                                         detail={k: v for k, v in P.items() if k != "csrfmiddlewaretoken"})
-                messages.success(request, "Saved.")
+                messages.success(request, _("Saved."))
             elif action == "add_event":
                 _fix_teams(game)
                 kind = P.get("kind")
                 team_id = int(P.get("team"))
                 seconds = None
                 if P.get("minute"):
-                    mm, _, ss = P["minute"].partition(":")
+                    mm, _sep, ss = P["minute"].partition(":")
                     seconds = int(mm) * 60 + int(ss or 0)
                 GameEvent.objects.create(
                     uuid=str(uuid4()), game=game, kind=kind, team_id=team_id, seconds=seconds,
@@ -542,7 +549,7 @@ def game_edit(request, pk):
                 game.save(update_fields=["home_score", "away_score"])
             elif action == "delete_game":
                 if game.status != Game.SCHEDULED:
-                    messages.error(request, "Only games that have not started can be deleted.")
+                    messages.error(request, _("Only games that have not started can be deleted."))
                 else:
                     game.delete()
                     refresh(t)
@@ -563,8 +570,9 @@ def game_edit(request, pk):
         home_key=game.home_source.as_key() if game.home_source else "",
         away_key=game.away_source.as_key() if game.away_source else "",
         duty_key=game.duty_source.as_key() if game.duty_source else "",
-        penalty_types=[(k, v[0]) for k, v in PENALTY_TYPES.items()],
-        penalty_reasons=[(k, v[0]) for k, v in PENALTY_REASONS.items()],
+        penalty_types=penalty_types(lang, game.rules.minor_minutes, game.rules.major_minutes,
+                                    game.rules.personal_minutes),
+        penalty_reasons=[(k, v[lang]) for k, v in PENALTY_REASONS.items()],
         log=game.log.select_related("user")[:20]))
 
 
@@ -584,7 +592,7 @@ def delete_tournament(request, slug):
     t = get_object_or_404(Tournament, slug=slug)
     if request.method == "POST" and request.POST.get("confirm") == t.name:
         t.delete()
-        messages.success(request, "Tournament deleted.")
+        messages.success(request, _("Tournament deleted."))
         return redirect("manage")
     return render(request, "cup/manage/delete.html", ctx_for(t, "basics"))
 

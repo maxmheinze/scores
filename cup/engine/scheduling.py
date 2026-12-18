@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from django.utils.translation import gettext as _
 
 
 def round_robin(teams: list, double: bool = False) -> list[list[tuple]]:
@@ -117,7 +118,7 @@ def place_games(games: list[PlannedGame], rinks: list, start_slot: int = 0, rest
             pass
         slot += 1
     for g in waiting:
-        warnings.append(f"Could not place game {g.key}")
+        warnings.append(_("Could not place game %(key)s") % {"key": g.key})
     return Plan(games=games, warnings=warnings)
 
 

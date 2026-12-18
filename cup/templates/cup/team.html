@@ -13,7 +13,7 @@
 <div class="tiles">{% for c in cards %}{% include "cup/_tile.html" %}{% empty %}<p class="muted">{% translate "No games yet." %}</p>{% endfor %}</div>
 <h2>{% translate "Players" %}</h2>
 <div class="table-wrap"><table class="table-app">
-  <thead><tr><th>#</th><th class="team-cell">{% translate "Name" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>PIM</th></tr></thead>
+  <thead><tr><th>#</th><th class="team-cell">{% translate "Name" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>{% translate "PIM" %}</th></tr></thead>
   <tbody>{% for tp, line in players %}<tr>
     <td class="rank">{{ tp.number|default:"" }}</td>
     <td class="team-cell"><a href="{% url 'player' tp.person.pk %}">{% if full_names %}{{ tp.person.full_name }}{% else %}{{ tp.person.public_name }}{% endif %}{% if tp.note %} <span class="muted small">{{ tp.note }}</span>{% endif %}</a></td>

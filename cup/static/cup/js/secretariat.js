@@ -3,6 +3,9 @@
 // an id created here, so sending twice never creates two goals.
 (function () {
   "use strict";
+  // translations (Django's JavaScript catalog); falls back to English
+  const _ = (text) => (window.gettext ? window.gettext(text) : text);
+  const _f = (text, values) => text.replace(/%\((\w+)\)s/g, (m, k) => values[k]);
   const root = document.getElementById("sec");
   if (!root) return;
   const STATE_URL = root.dataset.stateUrl;
@@ -106,7 +109,7 @@
       localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        alert(data.error || "Something went wrong");
+        alert(data.error || _("Something went wrong"));
         await load();
       } else if (data.state) {
         setState(data.state);
@@ -147,7 +150,7 @@
       h("div", { class: "sheet" },
         h("div", { class: "d-flex justify-content-between align-items-center mb-3" },
           h("h3", { class: "m-0" }, title),
-          h("button", { class: "btn btn-ghost btn-sm", onclick: close }, "Cancel")),
+          h("button", { class: "btn btn-ghost btn-sm", onclick: close }, _("Cancel"))),
         content));
     document.body.appendChild(overlay);
   }
@@ -170,10 +173,10 @@
     let seconds = gameSeconds();
     stopForEvent();
     const timeInput = h("input", { class: "form-control form-control-sm", style: "width:90px", value: fmt(seconds), inputmode: "numeric" });
-    const timeRow = state.phase === "so" ? h("p", { class: "muted small" }, "Shootout: log only the deciding goal.")
-      : h("div", { class: "d-flex gap-2 align-items-center mb-3" }, h("span", { class: "muted small" }, "Game time"), timeInput);
+    const timeRow = state.phase === "so" ? h("p", { class: "muted small" }, _("Shootout: log only the deciding goal."))
+      : h("div", { class: "d-flex gap-2 align-items-center mb-3" }, h("span", { class: "muted small" }, _("Game time")), timeInput);
     const readTime = () => (state.phase === "so" ? null : parseTime(timeInput.value));
-    sheet("Goal " + team.short, h("div", {}, timeRow, h("div", { class: "small-caps mb-2" }, "Scorer"),
+    sheet(_f(_("Goal %(team)s"), { team: team.short }), h("div", {}, timeRow, h("div", { class: "small-caps mb-2" }, _("Scorer")),
       playerButtons(team, (scorer) => {
         seconds = readTime();
         if (state.phase === "so") {
@@ -181,13 +184,13 @@
           close();
           return;
         }
-        sheet("Assist", playerButtons(team, (assist) => {
+        sheet(_("Assist"), playerButtons(team, (assist) => {
           const a = { action: "goal", uuid: uuid(), team: teamId, player: scorer || null, seconds };
           if (assist === "none" || assist === "unknown") a.assist_state = assist; else a.assist = assist;
           enqueue(a);
           close();
-        }, [["Unassisted", "none"], ["Unknown", "unknown"]], scorer));
-      }, [["Unknown scorer", 0]])));
+        }, [[_("Unassisted"), "none"], [_("Unknown"), "unknown"]], scorer));
+      }, [[_("Unknown scorer"), 0]])));
   }
 
   function penaltyFlow(teamId) {
@@ -195,25 +198,25 @@
     const seconds = gameSeconds();
     stopForEvent();
     const timeInput = h("input", { class: "form-control form-control-sm", style: "width:90px", value: fmt(seconds), inputmode: "numeric" });
-    sheet("Penalty " + team.short, h("div", {},
-      h("div", { class: "d-flex gap-2 align-items-center mb-3" }, h("span", { class: "muted small" }, "Game time"), timeInput),
-      h("div", { class: "small-caps mb-2" }, "Player"),
+    sheet(_f(_("Penalty %(team)s"), { team: team.short }), h("div", {},
+      h("div", { class: "d-flex gap-2 align-items-center mb-3" }, h("span", { class: "muted small" }, _("Game time")), timeInput),
+      h("div", { class: "small-caps mb-2" }, _("Player")),
       playerButtons(team, (player) => {
         const secs = parseTime(timeInput.value);
-        sheet("Penalty type", h("div", { class: "pick-grid" }, PENALTY_TYPES.map(([key, label]) =>
+        sheet(_("Penalty type"), h("div", { class: "pick-grid" }, PENALTY_TYPES.map(([key, label]) =>
           h("button", { class: "pick", onclick: () => {
-            sheet("Reason", h("div", { class: "pick-grid" }, PENALTY_REASONS.map(([rkey, rlabel]) =>
+            sheet(_("Reason"), h("div", { class: "pick-grid" }, PENALTY_REASONS.map(([rkey, rlabel]) =>
               h("button", { class: "pick" + (rkey === "unknown" ? " special" : ""), onclick: () => {
                 enqueue({ action: "penalty", uuid: uuid(), team: teamId, player: player || null, seconds: secs,
                   penalty_type: key, reason: rkey });
                 close();
               } }, rlabel))));
           } }, label))));
-      }, [["Unknown player / bench", 0]])));
+      }, [[_("Unknown player / bench"), 0]])));
   }
 
   function setClock() {
-    const value = prompt("Time in this period (mm:ss)", fmt(elapsed()));
+    const value = prompt(_("Time in this period (mm:ss)"), fmt(elapsed()));
     const s = parseTime(value);
     if (s != null) enqueue({ action: "set_clock", seconds: s });
   }
@@ -222,9 +225,9 @@
 
   // ---------- rendering ----------
   function phaseLabel() {
-    if (state.phase === "so") return "Shootout";
-    if (state.phase === "ot") return "Overtime";
-    return state.rules.periods > 1 ? "Period " + state.period + " of " + state.rules.periods : "Regulation";
+    if (state.phase === "so") return _("Shootout");
+    if (state.phase === "ot") return _("Overtime");
+    return state.rules.periods > 1 ? _f(_("Period %(n)s of %(total)s"), { n: state.period, total: state.rules.periods }) : _("Regulation");
   }
 
   function scoreboard() {
@@ -234,19 +237,32 @@
       h("div", {}, h("div", { class: "fw-bold" }, state.away ? state.away.short : "?")));
   }
 
+  // running penalties with a countdown, like on the scoreboard
+  function penaltyBox() {
+    const pens = state.penalties;
+    if (!pens || (!pens.home.length && !pens.away.length)) return null;
+    const column = (key, team) => h("div", { class: "sec-pens" + (pens.pp === key ? " pp" : "") },
+      pens.pp === key ? h("div", { class: "sec-pp" }, _("Power play")) : null,
+      pens[key].map((p) => h("div", { class: "sec-pen" + (p.waiting ? " waiting" : "") + (p.personal ? " personal" : "") },
+        h("span", { class: "who" }, (p.number != null ? "#" + p.number + " " : "") + (p.player || _("bench"))),
+        p.waiting ? h("b", { title: _("waits until a penalty of this team ends") }, "+" + fmt(p.left))
+          : h("b", { "data-pen-end": p.end }, fmt(Math.max(p.end - (gameSeconds() || 0), 0))))));
+    return h("div", { class: "sec-penbox" }, column("home", state.home), column("away", state.away));
+  }
+
   function eventsList() {
     const evs = state.events.slice().reverse();
-    if (!evs.length) return h("p", { class: "muted small text-center" }, "No events yet.");
+    if (!evs.length) return h("p", { class: "muted small text-center" }, _("No events yet."));
     return h("ul", { class: "list sec-events card-app" }, evs.map((e) =>
       h("li", {},
         h("span", { class: "num" }, e.clock || "–"),
         h("span", { class: "grow" },
-          h("strong", {}, (e.kind === "goal" ? "Goal " : "Penalty ") + side(e.team).short), " ",
-          e.kind === "goal" ? (e.player || "unknown") + (e.assist ? " (" + e.assist + ")" : "") + (e.strength ? " " + e.strength.toUpperCase() : "")
-            : (e.player || "bench") + " · " + labelOf(PENALTY_TYPES, e.penalty_type) + " · " + labelOf(PENALTY_REASONS, e.penalty_reason),
-          e.pending ? h("span", { class: "muted small" }, " · sending") : null),
+          h("strong", {}, _f(e.kind === "goal" ? _("Goal %(team)s") : _("Penalty %(team)s"), { team: side(e.team).short })), " ",
+          e.kind === "goal" ? (e.player || _("unknown")) + (e.assist ? " (" + e.assist + ")" : "") + (e.strength ? " " + e.strength.toUpperCase() : "")
+            : (e.player || _("bench")) + " · " + labelOf(PENALTY_TYPES, e.penalty_type) + " · " + labelOf(PENALTY_REASONS, e.penalty_reason),
+          e.pending ? h("span", { class: "muted small" }, " · " + _("sending")) : null),
         state.status === "live" ? h("button", { class: "btn btn-sm btn-danger-soft", onclick: () =>
-          confirmAction("Delete this event?", { action: "delete_event", uuid: e.uuid }) }, h("i", { class: "bi bi-arrow-counterclockwise" })) : null)));
+          confirmAction(_("Delete this event?"), { action: "delete_event", uuid: e.uuid }) }, h("i", { class: "bi bi-arrow-counterclockwise" })) : null)));
   }
   function labelOf(list, key) { const x = list.find((p) => p[0] === key); return x ? x[1] : key; }
 
@@ -254,23 +270,23 @@
     if (!state) return;
     root.innerHTML = "";
     const status = h("div", { class: "sec-status" + (offline ? " offline" : "") },
-      offline ? "Offline · " + queue.length + " waiting" : queue.length ? "Sending…" : "Saved");
+      offline ? _f(_("Offline · %(n)s waiting"), { n: queue.length }) : queue.length ? _("Sending…") : _("Saved"));
     root.appendChild(status);
-    root.appendChild(h("div", { class: "text-center muted small mt-2" }, state.label, " · ", h("a", { href: GAME_URL }, "game page")));
+    root.appendChild(h("div", { class: "text-center muted small mt-2" }, state.label, " · ", h("a", { href: GAME_URL }, _("game page"))));
     root.appendChild(scoreboard());
 
     if (state.status === "scheduled") {
       const ready = state.home && state.away;
       root.appendChild(h("div", { class: "sec-grid" },
-        h("button", { class: "sec-btn wide", disabled: !ready, onclick: () => confirmAction("Start the game now?", { action: "start" }) },
-          "Start game", h("small", {}, ready ? "starts the clock and logs the real start time" : "teams not known yet"))));
+        h("button", { class: "sec-btn wide", disabled: !ready, onclick: () => confirmAction(_("Start the game now?"), { action: "start" }) },
+          _("Start game"), h("small", {}, ready ? _("starts the clock and logs the real start time") : _("teams not known yet")))));
       return;
     }
     if (state.status === "finished" || state.status === "cancelled") {
-      root.appendChild(h("p", { class: "text-center" }, "Final" + (state.phase !== "reg" ? " (" + state.phase.toUpperCase() + ")" : "")));
+      root.appendChild(h("p", { class: "text-center" }, _("Final") + (state.phase !== "reg" ? " (" + state.phase.toUpperCase() + ")" : "")));
       if (state.can_reopen) {
         root.appendChild(h("div", { class: "sec-grid" }, h("button", { class: "sec-btn danger wide", onclick: () =>
-          confirmAction("Reopen this game?", { action: "reopen" }) }, "Reopen game",
+          confirmAction(_("Reopen this game?"), { action: "reopen" }) }, _("Reopen game"),
           state.reopen_until && !state.is_admin ? h("small", { "data-countdown": state.reopen_until }, "") : null)));
       }
       root.appendChild(eventsList());
@@ -281,40 +297,42 @@
     const clock = h("div", { class: "sec-clock" + (state.clock.running ? " running" : ""), id: "sec-clock", onclick: setClock },
       state.phase === "so" ? "SO" : fmt(elapsed()));
     root.appendChild(clock);
-    root.appendChild(h("div", { class: "sec-phase" }, phaseLabel(), state.phase !== "so" ? " · tap time to correct" : ""));
+    root.appendChild(h("div", { class: "sec-phase" }, phaseLabel(), state.phase !== "so" ? " · " + _("tap time to correct") : ""));
+    const box = penaltyBox();
+    if (box) root.appendChild(box);
     const so = state.phase === "so";
     const grid = h("div", { class: "sec-grid" },
-      h("button", { class: "sec-btn", onclick: () => goalFlow(state.home.id) }, so ? "SO winner" : "Goal", h("small", {}, state.home.short)),
-      h("button", { class: "sec-btn", onclick: () => goalFlow(state.away.id) }, so ? "SO winner" : "Goal", h("small", {}, state.away.short)),
-      so ? null : h("button", { class: "sec-btn pen", onclick: () => penaltyFlow(state.home.id) }, "Penalty", h("small", {}, state.home.short)),
-      so ? null : h("button", { class: "sec-btn pen", onclick: () => penaltyFlow(state.away.id) }, "Penalty", h("small", {}, state.away.short)));
+      h("button", { class: "sec-btn", onclick: () => goalFlow(state.home.id) }, so ? _("SO winner") : _("Goal"), h("small", {}, state.home.short)),
+      h("button", { class: "sec-btn", onclick: () => goalFlow(state.away.id) }, so ? _("SO winner") : _("Goal"), h("small", {}, state.away.short)),
+      so ? null : h("button", { class: "sec-btn pen", onclick: () => penaltyFlow(state.home.id) }, _("Penalty"), h("small", {}, state.home.short)),
+      so ? null : h("button", { class: "sec-btn pen", onclick: () => penaltyFlow(state.away.id) }, _("Penalty"), h("small", {}, state.away.short)));
     root.appendChild(grid);
 
     const controls = h("div", { class: "sec-grid" });
     if (!so) {
       controls.appendChild(state.clock.running
-        ? h("button", { class: "sec-btn secondary", onclick: () => enqueue({ action: "pause" }) }, h("i", { class: "bi bi-pause-fill" }), " Stop clock")
-        : h("button", { class: "sec-btn secondary", onclick: () => enqueue({ action: "resume" }) }, h("i", { class: "bi bi-play-fill" }), " Start clock"));
+        ? h("button", { class: "sec-btn secondary", onclick: () => enqueue({ action: "pause" }) }, h("i", { class: "bi bi-pause-fill" }), " " + _("Stop clock"))
+        : h("button", { class: "sec-btn secondary", onclick: () => enqueue({ action: "resume" }) }, h("i", { class: "bi bi-play-fill" }), " " + _("Start clock")));
     }
     const tied = state.score[0] === state.score[1];
     const lastPeriod = state.phase !== "reg" || state.period >= state.rules.periods;
     if (state.phase === "reg" && !lastPeriod) {
       controls.appendChild(h("button", { class: "sec-btn secondary", onclick: () =>
-        confirmAction("End period " + state.period + "?", { action: "next_period" }) }, "End period"));
+        confirmAction(_f(_("End period %(n)s?"), { n: state.period }), { action: "next_period" }) }, _("End period")));
     }
     if (lastPeriod && tied && state.phase === "reg" && state.rules.overtime) {
       controls.appendChild(h("button", { class: "sec-btn secondary", onclick: () =>
-        confirmAction("Tied: start overtime?", { action: "start_overtime" }) }, "Overtime"));
+        confirmAction(_("Tied: start overtime?"), { action: "start_overtime" }) }, _("Overtime")));
     }
     if (lastPeriod && tied && state.phase !== "so" && state.rules.shootout && (state.phase === "ot" || !state.rules.overtime)) {
       controls.appendChild(h("button", { class: "sec-btn secondary", onclick: () =>
-        confirmAction("Still tied: go to shootout?", { action: "start_shootout" }) }, "Shootout"));
+        confirmAction(_("Still tied: go to shootout?"), { action: "start_shootout" }) }, _("Shootout")));
     }
     if (lastPeriod || so) {
       controls.appendChild(h("button", { class: "sec-btn danger wide", onclick: () => {
-        if (tied && state.is_playoff && !so) { alert("A playoff game can't end in a tie."); return; }
-        confirmAction("End the game " + state.score[0] + ":" + state.score[1] + " and confirm the result?", { action: "end_game" });
-      } }, "End game", h("small", {}, "confirms the result")));
+        if (tied && state.is_playoff && !so) { alert(_("A playoff game can't end in a tie.")); return; }
+        confirmAction(_f(_("End the game %(score)s and confirm the result?"), { score: state.score[0] + ":" + state.score[1] }), { action: "end_game" });
+      } }, _("End game"), h("small", {}, _("confirms the result"))));
     }
     root.appendChild(controls);
     root.appendChild(eventsList());
@@ -332,7 +350,15 @@
     }
     const el = document.getElementById("sec-clock");
     if (el && state.phase !== "so") el.textContent = fmt(elapsed());
-    document.querySelectorAll("[data-countdown]").forEach(() => {});
+    const now = gameSeconds() || 0;
+    let ended = false;
+    document.querySelectorAll("#sec [data-pen-end]").forEach((b) => {
+      const left = parseInt(b.dataset.penEnd, 10) - now;
+      b.textContent = fmt(Math.max(left, 0));
+      if (left <= 0) ended = true;
+    });
+    // a penalty is over: a waiting one starts, the power play may end
+    if (ended && !queue.length && !document.getElementById("picker")) load();
   }
 
   load().then(flush);

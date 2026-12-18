@@ -33,7 +33,7 @@
   {% endfor %}
   {% if brackets or playoff_tables %}<h2>{% translate "Playoffs" %}</h2>{% include "cup/_bracket.html" %}{% include "cup/_playoff_tables.html" %}{% endif %}
   {% if tiebreakers %}
-  <p class="notes mt-4"><strong>{% translate "Tie-breakers" %}:</strong> {% translate "points" %}{% for k in tiebreakers %}, {{ k|tiebreaker|lower }}{% endfor %}. {% translate "If several teams are level, the criteria are applied again to the teams still level, using only their games against each other." %}</p>
+  <p class="notes mt-4"><strong>{% translate "Tie-breakers" %}:</strong> {% translate "points" %}{% for k in tiebreakers %}, {% get_current_language as LANG %}{% if LANG == 'de' %}{{ k|tiebreaker }}{% else %}{{ k|tiebreaker|lower }}{% endif %}{% endfor %}. {% translate "If several teams are level, the criteria are applied again to the teams still level, using only their games against each other." %}</p>
   {% endif %}
 </div>
 {% endblock %}

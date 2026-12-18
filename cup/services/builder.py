@@ -9,8 +9,9 @@ from django.db import transaction
 
 from ..engine.scheduling import DutyGame, PlannedGame, assign_duties, place_games, round_robin, slot_times
 from ..models import Bracket, Game, Group, GroupSlot, Matchup, Source, Stage, Team, Tournament
-from ..models.tournaments import ordinal
+from ..models.tournaments import cross_label, ordinal
 from .state import TournamentState, refresh
+from django.utils.translation import gettext as _, gettext_noop
 
 # --- sources ----------------------------------------------------------------------------------
 
@@ -21,7 +22,7 @@ def source_options(t: Tournament, exclude_matchup: Matchup | None = None) -> lis
     options = []
     teams = [(f"team:{tm.id}", tm.display_name) for tm in Team.objects.filter(tournament=t).select_related("club")
              .order_by("club__name")]
-    options.append(("Teams", teams))
+    options.append((_("Teams"), teams))
     for g in groups_:
         size = max(g.slots.count(), 1)
         label = g.name if len(g.name) <= 2 else g.name + " "
@@ -36,17 +37,16 @@ def source_options(t: Tournament, exclude_matchup: Matchup | None = None) -> lis
         choices = []
         for r in range(1, max_size + 1):
             for n in range(1, len(sg) + 1):
-                prefix = "Best" if n == 1 else f"{ordinal(n)} best"
-                choices.append((f"cross:{stage.id}:{r}:{n}", f"{prefix} {ordinal(r)}-placed ({stage.name})"))
-        options.append((f"Best placed across groups ({stage.name})", choices))
+                choices.append((f"cross:{stage.id}:{r}:{n}", f"{cross_label(n, r, long=True)} ({stage.name})"))
+        options.append((_("Best placed across groups (%(stage)s)") % {"stage": stage.name}, choices))
     results = []
     for m in Matchup.objects.filter(bracket__stage__tournament=t).select_related("bracket"):
         if exclude_matchup and m.id == exclude_matchup.id:
             continue
-        results += [(f"winner:{m.id}", f"Winner {m.code} ({m.bracket.name})"),
-                    (f"loser:{m.id}", f"Loser {m.code} ({m.bracket.name})")]
+        results += [(f"winner:{m.id}", _("Winner %(code)s (%(bracket)s)") % {"code": m.code, "bracket": m.bracket.name}),
+                    (f"loser:{m.id}", _("Loser %(code)s (%(bracket)s)") % {"code": m.code, "bracket": m.bracket.name})]
     if results:
-        options.append(("Results", results))
+        options.append((_("Results"), results))
     return options
 
 
@@ -199,6 +199,12 @@ def remaining_entrants(t: Tournament) -> tuple[list[str], int]:
     return losers + rest, first_free
 
 
+# Round names the templates create; shown translated (custom names are shown as typed).
+ROUND_NAMES = [gettext_noop("Quarterfinal"), gettext_noop("Semifinal"), gettext_noop("Final"),
+               gettext_noop("3rd place"), gettext_noop("Play-in"), gettext_noop("5th place"),
+               gettext_noop("7th place"), gettext_noop("9th place"), gettext_noop("Placement round")]
+
+
 @transaction.atomic
 def create_playoff_group(t: Tournament, stage: Stage, name: str, entrants: list[str], first_place: int,
                          schedule: str = "single") -> Group:
@@ -262,7 +268,7 @@ def create_bracket(t: Tournament, stage: Stage, name: str, size: int, first_plac
             mk(f"{p}3", "3rd place", 3, 1, f"loser:{sf1.id}", f"loser:{sf2.id}", best_of,
                fp + 2 if fp else None, fp + 3 if fp else None)
     else:
-        raise ValueError("Bracket size must be 2, 4 or 8")
+        raise ValueError(_("Bracket size must be 2, 4 or 8"))
     return bracket
 
 
@@ -304,7 +310,7 @@ def create_group_games(group: Group) -> int:
     if existing == wanted and group.games.count() == len(wanted):
         return 0  # already up to date: keep the games and their times
     if group.games.exclude(status=Game.SCHEDULED).exists():
-        raise ValueError(f"Group {group.name} has games that already started")
+        raise ValueError(_("Group %(name)s has games that already started") % {"name": group.name})
     group.games.all().delete()
     n = 0
     for rnd, pairs in enumerate(rounds, start=1):
@@ -605,7 +611,7 @@ def _placeholder_duties(t: Tournament, state: TournamentState, all_games: list, 
             if best is None or key < best[0]:
                 best = (key, i)
         if best is None:
-            warnings.append(f"{g.code}: please choose the duty team")
+            warnings.append(_("%(code)s: please choose the duty team") % {"code": g.code})
             continue
         i = best[1]
         kind = i[0]
@@ -648,24 +654,24 @@ def conflicts(t: Tournament, state: TournamentState | None = None) -> dict[int, 
         for rink_games in rinks.values():
             if len(rink_games) > 1:
                 for g in rink_games:
-                    problems[g.id].append("Two games on the same rink at the same time")
+                    problems[g.id].append(_("Two games on the same rink at the same time"))
         for i, a in enumerate(gs):
             for b in gs[i + 1:]:
                 if identities[a.id][0] & identities[b.id][0]:
-                    problems[a.id].append(f"A team also plays in {b.code}")
-                    problems[b.id].append(f"A team also plays in {a.code}")
+                    problems[a.id].append(_("A team also plays in %(code)s") % {"code": b.code})
+                    problems[b.id].append(_("A team also plays in %(code)s") % {"code": a.code})
         for g in gs:
             duty = state.game_duty(g)
             if duty.team and any(duty.team in (state.game_sides(o)[0].team, state.game_sides(o)[1].team) for o in gs):
-                problems[g.id].append("Duty team plays at the same time")
+                problems[g.id].append(_("Duty team plays at the same time"))
             prev = by_slot.get(s - 1, [])
             if any(identities[g.id][0] & identities[p.id][0] for p in prev):
-                problems[g.id].append("A team plays twice in a row (no rest)")
+                problems[g.id].append(_("A team plays twice in a row (no rest)"))
     by_id = {g.id: g for g in games}
     for g in games:
         for dep in identities[g.id][1]:
             if dep in by_id and slot[dep] >= slot[g.id]:
-                problems[g.id].append(f"Starts before {by_id[dep].code} is finished")
+                problems[g.id].append(_("Starts before %(code)s is finished") % {"code": by_id[dep].code})
                 break
     return dict(problems)
 

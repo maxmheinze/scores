@@ -22,7 +22,7 @@
         if (!game) return;
         const body = new URLSearchParams({ game, start: cell.dataset.start, rink: cell.dataset.rink });
         const res = await fetch(moveUrl, { method: "POST", body, credentials: "same-origin", headers: { "X-CSRFToken": csrf() } });
-        if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.error || "Could not move the game"); }
+        if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.error || (window.gettext ? gettext("Could not move the game") : "Could not move the game")); }
         location.reload();
       });
     });
@@ -81,7 +81,7 @@
   // any form being sent is a deliberate action: only ask if *other* forms hold unsaved changes
   document.addEventListener("submit", (e) => {
     dirty.delete(e.target);
-    if (dirty.size && !window.confirm("Another part of this page has changes that are not saved. Continue without saving them?")) {
+    if (dirty.size && !window.confirm((window.gettext ? gettext("Another part of this page has changes that are not saved. Continue without saving them?") : "Another part of this page has changes that are not saved. Continue without saving them?"))) {
       e.preventDefault();
       dirty.add(e.target);
       return;
@@ -94,7 +94,7 @@
   document.addEventListener("click", (e) => {
     const link = e.target.closest("a[href]");
     if (!link || !dirty.size || link.target === "_blank") return;
-    if (!window.confirm("You have changes that are not saved. Leave this page without saving?")) e.preventDefault();
+    if (!window.confirm((window.gettext ? gettext("You have changes that are not saved. Leave this page without saving?") : "You have changes that are not saved. Leave this page without saving?"))) e.preventDefault();
     else dirty.clear();
   });
   window.addEventListener("beforeunload", (e) => {

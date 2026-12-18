@@ -1,37 +1,37 @@
-{% extends "cup/base.html" %}{% load cup static %}
+{% extends "cup/base.html" %}{% load i18n %}{% load cup static %}
 {% block content %}
 {% include "cup/manage/_steps.html" %}
 <div class="card-app mb-3">
-  <h3 class="mt-0">Add a playoff from a template</h3>
-  {% if matchups %}<p class="helptext mt-0">Add the playoffs from the top down. Each new one is filled with the best teams that are not in a playoff yet{% if remaining %} ({{ remaining }} left, from place {{ first_free }}){% else %} (all teams are placed){% endif %}, e.g. a Challengers Playoff for the teams that miss the quarterfinals.</p>{% endif %}
+  <h3 class="mt-0">{% translate "Add a playoff from a template" %}</h3>
+  {% if matchups %}<p class="helptext mt-0">{% if remaining %}{% blocktranslate with n=remaining p=first_free %}Add the playoffs from the top down. Each new one is filled with the best teams that are not in a playoff yet ({{ n }} left, from place {{ p }}), e.g. a Challengers Playoff for the teams that miss the quarterfinals.{% endblocktranslate %}{% else %}{% translate "Add the playoffs from the top down. Each new one is filled with the best teams that are not in a playoff yet (all teams are placed)." %}{% endif %}</p>{% endif %}
   <form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="template">
-    <div class="col-6 col-md-3"><label class="form-label">Label</label><input class="form-control form-control-sm" name="name" value="Champions Playoff"></div>
-    <div class="col-6 col-md-2"><label class="form-label">Teams</label><select class="form-select form-select-sm" name="size"><option value="8">8 (quarterfinals)</option><option value="4" selected>4 (semifinals)</option><option value="3">3: best team waits in the final, 2nd v 3rd play in</option><option value="2">2 (final / series)</option><option value="3rr">3: round robin</option><option value="3rr2">3: round robin, twice</option><option value="4rr">4: round robin</option></select></div>
-    <div class="col-4 col-md-1"><label class="form-label">Best of</label><select class="form-select form-select-sm" name="best_of"><option>1</option><option>3</option><option>5</option></select></div>
-    <div class="col-4 col-md-1"><label class="form-label">Final best of</label><select class="form-select form-select-sm" name="final_best_of"><option value="">same</option><option>1</option><option>3</option><option>5</option></select></div>
-    <div class="col-4 col-md-1"><label class="form-label">1st place =</label><input class="form-control form-control-sm" name="first_place" value="" placeholder="auto: {{ first_free }}" inputmode="numeric"></div>
-    <div class="col-6 col-md-2"><label class="form-label">Skip ranked teams</label><input class="form-control form-control-sm" name="offset" value="" placeholder="auto" inputmode="numeric" title="Leave empty to take the teams not in a playoff yet. A number skips that many group positions (8 = start with the 9th)."></div>
-    <div class="col-6 col-md-2"><label class="form-label">Code prefix</label><input class="form-control form-control-sm" name="prefix" placeholder="e.g. CH-"></div>
+    <div class="col-6 col-md-3"><label class="form-label">{% translate "Label" %}</label><input class="form-control form-control-sm" name="name" value="Champions Playoff"></div>
+    <div class="col-6 col-md-2"><label class="form-label">{% translate "Teams" %}</label><select class="form-select form-select-sm" name="size"><option value="8">{% translate "8 (quarterfinals)" %}</option><option value="4" selected>{% translate "4 (semifinals)" %}</option><option value="3">{% translate "3: best team waits in the final, 2nd v 3rd play in" %}</option><option value="2">{% translate "2 (final / series)" %}</option><option value="3rr">{% translate "3: round robin" %}</option><option value="3rr2">{% translate "3: round robin, twice" %}</option><option value="4rr">{% translate "4: round robin" %}</option></select></div>
+    <div class="col-4 col-md-1"><label class="form-label">{% translate "Best of" %}</label><select class="form-select form-select-sm" name="best_of"><option>1</option><option>3</option><option>5</option></select></div>
+    <div class="col-4 col-md-1"><label class="form-label">{% translate "Final best of" %}</label><select class="form-select form-select-sm" name="final_best_of"><option value="">{% translate "same" %}</option><option>1</option><option>3</option><option>5</option></select></div>
+    <div class="col-4 col-md-1"><label class="form-label">{% translate "1st place =" %}</label><input class="form-control form-control-sm" name="first_place" value="" placeholder="{% blocktranslate with p=first_free %}auto: {{ p }}{% endblocktranslate %}" inputmode="numeric"></div>
+    <div class="col-6 col-md-2"><label class="form-label">{% translate "Skip ranked teams" %}</label><input class="form-control form-control-sm" name="offset" value="" placeholder="{% translate 'auto' %}" inputmode="numeric" title="{% translate 'Leave empty to take the teams not in a playoff yet. A number skips that many group positions (8 = start with the 9th).' %}"></div>
+    <div class="col-6 col-md-2"><label class="form-label">{% translate "Code prefix" %}</label><input class="form-control form-control-sm" name="prefix" placeholder="{% translate 'e.g. CH-' %}"></div>
     <div class="col-12 d-flex gap-3 flex-wrap">
-      <div class="form-check"><input class="form-check-input" type="checkbox" name="placement" value="1" id="pl" checked><label class="form-check-label text-reset" for="pl">Game for 3rd place</label></div>
-      <div class="form-check"><input class="form-check-input" type="checkbox" name="losers" value="1" id="lo"><label class="form-check-label text-reset" for="lo">Quarterfinal losers play for 5th–8th in</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="placement" value="1" id="pl" checked><label class="form-check-label text-reset" for="pl">{% translate "Game for 3rd place" %}</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="losers" value="1" id="lo"><label class="form-check-label text-reset" for="lo">{% translate "Quarterfinal losers play for 5th–8th in" %}</label></div>
       <input class="form-control form-control-sm" style="max-width:200px" name="losers_name" value="Contenders Playoff">
     </div>
-    <div class="col-12"><button class="btn btn-yellow btn-sm">Add</button> <span class="helptext">Entrants and places are filled in automatically and can be changed below.</span></div>
+    <div class="col-12"><button class="btn btn-yellow btn-sm">{% translate "Add" %}</button> <span class="helptext">{% translate "Entrants and places are filled in automatically and can be changed below." %}</span></div>
   </form>
   <hr>
-  <form method="post" class="d-flex gap-2 flex-wrap">{% csrf_token %}<input type="hidden" name="action" value="add_bracket"><input class="form-control form-control-sm" name="name" placeholder="Empty bracket, e.g. Play-in" style="max-width:260px"><button class="btn btn-sm btn-ghost">Add empty bracket</button></form>
+  <form method="post" class="d-flex gap-2 flex-wrap">{% csrf_token %}<input type="hidden" name="action" value="add_bracket"><input class="form-control form-control-sm" name="name" placeholder="{% translate 'Empty bracket, e.g. Play-in' %}" style="max-width:260px"><button class="btn btn-sm btn-ghost">{% translate "Add empty bracket" %}</button></form>
 </div>
 
-{% if duplicate_codes %}<div class="messages"><div class="alert alert-warning py-2 mb-3"><i class="bi bi-exclamation-triangle"></i> These game codes are used in more than one bracket: <strong>{{ duplicate_codes|join:", " }}</strong>. Then "Loser F" could mean either final, also for the match secretariat. Rename them in one bracket (e.g. CH-F, CH-SF1) and save.</div></div>{% endif %}
+{% if duplicate_codes %}<div class="messages"><div class="alert alert-warning py-2 mb-3"><i class="bi bi-exclamation-triangle"></i> {% blocktranslate with codes=duplicate_codes|join:", " %}These game codes are used in more than one bracket: <strong>{{ codes }}</strong>. Then "Loser F" could mean either final, also for the match secretariat. Rename them in one bracket (e.g. CH-F, CH-SF1) and save.{% endblocktranslate %}</div></div>{% endif %}
 {% if matchups or playoff_groups %}
 <form method="post" id="playoffs-form" data-track-changes>{% csrf_token %}<input type="hidden" name="action" value="save">
 {% for x in matchups %}
 <div class="card-app mb-3">
   <div class="d-flex gap-2 align-items-center mb-2"><input class="form-control fw-bold" name="bname_{{ x.b.id }}" value="{{ x.b.name }}" style="max-width:320px">
-    <button class="btn btn-sm btn-danger-soft ms-auto" form="del-b-{{ x.b.id }}">Delete bracket</button></div>
+    <button class="btn btn-sm btn-danger-soft ms-auto" form="del-b-{{ x.b.id }}">{% translate "Delete bracket" %}</button></div>
   <div class="table-responsive"><table class="table-app" style="min-width:900px">
-    <thead><tr><th>Code</th><th>Round name</th><th>Col.</th><th>Best of</th><th>Home</th><th>Away</th><th>Winner place</th><th>Loser place</th><th></th></tr></thead>
+    <thead><tr><th>{% translate "Code" %}</th><th>{% translate "Round name" %}</th><th>{% translate "Col." %}</th><th>{% translate "Best of" %}</th><th>{% translate "Home" %}</th><th>{% translate "Away" %}</th><th>{% translate "Winner place" %}</th><th>{% translate "Loser place" %}</th><th></th></tr></thead>
     <tbody>{% for r in x.rows %}<tr>
       <td><input class="form-control form-control-sm" name="code_{{ r.m.id }}" value="{{ r.m.code }}" style="width:80px"></td>
       <td><input class="form-control form-control-sm" name="round_name_{{ r.m.id }}" value="{{ r.m.round_name }}" style="width:130px"></td>
@@ -44,8 +44,8 @@
       <td class="text-nowrap"><span class="helptext">{{ r.games }} g.</span> <button class="btn btn-sm btn-danger-soft" form="del-m-{{ r.m.id }}"><i class="bi bi-x-lg"></i></button></td>
     </tr>{% endfor %}</tbody>
   </table></div>
-  <button class="btn btn-sm btn-ghost mt-2" form="add-m-{{ x.b.id }}"><i class="bi bi-plus"></i> Add matchup</button>
-  <details class="mt-2"><summary>Rules for this bracket{% if x.b.rules %} ({{ x.b.rules|length }} changed){% endif %}</summary>
+  <button class="btn btn-sm btn-ghost mt-2" form="add-m-{{ x.b.id }}"><i class="bi bi-plus"></i> {% translate "Add matchup" %}</button>
+  <details class="mt-2"><summary>{% translate "Rules for this bracket" %}{% if x.b.rules %} ({% blocktranslate count n=x.b.rules|length %}{{ n }} changed{% plural %}{{ n }} changed{% endblocktranslate %}){% endif %}</summary>
     <div class="row g-2 mt-1">{% for f in x.rules_form %}<div class="col-6 col-md-3"><label class="form-label">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
   </details>
 </div>
@@ -53,34 +53,34 @@
 {% for x in playoff_groups %}
 <div class="card-app mb-3">
   <div class="d-flex gap-2 align-items-center mb-2"><input class="form-control fw-bold" name="gname_{{ x.g.id }}" value="{{ x.g.name }}" style="max-width:320px">
-    <span class="chip">Round robin</span>
-    <button class="btn btn-sm btn-danger-soft ms-auto" form="del-g-{{ x.g.id }}">Delete</button></div>
+    <span class="chip">{% translate "Round robin" %}</span>
+    <button class="btn btn-sm btn-danger-soft ms-auto" form="del-g-{{ x.g.id }}">{% translate "Delete" %}</button></div>
   <div class="row g-2 align-items-end">
-    {% for slot, key in x.slots %}<div class="col-12 col-md-4"><label class="form-label">Team {{ slot.position }}</label>{% include "cup/manage/_source_select.html" with name="slot_" sid=slot.id value=key %}</div>{% endfor %}
-    <div class="col-6 col-md-2"><label class="form-label">Winner's place</label><input class="form-control form-control-sm" name="gfp_{{ x.g.id }}" value="{{ x.g.first_place|default:'' }}" inputmode="numeric"></div>
-    <div class="col-6 col-md-3"><label class="form-label">Games</label><select class="form-select form-select-sm" name="gsched_{{ x.g.id }}">{% for v, l in x.g.SCHEDULES %}<option value="{{ v }}" {% if v == x.g.schedule %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    {% for slot, key in x.slots %}<div class="col-12 col-md-4"><label class="form-label">{% translate "Team" %} {{ slot.position }}</label>{% include "cup/manage/_source_select.html" with name="slot_" sid=slot.id value=key %}</div>{% endfor %}
+    <div class="col-6 col-md-2"><label class="form-label">{% translate "Winner's place" %}</label><input class="form-control form-control-sm" name="gfp_{{ x.g.id }}" value="{{ x.g.first_place|default:'' }}" inputmode="numeric"></div>
+    <div class="col-6 col-md-3"><label class="form-label">{% translate "Games" %}</label><select class="form-select form-select-sm" name="gsched_{{ x.g.id }}">{% for v, l in x.g.SCHEDULES %}<option value="{{ v }}" {% if v == x.g.schedule %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
   </div>
-  <p class="helptext mt-2 mb-0">Everyone plays everyone ({{ x.games }} games). The table decides places {{ x.g.first_place }}–{{ x.last_place }}, with the tournament's tie-breakers.</p>
-  <details class="mt-2"><summary>Rules for this round robin{% if x.g.rules %} ({{ x.g.rules|length }} changed){% endif %}</summary>
+  <p class="helptext mt-2 mb-0">{% blocktranslate with n=x.games a=x.g.first_place b=x.last_place %}Everyone plays everyone ({{ n }} games). The table decides places {{ a }}–{{ b }}, with the tournament's tie-breakers.{% endblocktranslate %}</p>
+  <details class="mt-2"><summary>{% translate "Rules for this round robin" %}{% if x.g.rules %} ({% blocktranslate count n=x.g.rules|length %}{{ n }} changed{% plural %}{{ n }} changed{% endblocktranslate %}){% endif %}</summary>
     <div class="row g-2 mt-1">{% for f in x.rules_form %}<div class="col-6 col-md-3"><label class="form-label">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
   </details>
 </div>
 {% endfor %}
-<button class="btn btn-ghost">Save</button>
+<button class="btn btn-ghost">{% translate "Save" %}</button>
 </form>
 {% for x in matchups %}
-<form method="post" id="del-b-{{ x.b.id }}" data-confirm="Delete {{ x.b.name }}?">{% csrf_token %}<input type="hidden" name="action" value="delete_bracket"><input type="hidden" name="bracket" value="{{ x.b.id }}"></form>
+<form method="post" id="del-b-{{ x.b.id }}" data-confirm="{% blocktranslate with n=x.b.name %}Delete {{ n }}?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="delete_bracket"><input type="hidden" name="bracket" value="{{ x.b.id }}"></form>
 <form method="post" id="add-m-{{ x.b.id }}">{% csrf_token %}<input type="hidden" name="action" value="add_matchup"><input type="hidden" name="bracket" value="{{ x.b.id }}"></form>
-{% for r in x.rows %}<form method="post" id="del-m-{{ r.m.id }}" data-confirm="Delete {{ r.m.code }}?">{% csrf_token %}<input type="hidden" name="action" value="delete_matchup"><input type="hidden" name="matchup" value="{{ r.m.id }}"></form>{% endfor %}
+{% for r in x.rows %}<form method="post" id="del-m-{{ r.m.id }}" data-confirm="{% blocktranslate with n=r.m.code %}Delete {{ n }}?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="delete_matchup"><input type="hidden" name="matchup" value="{{ r.m.id }}"></form>{% endfor %}
 {% endfor %}
-{% for x in playoff_groups %}<form method="post" id="del-g-{{ x.g.id }}" data-confirm="Delete {{ x.g.name }} and its games?">{% csrf_token %}<input type="hidden" name="action" value="delete_group"><input type="hidden" name="group" value="{{ x.g.id }}"></form>{% endfor %}
-<p class="helptext mt-2">Codes must be unique. "Col." is the column in the drawn tree. Places feed the final ranking.</p>
+{% for x in playoff_groups %}<form method="post" id="del-g-{{ x.g.id }}" data-confirm="{% blocktranslate with n=x.g.name %}Delete {{ n }} and its games?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="delete_group"><input type="hidden" name="group" value="{{ x.g.id }}"></form>{% endfor %}
+<p class="helptext mt-2">{% translate 'Codes must be unique. "Col." is the column in the drawn tree. Places feed the final ranking.' %}</p>
 {% endif %}
 
-<h2>Preview</h2>
+<h2>{% translate "Preview" %}</h2>
 {% include "cup/_bracket.html" %}
 {% include "cup/_playoff_tables.html" %}
 <form method="post" class="mt-4" id="games-form">{% csrf_token %}<input type="hidden" name="action" value="games"></form>
-<div class="mt-4 d-flex gap-2 flex-wrap">{% include "cup/manage/_step_back.html" %}<button class="btn btn-yellow" {% if matchups or playoff_groups %}form="playoffs-form" name="go" value="schedule"{% else %}form="games-form"{% endif %}>Continue: schedule <i class="bi bi-arrow-right"></i></button></div>
-<p class="helptext mt-1">Saves the playoffs above and creates their games, or updates them if something changed. Games that are still right keep their times.</p>
+<div class="mt-4 d-flex gap-2 flex-wrap">{% include "cup/manage/_step_back.html" %}<button class="btn btn-yellow" {% if matchups or playoff_groups %}form="playoffs-form" name="go" value="schedule"{% else %}form="games-form"{% endif %}>{% translate "Continue: schedule" %} <i class="bi bi-arrow-right"></i></button></div>
+<p class="helptext mt-1">{% translate "Saves the playoffs above and creates their games, or updates them if something changed. Games that are still right keep their times." %}</p>
 {% endblock %}

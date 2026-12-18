@@ -20,6 +20,7 @@ from ..forms import ClubForm, PersonForm, QuickPlayerForm
 from ..models import (AuditLog, Club, ClubMembership, GameEvent, Invitation, Official, Person, Team, TeamPlayer,
                       User)
 from .manage import admin_required
+from django.utils.translation import gettext as _, gettext_lazy, ngettext
 
 # --- invitations -----------------------------------------------------------------------------
 
@@ -28,9 +29,10 @@ def send_invitation(request, person: Person, email: str) -> Invitation:
     inv = Invitation.objects.create(person=person, email=email.lower(), token=secrets.token_urlsafe(32),
                                     created_by=request.user if request.user.is_authenticated else None)
     url = request.build_absolute_uri(reverse("invite", args=[inv.token]))
-    send_mail("Your Spital Cup login",
-              f"Hi {person.first_name},\n\nset up your login for the Spital Cup here:\n{url}\n\n"
-              f"The link is valid for {Invitation.VALID_DAYS} days.", None, [inv.email])
+    send_mail(_("Your Spital Cup login"),
+              _("Hi %(name)s,\n\nset up your login for the Spital Cup here:\n%(url)s\n\n"
+                "The link is valid for %(days)s days.") % {"name": person.first_name, "url": url,
+                                                           "days": Invitation.VALID_DAYS}, None, [inv.email])
     return inv
 
 
@@ -50,17 +52,17 @@ def invite(request, token):
             inv.used_at = timezone.now()
             inv.save(update_fields=["used_at"])
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        messages.success(request, "Welcome! Your login is ready.")
+        messages.success(request, _("Welcome! Your login is ready."))
         return redirect("home")
     return render(request, "cup/invite.html", {"form": form, "inv": inv, "now": clock.now()})
 
 
 class AccountForm(forms.Form):
-    first_name = forms.CharField(max_length=80)
-    last_name = forms.CharField(max_length=80, required=False)
-    photo = forms.ImageField(required=False)
-    language = forms.ChoiceField(choices=[("", "Tournament default"), ("en", "English"), ("de", "Deutsch")],
-                                 required=False)
+    first_name = forms.CharField(max_length=80, label=gettext_lazy("First name"))
+    last_name = forms.CharField(max_length=80, required=False, label=gettext_lazy("Last name"))
+    photo = forms.ImageField(required=False, label=gettext_lazy("Photo"))
+    language = forms.ChoiceField(choices=[("", gettext_lazy("Tournament default")), ("en", "English"), ("de", "Deutsch")],
+                                 required=False, label=gettext_lazy("Language"))
 
 
 @login_required
@@ -79,7 +81,7 @@ def account(request):
         person.save()
         request.user.language = form.cleaned_data["language"]
         request.user.save(update_fields=["language"])
-        messages.success(request, "Saved.")
+        messages.success(request, _("Saved."))
         return redirect("account")
     return render(request, "cup/account.html", {"form": form, "person": person, "now": clock.now(), "tab": "more"})
 
@@ -111,39 +113,39 @@ def person_edit(request, pk=None):
                 user = person.user
                 if email and user and user.email != email:
                     if User.objects.filter(email=email).exclude(pk=user.pk).exists():
-                        messages.error(request, "This email belongs to another login.")
+                        messages.error(request, _("This email belongs to another login."))
                         return redirect("person_edit", person.pk)
                     user.email = email
                     user.save(update_fields=["email"])
                 elif email and not user:
                     if User.objects.filter(email=email).exists():
-                        messages.error(request, "This email belongs to another login.")
+                        messages.error(request, _("This email belongs to another login."))
                         return redirect("person_edit", person.pk)
                     send_invitation(request, person, email)
-                    messages.info(request, f"Invitation sent to {email}.")
+                    messages.info(request, _("Invitation sent to %(email)s.") % {"email": email})
                 if user and "is_admin" in request.POST:
                     user.is_staff = user.is_superuser = request.POST.get("is_admin") == "1"
                     user.is_active = request.POST.get("is_active") == "1"
                     if user == request.user:
                         user.is_staff = user.is_active = True  # never lock yourself out
                     user.save()
-            messages.success(request, "Saved.")
+            messages.success(request, _("Saved."))
             return redirect("person_edit", person.pk)
         if action == "reset" and person.user:
             reset = PasswordResetForm({"email": person.user.email})
             if reset.is_valid():
                 reset.save(request=request, use_https=request.is_secure())
-                messages.info(request, "Password reset email sent.")
+                messages.info(request, _("Password reset email sent."))
             return redirect("person_edit", person.pk)
         if action == "invite" and request.POST.get("email"):
             send_invitation(request, person, request.POST["email"])
-            messages.info(request, "Invitation sent.")
+            messages.info(request, _("Invitation sent."))
             return redirect("person_edit", person.pk)
         other_id = next((x for x in request.POST.getlist("other") if x.strip().isdigit()), None)
         if action == "merge" and other_id and int(other_id) != person.pk:
             other = get_object_or_404(Person, pk=other_id)
             merge_people(person, other)
-            messages.success(request, f"{other} merged into {person}.")
+            messages.success(request, _("%(other)s merged into %(person)s.") % {"other": other, "person": person})
             return redirect("person_edit", person.pk)
     candidates = []
     if person.pk:
@@ -202,8 +204,8 @@ def merge_clubs(keep: Club, other: Club) -> None:
     in the same tournament (then they really were two teams)."""
     both = Team.objects.filter(club=keep, tournament__in=other.teams.values("tournament")).select_related("tournament")
     if both.exists():
-        raise ValueError("Both clubs played in " + ", ".join(tm.tournament.name for tm in both)
-                         + ", so they can't be one club.")
+        raise ValueError(_("Both clubs played in %(cups)s, so they can't be one club.")
+                         % {"cups": ", ".join(tm.tournament.name for tm in both)})
     for team in other.teams.all():
         if not team.name and other.name != keep.name:
             team.name = other.name  # history shows the old name
@@ -238,14 +240,14 @@ def club_edit(request, pk=None):
         action = request.POST.get("action", "save")
         if action == "save" and form.is_valid():
             club = form.save()
-            messages.success(request, "Saved.")
+            messages.success(request, _("Saved."))
             return redirect("club_edit", club.pk)
         if action == "merge" and request.POST.get("other"):
             other = get_object_or_404(Club, pk=request.POST["other"])
             try:
                 with transaction.atomic():
                     merge_clubs(club, other)
-                messages.success(request, f"{other.name} was merged into {club.name}.")
+                messages.success(request, _("%(name)s was merged into %(name2)s.") % {"name": other.name, "name2": club.name})
             except ValueError as exc:
                 messages.error(request, str(exc))
             return redirect("club_edit", club.pk)
@@ -253,15 +255,17 @@ def club_edit(request, pk=None):
             name = request.POST.get("name", "").strip()
             teams = list(club.teams.filter(pk__in=[x for x in request.POST.getlist("team") if x.isdigit()]))
             if not name or not teams:
-                messages.error(request, "Enter a name and tick at least one tournament.")
+                messages.error(request, _("Enter a name and tick at least one tournament."))
             elif Club.objects.filter(name__iexact=name).exists():
-                messages.error(request, f"A club called {name} exists already. Use merge there instead.")
+                messages.error(request, _("A club called %(name)s exists already. Use merge there instead.") % {"name": name})
             elif len(teams) == club.teams.count():
-                messages.error(request, "Leave at least one tournament with this club (or just rename it).")
+                messages.error(request, _("Leave at least one tournament with this club (or just rename it)."))
             else:
                 with transaction.atomic():
                     new = split_club(club, name, teams, [int(x) for x in request.POST.getlist("member") if x.isdigit()])
-                messages.success(request, f"{new.name} is now a separate club with {len(teams)} tournament(s).")
+                messages.success(request, ngettext("%(name)s is now a separate club with %(n)s tournament.",
+                                                  "%(name)s is now a separate club with %(n)s tournaments.", len(teams))
+                                         % {"name": new.name, "n": len(teams)})
                 return redirect("club_edit", new.pk)
             return redirect("club_edit", club.pk)
         if action == "remove_member":
@@ -303,32 +307,32 @@ def team_players(request, pk):
                 ClubMembership.objects.get_or_create(club=team.club, person=person, defaults={"since": t.date})
                 if d["email"]:
                     if User.objects.filter(email=d["email"].lower()).exists():
-                        messages.warning(request, "This email already has a login; no invitation sent.")
+                        messages.warning(request, _("This email already has a login; no invitation sent."))
                     else:
                         send_invitation(request, person, d["email"])
-                messages.success(request, f"{person} added.")
+                messages.success(request, _("%(person)s added.") % {"person": person})
             elif action == "add":
                 ids = [pid for pid in request.POST.getlist("person") if pid.isdigit()]
                 if not ids:
-                    messages.warning(request, "Choose at least one player.")
+                    messages.warning(request, _("Choose at least one player."))
                     return redirect("team_players", team.pk)
                 for pid in ids:
                     person = get_object_or_404(Person, pk=pid)
                     TeamPlayer.objects.get_or_create(team=team, person=person)
                     ClubMembership.objects.get_or_create(club=team.club, person=person, defaults={"since": t.date})
-                messages.success(request, "Players added.")
+                messages.success(request, _("Players added."))
             elif action == "save":
                 for tp in team.players.all():
                     num = request.POST.get(f"num_{tp.id}", "")
                     tp.number = int(num) if num.isdigit() else None
                     tp.note = request.POST.get(f"note_{tp.id}", "")[:60]
                     tp.save()
-                messages.success(request, "Saved.")
+                messages.success(request, _("Saved."))
             elif action == "remove":
                 tp = get_object_or_404(TeamPlayer, pk=request.POST.get("entry"), team=team)
                 if GameEvent.objects.filter(Q(player=tp.person) | Q(assist=tp.person), team=team,
                                             deleted_at__isnull=True).exists():
-                    messages.error(request, "This player already has goals or penalties in this tournament.")
+                    messages.error(request, _("This player already has goals or penalties in this tournament."))
                 else:
                     tp.delete()
             elif action == "officials" and policies.is_admin(request.user):
@@ -337,10 +341,10 @@ def team_players(request, pk):
                 for uid in ids:
                     existing = Official.objects.filter(tournament=t, user_id=uid).first()
                     if existing and existing.team_id != team.id:
-                        messages.error(request, f"{existing.user} is already an official of {existing.team}.")
+                        messages.error(request, _("%(user)s is already an official of %(team)s.") % {"user": existing.user, "team": existing.team})
                         continue
                     Official.objects.get_or_create(tournament=t, team=team, user_id=uid)
-                messages.success(request, "Officials saved.")
+                messages.success(request, _("Officials saved."))
             t.bump()
         return redirect("team_players", team.pk)
     on_team = set(team.players.values_list("person_id", flat=True))
@@ -352,7 +356,7 @@ def team_players(request, pk):
         for tp in previous.players.all():
             TeamPlayer.objects.get_or_create(team=team, person=tp.person, defaults={"number": tp.number,
                                                                                   "note": tp.note})
-        messages.success(request, f"Players copied from {previous.tournament}.")
+        messages.success(request, _("Players copied from %(tournament)s.") % {"tournament": previous.tournament})
         return redirect("team_players", team.pk)
     users = User.objects.filter(person__team_entries__team=team).distinct()
     return render(request, "cup/team_players.html", {

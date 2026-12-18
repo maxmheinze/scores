@@ -1,9 +1,9 @@
-{% extends "cup/base.html" %}{% load static %}
+{% extends "cup/base.html" %}{% load i18n %}{% load static %}
 {% block content %}
 {% include "cup/manage/_steps.html" %}
 <form method="post" class="row g-3" data-track-changes>{% csrf_token %}
   <div class="col-lg-6"><div class="card-app">
-    <h3 class="mt-0">Tournament</h3>
+    <h3 class="mt-0">{% translate "Tournament" %}</h3>
     {% for f in form %}
       {% if f.name == 'published' or f.name == 'secretariat_by_players' %}
         <div class="form-check mb-2">{{ f }}<label class="form-check-label text-reset" for="{{ f.id_for_label }}">{{ f.label }}</label>{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}</div>
@@ -11,21 +11,21 @@
         <div class="mb-2"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>
       {% endif %}
     {% endfor %}
-    <h3>Tie-breakers</h3>
-    <p class="helptext">Points always come first. Then, in this order:</p>
+    <h3>{% translate "Tie-breakers" %}</h3>
+    <p class="helptext">{% translate "Points always come first. Then, in this order:" %}</p>
     {% for i, value in tb_rows %}
       <div class="d-flex gap-2 align-items-center mb-1"><span class="num">{{ forloop.counter }}.</span>
         <select class="form-select form-select-sm" name="tb{{ i }}">{% for k, label in tb_choices %}<option value="{{ k }}" {% if k == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
     {% endfor %}
-    <p class="helptext">Head-to-head criteria use only the games among the teams still level, and the list starts again whenever some teams are separated (IFF style).</p>
+    <p class="helptext">{% translate "Head-to-head criteria use only the games among the teams still level, and the list starts again whenever some teams are separated (IFF style)." %}</p>
   </div></div>
   <div class="col-lg-6"><div class="card-app">
-    <h3 class="mt-0">Rules (default for all games)</h3>
-    <p class="helptext">Groups, playoffs and single matchups can override any of these.</p>
+    <h3 class="mt-0">{% translate "Rules (default for all games)" %}</h3>
+    <p class="helptext">{% translate "Groups, playoffs and single matchups can override any of these." %}</p>
     <div class="row g-2">{% for f in rules_form %}<div class="col-6"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
   </div></div>
-  <div class="col-12 d-flex gap-2 flex-wrap">{% include "cup/manage/_step_back.html" %}<button class="btn btn-ghost">Save</button><button class="btn btn-yellow" name="go" value="teams">Save and continue: teams <i class="bi bi-arrow-right"></i></button>
-  <a class="btn btn-danger-soft ms-auto" href="{% url 'manage_delete' t.slug %}">Delete tournament</a></div>
+  <div class="col-12 d-flex gap-2 flex-wrap">{% include "cup/manage/_step_back.html" %}<button class="btn btn-ghost">{% translate "Save" %}</button><button class="btn btn-yellow" name="go" value="teams">{% translate "Save and continue: teams" %} <i class="bi bi-arrow-right"></i></button>
+  <a class="btn btn-danger-soft ms-auto" href="{% url 'manage_delete' t.slug %}">{% translate "Delete tournament" %}</a></div>
 </form>
 {% endblock %}
 {% block scripts %}<script src="{% static 'cup/js/builder.js' %}"></script>{% endblock %}

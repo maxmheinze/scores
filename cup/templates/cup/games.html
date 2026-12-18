@@ -19,7 +19,7 @@
 <div id="live-region">
   {% for start, cards in slots %}
     <div class="slot-time">{% if start %}{{ start|time:"H:i" }}{% else %}{% translate "Time to be announced" %}{% endif %}
-      {% for c in cards %}{% if c.is_live and forloop.first %}<span class="now-tag">LIVE</span>{% endif %}{% endfor %}</div>
+      {% for c in cards %}{% if c.is_live and forloop.first %}<span class="now-tag">{% translate "LIVE" %}</span>{% endif %}{% endfor %}</div>
     <div class="tiles">{% for c in cards %}{% include "cup/_tile.html" %}{% endfor %}</div>
   {% empty %}
     <p class="empty">{% translate "No games yet." %}</p>

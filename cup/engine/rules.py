@@ -5,6 +5,7 @@ A lower level only stores the values it changes; everything else is inherited.
 """
 
 from dataclasses import dataclass, fields
+from django.utils.translation import gettext_lazy
 
 DEFAULT_RULES = {
     "periods": 2,
@@ -20,6 +21,7 @@ DEFAULT_RULES = {
     "minor_minutes": 2,
     "major_minutes": 5,
     "personal_minutes": 10,
+    "simultaneous_penalties": 2,  # 4 on 4 without goalie: penalties of one team running at once
     "timeouts": 0,
     "slot_minutes": 25,
     "game_minutes": 20,  # information only
@@ -27,28 +29,31 @@ DEFAULT_RULES = {
 }
 
 RULE_LABELS = {
-    "periods": "Periods",
-    "period_minutes": "Period length (min)",
-    "effective_time": "Effective (stopped) time",
-    "break_minutes": "Break between periods (min)",
-    "overtime": "Overtime if tied",
-    "overtime_minutes": "Overtime length (min)",
-    "overtime_format": "Overtime format",
-    "shootout": "Shootout if still tied",
-    "shootout_shooters": "Shooters per team",
-    "shootout_format": "Shootout format",
-    "minor_minutes": "Minor penalty (min)",
-    "major_minutes": "Major penalty (min)",
-    "personal_minutes": "Personal penalty (min)",
-    "timeouts": "Timeouts per team",
-    "slot_minutes": "Slot length (min)",
-    "game_minutes": "Game length (min, information)",
-    "forfeit_goals": "Forfeit score (goals)",
+    "periods": gettext_lazy("Periods"),
+    "period_minutes": gettext_lazy("Period length (min)"),
+    "effective_time": gettext_lazy("Effective (stopped) time"),
+    "break_minutes": gettext_lazy("Break between periods (min)"),
+    "overtime": gettext_lazy("Overtime if tied"),
+    "overtime_minutes": gettext_lazy("Overtime length (min)"),
+    "overtime_format": gettext_lazy("Overtime format"),
+    "shootout": gettext_lazy("Shootout if still tied"),
+    "shootout_shooters": gettext_lazy("Shooters per team"),
+    "shootout_format": gettext_lazy("Shootout format"),
+    "minor_minutes": gettext_lazy("Minor penalty (min)"),
+    "major_minutes": gettext_lazy("Major penalty (min)"),
+    "personal_minutes": gettext_lazy("Personal penalty (min)"),
+    "simultaneous_penalties": gettext_lazy("Penalties running at once"),
+    "timeouts": gettext_lazy("Timeouts per team"),
+    "slot_minutes": gettext_lazy("Slot length (min)"),
+    "game_minutes": gettext_lazy("Game length (min, information)"),
+    "forfeit_goals": gettext_lazy("Forfeit score (goals)"),
 }
 
 RULE_CHOICES = {
-    "overtime_format": [("sudden_death", "Sudden death"), ("full", "Full length")],
-    "shootout_format": [("goalie", "1 vs 1 with goalie"), ("empty_net", "Without goalie")],
+    "overtime_format": [("sudden_death", gettext_lazy("Sudden death")), ("full", gettext_lazy("Full length"))],
+    "simultaneous_penalties": [(2, gettext_lazy("Two (a third one waits)")),
+                               (1, gettext_lazy("One (the next one waits)"))],
+    "shootout_format": [("goalie", gettext_lazy("1 vs 1 with goalie")), ("empty_net", gettext_lazy("Without goalie"))],
 }
 
 
@@ -67,6 +72,7 @@ class Rules:
     minor_minutes: int
     major_minutes: int
     personal_minutes: int
+    simultaneous_penalties: int
     timeouts: int
     slot_minutes: int
     game_minutes: int

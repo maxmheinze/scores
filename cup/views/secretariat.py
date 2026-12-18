@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
 from .. import clock, policies
-from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES
+from ..engine.penalties import PENALTY_REASONS, penalty_types
 from ..models import Game
 from ..services.secretariat import ActionError, perform, state_json
 
@@ -22,7 +22,8 @@ def page(request, pk):
     lang = 1 if (request.LANGUAGE_CODE or "en").startswith("de") else 0
     return render(request, "cup/secretariat.html", {
         "game": game, "t": game.tournament, "now": clock.now(), "tab": "games",
-        "penalty_types": [(k, v[lang]) for k, v in PENALTY_TYPES.items()],
+        "penalty_types": penalty_types(lang, game.rules.minor_minutes, game.rules.major_minutes,
+                                       game.rules.personal_minutes),
         "penalty_reasons": [(k, v[lang]) for k, v in PENALTY_REASONS.items()],
     })
 

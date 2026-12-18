@@ -65,6 +65,7 @@
   <a href="{% url 'more' %}" class="{% if tab == 'more' or tab == 'stats' or tab == 'manage' %}active{% endif %}"><i class="bi bi-three-dots"></i>{% translate "More" %}</a>
 </nav>
 <script src="{% static 'cup/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% url 'javascript-catalog' %}"></script>
 <script src="{% static 'cup/js/live.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>

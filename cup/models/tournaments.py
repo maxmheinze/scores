@@ -6,6 +6,7 @@ from ..engine.rules import merge_rules
 from ..engine.standings import DEFAULT_TIEBREAKERS, POINT_SYSTEM_LABELS
 from .clubs import Club
 from .people import Person
+from django.utils.translation import get_language, gettext as _, gettext_lazy
 
 
 class Tournament(models.Model):
@@ -132,7 +133,7 @@ class Official(models.Model):
 
 class Stage(models.Model):
     GROUPS, PLAYOFF = "groups", "playoff"
-    KINDS = [(GROUPS, "Groups (round robin)"), (PLAYOFF, "Playoff (brackets)")]
+    KINDS = [(GROUPS, gettext_lazy("Groups (round robin)")), (PLAYOFF, gettext_lazy("Playoff (brackets)"))]
 
     tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name="stages")
     name = models.CharField(max_length=60)
@@ -148,7 +149,7 @@ class Stage(models.Model):
 
 
 class Group(models.Model):
-    SCHEDULES = [("single", "Single round robin"), ("double", "Double round robin"), ("manual", "Manual")]
+    SCHEDULES = [("single", gettext_lazy("Single round robin")), ("double", gettext_lazy("Double round robin")), ("manual", gettext_lazy("Manual"))]
 
     stage = models.ForeignKey(Stage, on_delete=models.CASCADE, related_name="groups")
     name = models.CharField(max_length=40)
@@ -227,11 +228,11 @@ class Source(models.Model):
             name = self.group.name
             return f"{name}{self.rank}" if len(name) <= 2 else f"{name} {self.rank}."
         if self.kind == self.CROSS_RANK:
-            return f"{ordinal(self.n)} best {ordinal(self.rank)}"
+            return cross_label(self.n, self.rank)
         if self.kind == self.WINNER:
-            return f"W {self.matchup.code}"
+            return _("W %(code)s") % {"code": self.matchup.code}
         if self.kind == self.LOSER:
-            return f"L {self.matchup.code}"
+            return _("L %(code)s") % {"code": self.matchup.code}
         return "?"
 
     @property
@@ -260,8 +261,22 @@ class Source(models.Model):
         return f"{self.kind}:{self.matchup_id}"
 
 
+def cross_label(n, rank, long=False) -> str:
+    """'2nd best 3rd' (best of the teams placed `rank` across groups)."""
+    if get_language() and get_language().startswith("de"):
+        best = "Bester" if n == 1 else f"{n}.-bester"
+        words = {1: "Gruppenerster", 2: "Gruppenzweiter", 3: "Gruppendritter", 4: "Gruppenvierter",
+                 5: "Gruppenfünfter", 6: "Gruppensechster", 7: "Gruppensiebter", 8: "Gruppenachter"}
+        return f"{best} {words.get(rank, f'{rank}.')}"
+    if long:
+        return f"{'Best' if n == 1 else ordinal(n) + ' best'} {ordinal(rank)}-placed"
+    return f"{ordinal(n)} best {ordinal(rank)}"
+
+
 def ordinal(n) -> str:
     n = int(n or 0)
+    if get_language() and get_language().startswith("de"):
+        return f"{n}."
     suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
     return f"{n}{suffix}"
 
@@ -306,9 +321,9 @@ class Matchup(models.Model):
 
 class Game(models.Model):
     SCHEDULED, LIVE, FINISHED, CANCELLED = "scheduled", "live", "finished", "cancelled"
-    STATUSES = [(SCHEDULED, "Scheduled"), (LIVE, "Live"), (FINISHED, "Finished"), (CANCELLED, "Not needed")]
-    RESULT_TYPES = [("reg", "Regulation"), ("ot", "Overtime"), ("so", "Shootout"), ("forfeit", "Forfeit")]
-    PHASES = [("reg", "Regulation"), ("ot", "Overtime"), ("so", "Shootout")]
+    STATUSES = [(SCHEDULED, gettext_lazy("Scheduled")), (LIVE, gettext_lazy("Live")), (FINISHED, gettext_lazy("Finished")), (CANCELLED, gettext_lazy("Not needed"))]
+    RESULT_TYPES = [("reg", gettext_lazy("Regulation")), ("ot", gettext_lazy("Overtime")), ("so", gettext_lazy("Shootout")), ("forfeit", gettext_lazy("Forfeit"))]
+    PHASES = [("reg", gettext_lazy("Regulation")), ("ot", gettext_lazy("Overtime")), ("so", gettext_lazy("Shootout"))]
 
     tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name="games")
     group = models.ForeignKey(Group, null=True, blank=True, on_delete=models.CASCADE, related_name="games")
@@ -328,7 +343,7 @@ class Game(models.Model):
 
     status = models.CharField(max_length=10, choices=STATUSES, default=SCHEDULED)
     result_type = models.CharField(max_length=8, choices=RESULT_TYPES, default="reg")
-    forfeit_winner = models.CharField(max_length=4, blank=True, choices=[("home", "Home"), ("away", "Away")])
+    forfeit_winner = models.CharField(max_length=4, blank=True, choices=[("home", gettext_lazy("Home")), ("away", gettext_lazy("Away"))])
     home_score = models.PositiveSmallIntegerField(null=True, blank=True)
     away_score = models.PositiveSmallIntegerField(null=True, blank=True)
 
@@ -393,20 +408,20 @@ class Game(models.Model):
     def label(self) -> str:
         """Context label, e.g. 'Group A' or 'Champions Playoff · QF1 (2/3)'."""
         if self.group_id:
-            return str(self.group.name if len(self.group.name) > 2 else f"Group {self.group.name}")
+            return str(self.group.name if len(self.group.name) > 2 else _("Group %(name)s") % {"name": self.group.name})
         if self.matchup_id:
             m = self.matchup
-            text = f"{m.bracket.name} · {m.round_name or m.code}"
+            text = f"{m.bracket.name} · {_(m.round_name) if m.round_name else m.code}"
             if m.best_of > 1 and self.series_number:
-                text += f" · Game {self.series_number}"
+                text += " · " + _("Game %(n)s") % {"n": self.series_number}
             return text
         return self.code
 
 
 class GameEvent(models.Model):
     GOAL, PENALTY = "goal", "penalty"
-    KINDS = [(GOAL, "Goal"), (PENALTY, "Penalty")]
-    ASSIST = [("assisted", "Assisted"), ("none", "Unassisted"), ("unknown", "Unknown")]
+    KINDS = [(GOAL, gettext_lazy("Goal")), (PENALTY, gettext_lazy("Penalty"))]
+    ASSIST = [("assisted", gettext_lazy("Assisted")), ("none", gettext_lazy("Unassisted")), ("unknown", gettext_lazy("Unknown"))]
 
     uuid = models.CharField(max_length=40, unique=True, help_text="Created on the phone; prevents duplicates")
     game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="events")

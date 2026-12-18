@@ -2,7 +2,9 @@ from django import template
 from django.utils.html import format_html
 
 from .. import policies
-from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES
+from django.utils.translation import get_language
+
+from ..engine.penalties import PENALTY_REASONS, penalty_label
 from ..engine.standings import TIEBREAKERS
 
 register = template.Library()
@@ -43,14 +45,22 @@ def get(mapping, key):
         return None
 
 
+def _lang() -> int:
+    return 1 if (get_language() or "en").startswith("de") else 0
+
+
 @register.filter
-def penalty_type(key):
-    return PENALTY_TYPES.get(key, (key, key))[0]
+def penalty_type(key, game=None):
+    """Penalty label with the minutes of the game's rules: {{ e.penalty_type|penalty_type:game }}."""
+    if game is not None:
+        r = game.rules
+        return penalty_label(key, _lang(), r.minor_minutes, r.major_minutes, r.personal_minutes)
+    return penalty_label(key, _lang())
 
 
 @register.filter
 def penalty_reason(key):
-    return PENALTY_REASONS.get(key, (key, key))[0]
+    return PENALTY_REASONS.get(key, (key, key))[_lang()]
 
 
 @register.filter

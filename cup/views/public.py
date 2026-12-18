@@ -163,8 +163,7 @@ def game_detail(request, pk):
 
 def game_board(request, pk):
     """Full-screen scoreboard for a spare laptop (fallback game clock)."""
-    from ..engine.penalties import Ev, running_penalties
-    from ..services.secretariat import game_seconds
+    from ..services.present import penalty_state
 
     game = get_object_or_404(Game.objects.select_related("tournament"), pk=pk)
     t = game.tournament
@@ -175,19 +174,9 @@ def game_board(request, pk):
     card = game_card(state, game)
     rules = game.rules
     offset = None
-    penalties = {"home": [], "away": []}
+    penalties = penalty_state(game)
     if card.is_live and game.phase != "so":
         offset = rules.regulation_seconds if game.phase == "ot" else (game.period - 1) * rules.period_seconds
-        events = list(game.events.filter(deleted_at__isnull=True).select_related("player"))
-        numbers = dict(TeamPlayer.objects.filter(team__in=[game.home_team_id, game.away_team_id])
-                       .values_list("person_id", "number"))
-        by_id = {e.id: e for e in events}
-        now = game_seconds(game) or 0
-        for p in running_penalties([Ev(e.id, e.kind, e.team_id, e.seconds, e.penalty_type) for e in events], now,
-                                   rules.minor_minutes, rules.major_minutes, rules.personal_minutes):
-            e = by_id[p["id"]]
-            key = "home" if e.team_id == game.home_team_id else "away"
-            penalties[key].append({"end": p["end"], "number": numbers.get(e.player_id) if e.player_id else None})
     ctx = tournament_context(request, t, "games")
     ctx.update(card=card, game=game, offset=offset, penalties=penalties)
     return render(request, "cup/board.html", ctx)

@@ -285,7 +285,7 @@ def update_strengths(game: Game) -> None:
     rules = game.rules
     events = list(game.events.filter(deleted_at__isnull=True, phase__in=["reg", "ot"]))
     strengths = goal_strengths([Ev(e.id, e.kind, e.team_id, e.seconds, e.penalty_type) for e in events],
-                               rules.minor_minutes, rules.major_minutes)
+                               rules.minor_minutes, rules.major_minutes, rules.simultaneous_penalties)
     for e in events:
         if e.kind == GameEvent.GOAL and e.strength != strengths.get(e.id, ""):
             e.strength = strengths.get(e.id, "")

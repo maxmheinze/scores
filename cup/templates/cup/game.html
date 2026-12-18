@@ -11,7 +11,7 @@
   <div class="tile-body">
     <div class="side{% if card.is_final and not card.home.winner %} loser{% endif %}">
       {% if card.home.team %}<a href="{% url 'team' card.home.team.pk %}">{% logo card.home.team size='lg' %}</a>{% else %}{% logo name=card.home.name size='lg' %}{% endif %}
-      <span class="tname fs-6">{{ card.home.name }}</span>{% if card.home.provisional and card.home.team %}<span class="prov">{{ card.home.label }}</span>{% endif %}
+      <span class="tname fs-6">{{ card.home.name }}{% if card.power_play == 'home' %}<span class="tag-pp" title="{% translate "Power play" %}">PP</span>{% endif %}</span>{% if card.home.provisional and card.home.team %}<span class="prov">{{ card.home.label }}</span>{% endif %}
     </div>
     <div class="score" style="font-size:3.4rem">
       {% if card.is_live or card.is_final %}{{ card.home.score|default:0 }}<span class="vs colon">:</span>{{ card.away.score|default:0 }}{% else %}<span class="vs">{% if game.start %}{{ game.start|time:"H:i" }}{% else %}vs{% endif %}</span>{% endif %}
@@ -21,7 +21,7 @@
     </div>
     <div class="side{% if card.is_final and not card.away.winner %} loser{% endif %}">
       {% if card.away.team %}<a href="{% url 'team' card.away.team.pk %}">{% logo card.away.team size='lg' %}</a>{% else %}{% logo name=card.away.name size='lg' %}{% endif %}
-      <span class="tname fs-6">{{ card.away.name }}</span>{% if card.away.provisional and card.away.team %}<span class="prov">{{ card.away.label }}</span>{% endif %}
+      <span class="tname fs-6">{{ card.away.name }}{% if card.power_play == 'away' %}<span class="tag-pp" title="{% translate "Power play" %}">PP</span>{% endif %}</span>{% if card.away.provisional and card.away.team %}<span class="prov">{{ card.away.label }}</span>{% endif %}
     </div>
   </div>
   <div class="tile-foot mt-3">

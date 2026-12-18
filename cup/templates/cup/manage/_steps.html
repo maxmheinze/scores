@@ -1,3 +1,3 @@
-{% if not no_back %}<div class="back-row">{% include "cup/manage/_step_back.html" %}<a class="btn btn-ghost btn-back ms-auto" href="{% url 'games' t.slug %}"><i class="bi bi-eye"></i> Public view</a></div>{% endif %}
+{% load i18n %}{% if not no_back %}<div class="back-row">{% include "cup/manage/_step_back.html" %}<a class="btn btn-ghost btn-back ms-auto" href="{% url 'games' t.slug %}"><i class="bi bi-eye"></i> {% translate "Public view" %}</a></div>{% endif %}
 <div class="page-head"><div><h1>{{ t.name }}</h1></div></div>
 <div class="steps">{% for key, label in steps %}<a class="{% if step == key %}active{% endif %}" href="{% url 'manage_'|add:key t.slug %}">{{ forloop.counter }}. {{ label }}</a>{% endfor %}</div>

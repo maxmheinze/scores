@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from fractions import Fraction
+from django.utils.translation import get_language, gettext as _
+from django.utils.translation import gettext_lazy
 
 POINT_SYSTEMS = {
     # key: (regulation win, OT/SO win, tie, OT/SO loss, regulation loss)
@@ -20,22 +22,22 @@ POINT_SYSTEMS = {
     "2-2-1-0": (2, 2, 1, 1, 0),
 }
 POINT_SYSTEM_LABELS = {
-    "3-1-0": "3-1-0 (win 3, tie 1)",
-    "2-1-0": "2-1-0 (win 2, tie 1)",
-    "3-2-1-0": "3-2-1-0 (win 3, OT/SO win 2, OT/SO loss 1)",
-    "2-2-1-0": "2-2-1-0 (win 2, OT/SO loss 1)",
+    "3-1-0": gettext_lazy("3-1-0 (win 3, tie 1)"),
+    "2-1-0": gettext_lazy("2-1-0 (win 2, tie 1)"),
+    "3-2-1-0": gettext_lazy("3-2-1-0 (win 3, OT/SO win 2, OT/SO loss 1)"),
+    "2-2-1-0": gettext_lazy("2-2-1-0 (win 2, OT/SO loss 1)"),
 }
 
 TIEBREAKERS = {
-    "h2h_points": "Head-to-head points",
-    "h2h_gd": "Head-to-head goal difference",
-    "h2h_gf": "Head-to-head goals scored",
-    "gd": "Goal difference",
-    "gf": "Goals scored",
-    "wins": "Wins",
-    "fewer_losses": "Fewer losses",
-    "pim": "Fewer penalty minutes",
-    "seed": "Seed",
+    "h2h_points": gettext_lazy("Head-to-head points"),
+    "h2h_gd": gettext_lazy("Head-to-head goal difference"),
+    "h2h_gf": gettext_lazy("Head-to-head goals scored"),
+    "gd": gettext_lazy("Goal difference"),
+    "gf": gettext_lazy("Goals scored"),
+    "wins": gettext_lazy("Wins"),
+    "fewer_losses": gettext_lazy("Fewer losses"),
+    "pim": gettext_lazy("Fewer penalty minutes"),
+    "seed": gettext_lazy("Seed"),
 }
 DEFAULT_TIEBREAKERS = ["h2h_points", "h2h_gd", "h2h_gf", "gd", "gf", "seed"]
 HEAD_TO_HEAD = {"h2h_points", "h2h_gd", "h2h_gf"}
@@ -153,7 +155,7 @@ def _criterion_value(key: str, row: Row, mini: dict[int, Row]):
         return -row.pim
     if key == "seed":
         return -row.seed
-    raise ValueError(f"unknown tie-breaker {key}")
+    raise ValueError(_("unknown tie-breaker %(key)s") % {"key": key})
 
 
 def _names(teams, names):
@@ -168,7 +170,7 @@ def _break_tie(tied: list[Row], results, system, tiebreakers, names, notes, manu
         known = [r for r in tied if r.team in manual_order]
         if len(known) == len(tied):
             ordered = sorted(tied, key=lambda r: manual_order.index(r.team))
-            notes.append(f"{_names([r.team for r in ordered], names)}: order set by the organisers")
+            notes.append(_("%(teams)s: order set by the organisers") % {"teams": _names([r.team for r in ordered], names)})
             return [[r] for r in ordered]
     mini = _mini_rows([r.team for r in tied], results, system)
     for key in tiebreakers:
@@ -176,7 +178,7 @@ def _break_tie(tied: list[Row], results, system, tiebreakers, names, notes, manu
         distinct = sorted(set(values.values()), reverse=True)
         if len(distinct) == 1:
             continue
-        notes.append(f"{_names([r.team for r in tied], names)} level: separated by {TIEBREAKERS[key].lower()}")
+        notes.append(_("%(teams)s level: separated by %(criterion)s") % {"teams": _names([r.team for r in tied], names), "criterion": str(TIEBREAKERS[key]) if (get_language() or "").startswith("de") else str(TIEBREAKERS[key]).lower()})
         blocks: list[list[Row]] = []
         for v in distinct:
             sub = [r for r in tied if values[r.team] == v]

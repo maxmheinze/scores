@@ -1,6 +1,6 @@
 {% extends "cup/base.html" %}{% load i18n cup %}
 {% block content %}
-<div class="back-row">{% if is_admin %}<a class="btn btn-ghost btn-back" href="{% url 'manage_teams' t.slug %}"><i class="bi bi-arrow-left"></i> Back to tournament setup: teams</a>{% else %}<a class="btn btn-ghost btn-back" href="{% url 'my_team' %}"><i class="bi bi-arrow-left"></i> {% translate "Back to My Team" %}</a>{% endif %}<a class="btn btn-ghost btn-back ms-auto" href="{% url 'team' team.pk %}"><i class="bi bi-eye"></i> {% translate "Team page" %}</a></div>
+<div class="back-row">{% if is_admin %}<a class="btn btn-ghost btn-back" href="{% url 'manage_teams' t.slug %}"><i class="bi bi-arrow-left"></i> {% translate "Back to tournament setup: teams" %}</a>{% else %}<a class="btn btn-ghost btn-back" href="{% url 'my_team' %}"><i class="bi bi-arrow-left"></i> {% translate "Back to My Team" %}</a>{% endif %}<a class="btn btn-ghost btn-back ms-auto" href="{% url 'team' team.pk %}"><i class="bi bi-eye"></i> {% translate "Team page" %}</a></div>
 <div class="page-head">{% logo team size='md' %}<div><h1>{{ team.display_name }}: {% translate "players" %}</h1></div></div>
 {% if previous and not players %}<a class="btn btn-ghost mb-3" href="?copy=1"><i class="bi bi-files"></i> {% blocktranslate with name=previous.tournament.name %}Copy players from {{ name }}{% endblocktranslate %}</a>{% endif %}
 <form method="post" class="card-app mb-3">{% csrf_token %}<input type="hidden" name="action" value="save">
@@ -10,7 +10,7 @@
       <input class="form-control form-control-sm" style="width:64px" name="num_{{ tp.id }}" value="{{ tp.number|default:'' }}" inputmode="numeric" placeholder="#">
       <span class="grow">{{ tp.person.full_name }}{% if tp.person.user %} <i class="bi bi-person-check muted" title="{% translate 'has a login' %}"></i>{% endif %}</span>
       <input class="form-control form-control-sm" style="width:120px" name="note_{{ tp.id }}" value="{{ tp.note }}" placeholder="{% translate 'e.g. Goalie' %}">
-      <button class="btn btn-sm btn-danger-soft" form="remove-{{ tp.id }}" aria-label="remove"><i class="bi bi-x-lg"></i></button>
+      <button class="btn btn-sm btn-danger-soft" form="remove-{{ tp.id }}" aria-label="{% translate 'remove' %}"><i class="bi bi-x-lg"></i></button>
     </li>
   {% empty %}<li class="muted">{% translate "No players yet." %}</li>{% endfor %}
   </ul>
@@ -45,5 +45,5 @@
   <button class="btn btn-yellow mt-2">{% translate "Save officials" %}</button>
 </form>
 {% endif %}
-{% if is_admin %}<a class="btn btn-ghost mt-3" href="{% url 'manage_teams' t.slug %}"><i class="bi bi-arrow-left"></i> Back to tournament setup: teams</a>{% endif %}
+{% if is_admin %}<a class="btn btn-ghost mt-3" href="{% url 'manage_teams' t.slug %}"><i class="bi bi-arrow-left"></i> {% translate "Back to tournament setup: teams" %}</a>{% endif %}
 {% endblock %}

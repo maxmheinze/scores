@@ -5,25 +5,15 @@ from __future__ import annotations
 from django.db import transaction
 
 from .. import clock, policies
-from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES
+from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES, penalty_types
 from ..models import AuditLog, Game, GameEvent, Person, TeamPlayer
-from .present import auto_stop_clock, clock_limit, game_clock
+from .present import auto_stop_clock, clock_limit, game_clock, game_seconds, penalty_state
 from .state import compute_score, refresh, update_strengths
+from django.utils.translation import gettext as _
 
 
 class ActionError(Exception):
     pass
-
-
-def game_seconds(game: Game, now=None) -> int | None:
-    """Current game time in seconds since the start of the game."""
-    rules = game.rules
-    elapsed = game_clock(game, now)
-    if game.phase == "so":
-        return None
-    if game.phase == "ot":
-        return rules.regulation_seconds + min(elapsed, rules.overtime_minutes * 60)
-    return (game.period - 1) * rules.period_seconds + min(elapsed, rules.period_seconds)
 
 
 def _stop_clock(game: Game, now):
@@ -37,7 +27,7 @@ def _person_for(team_id: int, person_id) -> Person | None:
         return None
     tp = TeamPlayer.objects.filter(team_id=team_id, person_id=person_id).select_related("person").first()
     if not tp:
-        raise ActionError("Player is not on this team")
+        raise ActionError(_("Player is not on this team"))
     return tp.person
 
 
@@ -51,16 +41,16 @@ def perform(game: Game, user, data: dict) -> dict:
 
     if action == "reopen":
         if not policies.can_reopen(user, game):
-            raise ActionError("The game can no longer be reopened")
+            raise ActionError(_("The game can no longer be reopened"))
     elif not policies.can_run_secretariat(user, game):
-        raise ActionError("Not allowed")
+        raise ActionError(_("Not allowed"))
     auto_stop_clock(game, now)  # end of period reached: clock stops (the game is not ended)
 
     if action == "start":
         if game.status != Game.SCHEDULED:
-            raise ActionError("Game already started")
+            raise ActionError(_("Game already started"))
         if not (game.home_team_id and game.away_team_id):
-            raise ActionError("Teams are not known yet")
+            raise ActionError(_("Teams are not known yet"))
         game.status, game.started_at, game.started_by = Game.LIVE, now, user
         game.phase, game.period, game.clock_elapsed, game.clock_running_since = "reg", 1, 0, now
         game.home_score = game.away_score = 0
@@ -77,16 +67,16 @@ def perform(game: Game, user, data: dict) -> dict:
             game.clock_running_since = now if game.clock_running_since else None
         elif action == "next_period":
             if game.phase != "reg" or game.period >= rules.periods:
-                raise ActionError("No further period")
+                raise ActionError(_("No further period"))
             game.period += 1
             game.clock_elapsed, game.clock_running_since = 0, None
         elif action == "start_overtime":
             if not rules.overtime or game.phase != "reg":
-                raise ActionError("No overtime in this game")
+                raise ActionError(_("No overtime in this game"))
             game.phase, game.clock_elapsed, game.clock_running_since = "ot", 0, None
         elif action == "start_shootout":
             if not rules.shootout or game.phase == "so":
-                raise ActionError("No shootout in this game")
+                raise ActionError(_("No shootout in this game"))
             _stop_clock(game, now)
             game.phase = "so"
     elif action in ("goal", "penalty"):
@@ -103,13 +93,13 @@ def perform(game: Game, user, data: dict) -> dict:
         _stop_clock(game, now)
         home, away = compute_score(game)
         if home == away and game.matchup_id and game.phase != "so" and not data.get("force"):
-            raise ActionError("A playoff game cannot end in a tie")
+            raise ActionError(_("A playoff game cannot end in a tie"))
         game.status, game.ended_at, game.finalized_by = Game.FINISHED, now, user
         game.result_type = game.phase
     elif action == "reopen":
         game.status, game.ended_at, game.finalized_by = Game.LIVE, None, None
     else:
-        raise ActionError("Unknown action")
+        raise ActionError(_("Unknown action"))
 
     if game.status in (Game.LIVE, Game.FINISHED):
         game.home_score, game.away_score = compute_score(game)
@@ -126,18 +116,18 @@ def perform(game: Game, user, data: dict) -> dict:
 
 def _require_live(game: Game):
     if game.status != Game.LIVE:
-        raise ActionError("Game is not running")
+        raise ActionError(_("Game is not running"))
 
 
 def _add_event(game: Game, user, data: dict, now) -> dict:
     uuid = str(data.get("uuid") or "")[:40]
     if not uuid:
-        raise ActionError("Missing event id")
+        raise ActionError(_("Missing event id"))
     if GameEvent.objects.filter(uuid=uuid).exists():
         return {"duplicate": True}  # sent twice (offline queue): ignore
     team_id = int(data.get("team"))
     if team_id not in (game.home_team_id, game.away_team_id):
-        raise ActionError("Team is not playing")
+        raise ActionError(_("Team is not playing"))
     seconds = data.get("seconds")
     seconds = game_seconds(game, now) if seconds in (None, "") else int(seconds)
     event = GameEvent(uuid=uuid, game=game, team_id=team_id, kind=data["action"], seconds=seconds,
@@ -147,14 +137,20 @@ def _add_event(game: Game, user, data: dict, now) -> dict:
         event.assist = _person_for(team_id, data.get("assist"))
         event.assist_state = "assisted" if event.assist else (data.get("assist_state") or "unknown")
         if event.assist and event.assist == event.player:
-            raise ActionError("Scorer and assist must differ")
+            raise ActionError(_("Scorer and assist must differ"))
     else:
         if game.phase == "so":
-            raise ActionError("No penalties during the shootout")
+            raise ActionError(_("No penalties during the shootout"))
         event.penalty_type = data.get("penalty_type") if data.get("penalty_type") in PENALTY_TYPES else "minor"
         event.penalty_reason = data.get("reason") if data.get("reason") in PENALTY_REASONS else "unknown"
     event.save()
     return {"event": uuid}
+
+
+def _lang() -> int:
+    from django.utils.translation import get_language
+
+    return 1 if (get_language() or "en").startswith("de") else 0
 
 
 def state_json(game: Game, user) -> dict:
@@ -196,10 +192,13 @@ def state_json(game: Game, user) -> dict:
         "rules": {"periods": rules.periods, "period_seconds": rules.period_seconds,
                   "ot_seconds": rules.overtime_minutes * 60, "overtime": rules.overtime, "shootout": rules.shootout,
                   "effective_time": rules.effective_time},
+        "penalty_types": penalty_types(_lang(), rules.minor_minutes, rules.major_minutes, rules.personal_minutes),
         "is_playoff": bool(game.matchup_id),
         "events": events,
         "reopen_until": reopen_until,
         "can_reopen": policies.can_reopen(user, game),
         "is_admin": policies.is_admin(user),
         "label": game.label,
+        "penalties": penalty_state(game, now),
+        "now_seconds": game_seconds(game, now),
     }

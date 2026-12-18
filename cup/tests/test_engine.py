@@ -207,3 +207,57 @@ def test_running_penalties_for_scoreboard():
     evs.append(Ev(4, "goal", "A", 190))
     after = {p["id"]: p["end"] for p in running_penalties(evs, 200)}
     assert after == {2: 310, 3: 700}
+
+
+# --- penalties that wait (4 on 4 without goalie) ---------------------------------------------
+
+from cup.engine.penalties import Ev as _Ev, goal_strengths as _gs, penalty_label, running_penalties as _rp
+
+
+def _pen(i, team, t, kind="minor"):
+    return _Ev(i, "penalty", team, t, kind)
+
+
+def _goal(i, team, t):
+    return _Ev(i, "goal", team, t)
+
+
+def test_one_at_a_time_second_penalty_waits_and_starts_after_pp_goal():
+    events = [_pen(1, "A", 0), _pen(2, "A", 30), _goal(3, "B", 60), _goal(4, "B", 100), _goal(5, "A", 200)]
+    run = _rp(events, 30, simultaneous=1)
+    assert [(p["id"], p["waiting"]) for p in run] == [(1, False), (2, True)]
+    # B's goal ends the first penalty; the waiting one starts at 60 and runs to 180
+    run = _rp(events, 90, simultaneous=1)
+    assert [(p["id"], p["end"]) for p in run] == [(2, 180)]
+    assert _gs(events, simultaneous=1) == {3: "pp", 4: "pp", 5: ""}
+
+
+def test_two_at_a_time_third_penalty_waits():
+    events = [_pen(1, "A", 0), _pen(2, "A", 10), _pen(3, "A", 20)]
+    run = _rp(events, 50, simultaneous=2)
+    assert [(p["id"], p["waiting"]) for p in run] == [(1, False), (2, False), (3, True)]
+    # the first one ends at 120, then the third starts: 120 + 120 = 240
+    run = _rp(events, 125, simultaneous=2)
+    assert sorted((p["id"], p["end"]) for p in run) == [(2, 130), (3, 240)]
+    # with a power-play goal at 50 the third starts at 50
+    run = _rp(events + [_goal(4, "B", 50)], 60, simultaneous=2)
+    assert sorted((p["id"], p["end"]) for p in run) == [(2, 130), (3, 170)]
+
+
+def test_waiting_double_minor_keeps_both_halves():
+    events = [_pen(1, "A", 0), _pen(2, "A", 10, "double")]
+    run = _rp(events, 130, simultaneous=1)
+    assert [(p["id"], p["end"]) for p in run] == [(2, 120 + 240)]
+
+
+def test_personal_penalty_never_waits_or_counts():
+    events = [_pen(1, "A", 0), _pen(2, "A", 10, "personal"), _goal(3, "B", 20)]
+    run = _rp(events, 15, simultaneous=1)
+    assert {p["id"]: p["waiting"] for p in run} == {1: False, 2: False}
+    assert _gs(events, simultaneous=1) == {3: "pp"}
+
+
+def test_penalty_label_uses_tournament_minutes():
+    assert penalty_label("minor", 0, minor=1) == "1 min"
+    assert penalty_label("double", 1, minor=1) == "1+1 Min."
+    assert penalty_label("personal", 0, personal=5) == "5 min personal"

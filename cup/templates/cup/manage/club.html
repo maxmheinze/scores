@@ -1,41 +1,41 @@
-{% extends "cup/base.html" %}
+{% extends "cup/base.html" %}{% load i18n %}
 {% block content %}
-<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'clubs' %}"><i class="bi bi-arrow-left"></i> Back to clubs</a>{% if club.pk %}<a class="btn btn-ghost btn-back ms-auto" href="{% url 'club' club.slug %}"><i class="bi bi-eye"></i> Public page</a>{% endif %}</div>
+<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'clubs' %}"><i class="bi bi-arrow-left"></i> {% translate "Back to clubs" %}</a>{% if club.pk %}<a class="btn btn-ghost btn-back ms-auto" href="{% url 'club' club.slug %}"><i class="bi bi-eye"></i> {% translate "Public page" %}</a>{% endif %}</div>
 <div class="page-head"><div><h1>{{ club.name|default:"New club" }}</h1></div></div>
 <div class="row g-3">
   <div class="col-lg-6"><form method="post" enctype="multipart/form-data" class="card-app">{% csrf_token %}<input type="hidden" name="action" value="save">
     {% for f in form %}<div class="mb-2">{% if f.name == 'active' %}<div class="form-check">{{ f }}<label class="form-check-label text-reset">{{ f.label }}</label></div>{% else %}<label class="form-label">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}{% endif %}</div>{% endfor %}
-    <button class="btn btn-yellow">Save</button>
+    <button class="btn btn-yellow">{% translate "Save" %}</button>
   </form></div>
   {% if club.pk %}
   <div class="col-lg-6"><div class="card-app">
-    <h3 class="mt-0">Members</h3>
-    <ul class="list">{% for m in members %}<li><span class="grow">{{ m.person.full_name }}{% if m.until %} <span class="muted small">left {{ m.until|date:"M Y" }}</span>{% endif %}</span>{% if not m.until %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="membership" value="{{ m.pk }}"><button class="btn btn-sm btn-danger-soft">left club</button></form>{% endif %}</li>{% empty %}<li class="muted">No members yet.</li>{% endfor %}</ul>
-    <form method="post" class="d-flex gap-2 mt-2">{% csrf_token %}<input type="hidden" name="action" value="add_member"><select class="form-select form-select-sm" name="person"><option value="">add person…</option>{% for p in people %}<option value="{{ p.pk }}">{{ p.full_name }}</option>{% endfor %}</select><button class="btn btn-sm btn-ghost">Add</button></form>
+    <h3 class="mt-0">{% translate "Members" %}</h3>
+    <ul class="list">{% for m in members %}<li><span class="grow">{{ m.person.full_name }}{% if m.until %} <span class="muted small">{% blocktranslate with d=m.until|date:"M Y" %}left {{ d }}{% endblocktranslate %}</span>{% endif %}</span>{% if not m.until %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="membership" value="{{ m.pk }}"><button class="btn btn-sm btn-danger-soft">{% translate "left club" %}</button></form>{% endif %}</li>{% empty %}<li class="muted">{% translate "No members yet." %}</li>{% endfor %}</ul>
+    <form method="post" class="d-flex gap-2 mt-2">{% csrf_token %}<input type="hidden" name="action" value="add_member"><select class="form-select form-select-sm" name="person"><option value="">{% translate "add person…" %}</option>{% for p in people %}<option value="{{ p.pk }}">{{ p.full_name }}</option>{% endfor %}</select><button class="btn btn-sm btn-ghost">{% translate "Add" %}</button></form>
   </div></div>
   <div class="col-lg-6"><div class="card-app">
-    <h3 class="mt-0">Tournaments</h3>
-    <ul class="list">{% for tm in history %}<li><span class="grow">{{ tm.tournament.name }}</span><span class="muted small">{% if tm.name %}as {{ tm.name }}{% endif %}</span></li>{% empty %}<li class="muted">None yet.</li>{% endfor %}</ul>
+    <h3 class="mt-0">{% translate "Tournaments" %}</h3>
+    <ul class="list">{% for tm in history %}<li><span class="grow">{{ tm.tournament.name }}</span><span class="muted small">{% if tm.name %}{% blocktranslate with n=tm.name %}as {{ n }}{% endblocktranslate %}{% endif %}</span></li>{% empty %}<li class="muted">{% translate "None yet." %}</li>{% endfor %}</ul>
   </div></div>
   <div class="col-lg-6"><div class="card-app">
-    <h3 class="mt-0">Merge another club into this one</h3>
-    <p class="helptext mt-0">For duplicates or a club that renamed itself. Its teams, players and members move here and the other club is deleted. Past tournaments keep showing the name it played under.</p>
-    <form method="post" class="d-flex gap-2" data-confirm="Merge the chosen club into {{ club.name }}? This can't be undone.">{% csrf_token %}<input type="hidden" name="action" value="merge">
-      <select class="form-select form-select-sm" name="other" required><option value="">choose club…</option>{% for c in other_clubs %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select>
-      <button class="btn btn-sm btn-danger-soft text-nowrap">Merge into {{ club.name }}</button>
+    <h3 class="mt-0">{% translate "Merge another club into this one" %}</h3>
+    <p class="helptext mt-0">{% translate "For duplicates or a club that renamed itself. Its teams, players and members move here and the other club is deleted. Past tournaments keep showing the name it played under." %}</p>
+    <form method="post" class="d-flex gap-2" data-confirm="{% blocktranslate with n=club.name %}Merge the chosen club into {{ n }}? This can't be undone.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="merge">
+      <select class="form-select form-select-sm" name="other" required><option value="">{% translate "choose club…" %}</option>{% for c in other_clubs %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select>
+      <button class="btn btn-sm btn-danger-soft text-nowrap">{% blocktranslate with n=club.name %}Merge into {{ n }}{% endblocktranslate %}</button>
     </form>
   </div></div>
   {% if history|length > 1 %}
   <div class="col-lg-6"><div class="card-app">
-    <h3 class="mt-0">Split off a separate club</h3>
-    <p class="helptext mt-0">If two different clubs ended up as one. Tick the tournaments that belong to the other club: those teams, with their players and results, move to a new club. It starts with the same logo; change it afterwards.</p>
-    <form method="post" data-confirm="Create a new club with the ticked tournaments?">{% csrf_token %}<input type="hidden" name="action" value="split">
-      <label class="form-label">Name of the new club</label><input class="form-control form-control-sm mb-2" name="name" required>
-      {% for tm in history %}<div class="form-check"><input class="form-check-input" type="checkbox" name="team" value="{{ tm.pk }}" id="sp{{ tm.pk }}"><label class="form-check-label text-reset" for="sp{{ tm.pk }}">{{ tm.tournament.name }}{% if tm.name %} <span class="muted small">as {{ tm.name }}</span>{% endif %}</label></div>{% endfor %}
-      {% if members %}<details class="mt-2"><summary>Also move members</summary>
+    <h3 class="mt-0">{% translate "Split off a separate club" %}</h3>
+    <p class="helptext mt-0">{% translate "If two different clubs ended up as one. Tick the tournaments that belong to the other club: those teams, with their players and results, move to a new club. It starts with the same logo; change it afterwards." %}</p>
+    <form method="post" data-confirm="{% translate 'Create a new club with the ticked tournaments?' %}">{% csrf_token %}<input type="hidden" name="action" value="split">
+      <label class="form-label">{% translate "Name of the new club" %}</label><input class="form-control form-control-sm mb-2" name="name" required>
+      {% for tm in history %}<div class="form-check"><input class="form-check-input" type="checkbox" name="team" value="{{ tm.pk }}" id="sp{{ tm.pk }}"><label class="form-check-label text-reset" for="sp{{ tm.pk }}">{{ tm.tournament.name }}{% if tm.name %} <span class="muted small">{% blocktranslate with n=tm.name %}as {{ n }}{% endblocktranslate %}</span>{% endif %}</label></div>{% endfor %}
+      {% if members %}<details class="mt-2"><summary>{% translate "Also move members" %}</summary>
         {% for m in members %}{% if not m.until %}<div class="form-check"><input class="form-check-input" type="checkbox" name="member" value="{{ m.pk }}" id="mm{{ m.pk }}"><label class="form-check-label text-reset" for="mm{{ m.pk }}">{{ m.person.full_name }}</label></div>{% endif %}{% endfor %}
       </details>{% endif %}
-      <button class="btn btn-sm btn-ghost mt-2">Split off</button>
+      <button class="btn btn-sm btn-ghost mt-2">{% translate "Split off" %}</button>
     </form>
   </div></div>
   {% endif %}

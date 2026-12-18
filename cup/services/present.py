@@ -51,6 +51,7 @@ class GameCard:
     clock_max: int | None = None
     period_label: str = ""
     involved: set = field(default_factory=set)
+    power_play: str | None = None  # "home" | "away" while one team has more players on the floor
 
     @property
     def is_live(self):
@@ -66,6 +67,56 @@ def _side(res: Resolution, score) -> Side:
     if team:
         return Side(team.display_name, team.short, team.logo_url, team, not res.final, res.label, score)
     return Side(res.label, res.label, "", None, True, res.label, score)
+
+
+def game_seconds(game: Game, now=None) -> int | None:
+    """Current game time in seconds since the start of the game."""
+    rules = game.rules
+    elapsed = game_clock(game, now)
+    if game.phase == "so":
+        return None
+    if game.phase == "ot":
+        return rules.regulation_seconds + min(elapsed, rules.overtime_minutes * 60)
+    return (game.period - 1) * rules.period_seconds + min(elapsed, rules.period_seconds)
+
+
+def penalty_state(game: Game, now=None, events=None) -> dict:
+    """Running penalties and power play of a live game.
+
+    {"home": [...], "away": [...], "pp": "home" | "away" | None, "home_out": n, "away_out": n}
+    Each penalty: {"id", "end" (game second, None while waiting), "left" (seconds), "waiting", "length",
+    "personal", "number", "player"}."""
+    from ..engine.penalties import Ev, running_penalties
+    from ..models import TeamPlayer
+
+    result = {"home": [], "away": [], "pp": None, "home_out": 0, "away_out": 0}
+    if game.status != Game.LIVE or game.phase == "so":
+        return result
+    rules = game.rules
+    if events is None:
+        events = list(game.events.filter(deleted_at__isnull=True, phase__in=["reg", "ot"]).select_related("player"))
+    sec = game_seconds(game, now) or 0
+    running = running_penalties([Ev(e.id, e.kind, e.team_id, e.seconds, e.penalty_type) for e in events], sec,
+                                rules.minor_minutes, rules.major_minutes, rules.personal_minutes,
+                                rules.simultaneous_penalties)
+    if not running:
+        return result
+    by_id = {e.id: e for e in events}
+    numbers = dict(TeamPlayer.objects.filter(team__in=[game.home_team_id, game.away_team_id])
+                   .values_list("person_id", "number"))
+    for p in running:
+        e = by_id[p["id"]]
+        key = "home" if e.team_id == game.home_team_id else "away"
+        result[key].append({
+            "id": p["id"], "end": p["end"], "left": (p["end"] - sec) if p["end"] is not None else p.get("length"),
+            "waiting": p["waiting"], "personal": p["personal"],
+            "number": numbers.get(e.player_id) if e.player_id else None,
+            "player": e.player.full_name if e.player_id else None})
+        if not p["waiting"] and not p["personal"]:
+            result[key + "_out"] += 1
+    if result["home_out"] != result["away_out"]:
+        result["pp"] = "home" if result["away_out"] > result["home_out"] else "away"
+    return result
 
 
 def clock_limit(game: Game) -> int | None:
@@ -121,7 +172,8 @@ def game_card(state: TournamentState, game: Game) -> GameCard:
     involved = {t.id for t in (home.team, away.team, duty_res.team) if t}
     return GameCard(game=game, home=home, away=away, duty=duty if duty != "TBD" else "", duty_team=duty_res.team,
                     label=game.label, status=game.status, suffix=suffix, clock_seconds=game_clock(game), clock_max=clock_limit(game),
-                    clock_running=bool(game.clock_running_since), period_label=period_label(game), involved=involved)
+                    clock_running=bool(game.clock_running_since), period_label=period_label(game), involved=involved,
+                    power_play=penalty_state(game)["pp"] if game.status == Game.LIVE else None)
 
 
 def schedule(state: TournamentState, rink=None, group=None, team=None) -> list[tuple[datetime | None, list[GameCard]]]:

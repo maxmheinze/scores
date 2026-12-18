@@ -1,55 +1,55 @@
-{% extends "cup/base.html" %}{% load cup %}
+{% extends "cup/base.html" %}{% load i18n %}{% load cup %}
 {% block content %}
-<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'manage_schedule' t.slug %}"><i class="bi bi-arrow-left"></i> Back to schedule</a><a class="btn btn-ghost btn-back ms-auto" href="{% url 'game' game.pk %}"><i class="bi bi-eye"></i> Public page</a></div>
+<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'manage_schedule' t.slug %}"><i class="bi bi-arrow-left"></i> {% translate "Back to schedule" %}</a><a class="btn btn-ghost btn-back ms-auto" href="{% url 'game' game.pk %}"><i class="bi bi-eye"></i> {% translate "Public page" %}</a></div>
 {% include "cup/manage/_steps.html" with no_back=1 %}
 <h2 class="mt-0">{{ game.code }} · {{ home.label }} – {{ away.label }}{% if game.has_score %} · {{ game.home_score }}:{{ game.away_score }}{% endif %}</h2>
 <div class="row g-3">
   <div class="col-lg-6"><form method="post" class="card-app">{% csrf_token %}<input type="hidden" name="action" value="save">
     <div class="row g-2">
-      <div class="col-4"><label class="form-label">Code</label>{{ form.code }}</div>
-      <div class="col-8"><label class="form-label">Start</label>{{ form.start }}</div>
-      <div class="col-6"><label class="form-label">Rink</label>{{ form.rink }}</div>
-      <div class="col-6"><label class="form-label">Referee (free text)</label>{{ form.referee }}</div>
+      <div class="col-4"><label class="form-label">{% translate "Code" %}</label>{{ form.code }}</div>
+      <div class="col-8"><label class="form-label">{% translate "Start" %}</label>{{ form.start }}</div>
+      <div class="col-6"><label class="form-label">{% translate "Rink" %}</label>{{ form.rink }}</div>
+      <div class="col-6"><label class="form-label">{% translate "Referee (free text)" %}</label>{{ form.referee }}</div>
       {% if not game.group_id and not game.matchup_id or game.home_source_id %}
-      <div class="col-6"><label class="form-label">Home</label>{% include "cup/manage/_source_select.html" with name="home" value=home_key %}</div>
-      <div class="col-6"><label class="form-label">Away</label>{% include "cup/manage/_source_select.html" with name="away" value=away_key %}</div>
-      {% elif game.matchup_id %}<div class="col-12 helptext">Teams come from matchup {{ game.matchup.code }} (change them on the playoffs page).</div>
-      {% else %}<div class="col-12 helptext">Teams come from the group positions.</div>{% endif %}
-      <div class="col-12"><label class="form-label">Match secretariat (duty team)</label>{% include "cup/manage/_source_select.html" with name="duty" value=duty_key %}
-        <span class="helptext">Can be a team or a result, e.g. "Loser QF3" or "A1".</span></div>
-      <div class="col-4"><label class="form-label">Status</label>{{ form.status }}</div>
-      <div class="col-4"><label class="form-label">Result type</label>{{ form.result_type }}</div>
-      <div class="col-4"><label class="form-label">Forfeit winner</label>{{ form.forfeit_winner }}</div>
+      <div class="col-6"><label class="form-label">{% translate "Home" %}</label>{% include "cup/manage/_source_select.html" with name="home" value=home_key %}</div>
+      <div class="col-6"><label class="form-label">{% translate "Away" %}</label>{% include "cup/manage/_source_select.html" with name="away" value=away_key %}</div>
+      {% elif game.matchup_id %}<div class="col-12 helptext">{% blocktranslate with code=game.matchup.code %}Teams come from matchup {{ code }} (change them on the playoffs page).{% endblocktranslate %}</div>
+      {% else %}<div class="col-12 helptext">{% translate "Teams come from the group positions." %}</div>{% endif %}
+      <div class="col-12"><label class="form-label">{% translate "Match secretariat (duty team)" %}</label>{% include "cup/manage/_source_select.html" with name="duty" value=duty_key %}
+        <span class="helptext">{% translate 'Can be a team or a result, e.g. "Loser QF3" or "A1".' %}</span></div>
+      <div class="col-4"><label class="form-label">{% translate "Status" %}</label>{{ form.status }}</div>
+      <div class="col-4"><label class="form-label">{% translate "Result type" %}</label>{{ form.result_type }}</div>
+      <div class="col-4"><label class="form-label">{% translate "Forfeit winner" %}</label>{{ form.forfeit_winner }}</div>
     </div>
     {{ form.errors }}
-    <button class="btn btn-yellow mt-3">Save</button>
-    <p class="helptext mt-2">To enter a result afterwards (e.g. from a paper sheet): add the goals below and set the status to Finished.</p>
+    <button class="btn btn-yellow mt-3">{% translate "Save" %}</button>
+    <p class="helptext mt-2">{% translate "To enter a result afterwards (e.g. from a paper sheet): add the goals below and set the status to Finished." %}</p>
   </form>
-  <form method="post" class="mt-2" data-confirm="Delete this game?">{% csrf_token %}<input type="hidden" name="action" value="delete_game"><button class="btn btn-sm btn-danger-soft">Delete game</button></form>
+  <form method="post" class="mt-2" data-confirm="{% translate 'Delete this game?' %}">{% csrf_token %}<input type="hidden" name="action" value="delete_game"><button class="btn btn-sm btn-danger-soft">{% translate "Delete game" %}</button></form>
   </div>
   <div class="col-lg-6">
     <div class="card-app">
-      <h3 class="mt-0">Events</h3>
-      <ul class="list">{% for e in events %}<li><span class="num">{{ e.clock|default:"–" }}</span><span class="grow"><strong>{{ e.get_kind_display }}</strong> {{ e.team.short }} · {{ e.player|default:"unknown" }}{% if e.assist %} ({{ e.assist }}){% endif %}{% if e.penalty_type %} · {{ e.penalty_type|penalty_type }} · {{ e.penalty_reason|penalty_reason }}{% endif %} <span class="muted small">{{ e.source }}{% if e.phase != 'reg' %} · {{ e.phase|upper }}{% endif %}</span></span>
-        <form method="post" data-confirm="Delete this event?">{% csrf_token %}<input type="hidden" name="action" value="delete_event"><input type="hidden" name="event" value="{{ e.pk }}"><button class="btn btn-sm btn-danger-soft"><i class="bi bi-x-lg"></i></button></form></li>{% empty %}<li class="muted">No events.</li>{% endfor %}</ul>
+      <h3 class="mt-0">{% translate "Events" %}</h3>
+      <ul class="list">{% for e in events %}<li><span class="num">{{ e.clock|default:"–" }}</span><span class="grow"><strong>{{ e.get_kind_display }}</strong> {{ e.team.short }} · {{ e.player|default:"unknown" }}{% if e.assist %} ({{ e.assist }}){% endif %}{% if e.penalty_type %} · {{ e.penalty_type|penalty_type:game }} · {{ e.penalty_reason|penalty_reason }}{% endif %} <span class="muted small">{{ e.source }}{% if e.phase != 'reg' %} · {{ e.phase|upper }}{% endif %}</span></span>
+        <form method="post" data-confirm="{% translate 'Delete this event?' %}">{% csrf_token %}<input type="hidden" name="action" value="delete_event"><input type="hidden" name="event" value="{{ e.pk }}"><button class="btn btn-sm btn-danger-soft"><i class="bi bi-x-lg"></i></button></form></li>{% empty %}<li class="muted">{% translate "No events." %}</li>{% endfor %}</ul>
     </div>
     {% if home.team and away.team %}
     <form method="post" class="card-app mt-3">{% csrf_token %}<input type="hidden" name="action" value="add_event">
-      <h3 class="mt-0">Add event</h3>
+      <h3 class="mt-0">{% translate "Add event" %}</h3>
       <div class="row g-2">
-        <div class="col-6"><label class="form-label">Type</label><select class="form-select form-select-sm" name="kind"><option value="goal">Goal</option><option value="penalty">Penalty</option></select></div>
-        <div class="col-6"><label class="form-label">Team</label><select class="form-select form-select-sm" name="team"><option value="{{ home.team.id }}">{{ home.team.display_name }}</option><option value="{{ away.team.id }}">{{ away.team.display_name }}</option></select></div>
-        <div class="col-6"><label class="form-label">Player</label><select class="form-select form-select-sm" name="player"><option value="">unknown</option>{% for tid, plist in players.items %}<optgroup label="{% if tid == home.team.id %}{{ home.team.short }}{% else %}{{ away.team.short }}{% endif %}">{% for tp in plist %}<option value="{{ tp.person_id }}">{{ tp.number|default:"" }} {{ tp.person.full_name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
-        <div class="col-6"><label class="form-label">Assist (goals)</label><select class="form-select form-select-sm" name="assist"><option value="">none / unknown</option>{% for tid, plist in players.items %}<optgroup label="{% if tid == home.team.id %}{{ home.team.short }}{% else %}{{ away.team.short }}{% endif %}">{% for tp in plist %}<option value="{{ tp.person_id }}">{{ tp.number|default:"" }} {{ tp.person.full_name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
-        <div class="col-4"><label class="form-label">Time (mm:ss)</label><input class="form-control form-control-sm" name="minute" placeholder="optional"></div>
-        <div class="col-4"><label class="form-label">Phase</label><select class="form-select form-select-sm" name="phase"><option value="reg">Regulation</option><option value="ot">Overtime</option><option value="so">Shootout</option></select></div>
-        <div class="col-4"><label class="form-label">Penalty</label><select class="form-select form-select-sm" name="penalty_type">{% for k, l in penalty_types %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
-        <div class="col-12"><label class="form-label">Penalty reason</label><select class="form-select form-select-sm" name="reason">{% for k, l in penalty_reasons %}<option value="{{ k }}" {% if k == 'unknown' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-6"><label class="form-label">{% translate "Type" %}</label><select class="form-select form-select-sm" name="kind"><option value="goal">{% translate "Goal" %}</option><option value="penalty">{% translate "Penalty" %}</option></select></div>
+        <div class="col-6"><label class="form-label">{% translate "Team" %}</label><select class="form-select form-select-sm" name="team"><option value="{{ home.team.id }}">{{ home.team.display_name }}</option><option value="{{ away.team.id }}">{{ away.team.display_name }}</option></select></div>
+        <div class="col-6"><label class="form-label">{% translate "Player" %}</label><select class="form-select form-select-sm" name="player"><option value="">{% translate "unknown" %}</option>{% for tid, plist in players.items %}<optgroup label="{% if tid == home.team.id %}{{ home.team.short }}{% else %}{{ away.team.short }}{% endif %}">{% for tp in plist %}<option value="{{ tp.person_id }}">{{ tp.number|default:"" }} {{ tp.person.full_name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+        <div class="col-6"><label class="form-label">{% translate "Assist (goals)" %}</label><select class="form-select form-select-sm" name="assist"><option value="">{% translate "none / unknown" %}</option>{% for tid, plist in players.items %}<optgroup label="{% if tid == home.team.id %}{{ home.team.short }}{% else %}{{ away.team.short }}{% endif %}">{% for tp in plist %}<option value="{{ tp.person_id }}">{{ tp.number|default:"" }} {{ tp.person.full_name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+        <div class="col-4"><label class="form-label">{% translate "Time (mm:ss)" %}</label><input class="form-control form-control-sm" name="minute" placeholder="{% translate 'optional' %}"></div>
+        <div class="col-4"><label class="form-label">{% translate "Phase" %}</label><select class="form-select form-select-sm" name="phase"><option value="reg">{% translate "Regulation" %}</option><option value="ot">{% translate "Overtime" %}</option><option value="so">{% translate "Shootout" %}</option></select></div>
+        <div class="col-4"><label class="form-label">{% translate "Penalty" %}</label><select class="form-select form-select-sm" name="penalty_type">{% for k, l in penalty_types %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label">{% translate "Penalty reason" %}</label><select class="form-select form-select-sm" name="reason">{% for k, l in penalty_reasons %}<option value="{{ k }}" {% if k == 'unknown' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
       </div>
-      <button class="btn btn-ghost btn-sm mt-2">Add</button>
+      <button class="btn btn-ghost btn-sm mt-2">{% translate "Add" %}</button>
     </form>
     {% endif %}
-    {% if log %}<details class="mt-3"><summary>Change log</summary><ul class="list small">{% for l in log %}<li>{{ l.at|date:"H:i:s" }} · {{ l.action }} · {{ l.user.email|default:"system" }}</li>{% endfor %}</ul></details>{% endif %}
+    {% if log %}<details class="mt-3"><summary>{% translate "Change log" %}</summary><ul class="list small">{% for l in log %}<li>{{ l.at|date:"H:i:s" }} · {{ l.action }} · {{ l.user.email|default:"system" }}</li>{% endfor %}</ul></details>{% endif %}
   </div>
 </div>
 {% endblock %}

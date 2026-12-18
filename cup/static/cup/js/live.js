@@ -14,7 +14,7 @@
   function pad(n) { return String(n).padStart(2, "0"); }
 
   function formatCountdown(ms) {
-    if (ms <= 0) return "now";
+    if (ms <= 0) return window.gettext ? gettext("now") : "now";
     const s = Math.floor(ms / 1000);
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
     if (h > 23) return Math.floor(h / 24) + "d " + (h % 24) + "h";

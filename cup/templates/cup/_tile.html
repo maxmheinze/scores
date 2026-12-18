@@ -6,7 +6,7 @@
   <div class="tile-body">
     <div class="side{% if c.is_final and not c.home.winner %} loser{% endif %}">
       {% logo url=c.home.logo name=c.home.name %}
-      <span class="tname">{{ c.home.name }}</span>
+      <span class="tname">{{ c.home.name }}{% if c.power_play == 'home' %}<span class="tag-pp" title="{% translate "Power play" %}">PP</span>{% endif %}</span>
       {% if c.home.provisional and c.home.team %}<span class="prov">{{ c.home.label }}</span>{% endif %}
     </div>
     <div class="score">
@@ -24,7 +24,7 @@
     </div>
     <div class="side{% if c.is_final and not c.away.winner %} loser{% endif %}">
       {% logo url=c.away.logo name=c.away.name %}
-      <span class="tname">{{ c.away.name }}</span>
+      <span class="tname">{{ c.away.name }}{% if c.power_play == 'away' %}<span class="tag-pp" title="{% translate "Power play" %}">PP</span>{% endif %}</span>
       {% if c.away.provisional and c.away.team %}<span class="prov">{{ c.away.label }}</span>{% endif %}
     </div>
   </div>
