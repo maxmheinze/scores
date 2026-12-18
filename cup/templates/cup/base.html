@@ -17,7 +17,7 @@
   <div class="container-app inner">
     <a class="brand" href="{% url 'home' %}">
       <img src="{% static 'cup/img/icon-192x192.png' %}" alt="">
-      <span><span class="name">Spital Cup</span>{% if t %}<span class="cup d-block">{{ t.name }}</span>{% endif %}</span>
+      <span><span class="name">Spital Cup <span class="scores">Scores</span></span>{% if t %}<span class="cup d-block">{{ t.name }}</span>{% endif %}</span>
     </a>
     <nav class="topnav">
       {% if t %}
