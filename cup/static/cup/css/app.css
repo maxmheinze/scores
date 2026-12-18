@@ -309,3 +309,4 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .board-pens { display: flex; flex-direction: column; gap: .3vh; min-height: 3em; margin-top: 1vh; font-size: clamp(1rem, 2.6vw, 2.4rem); color: #ff9f43; font-weight: 700; }
 .board-pens b { font-family: "Bebas Neue"; font-size: 1.35em; font-weight: 400; letter-spacing: .03em; }
 .board-note { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 3vh; opacity: .6; }
+.match .nm.prov-team { font-style: italic; color: #cfd6dd; }

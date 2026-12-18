@@ -61,11 +61,14 @@ def standings(request, slug):
     t = get_tournament(request, slug)
     live = request.GET.get("view") == "live"
     state = TournamentState(t, live=live)
-    live_games = [g for g in state.games if g.status == Game.LIVE and g.group_id]
+    live_games = [g for g in state.games if g.status == Game.LIVE]
+    in_progress = any(g.status != Game.SCHEDULED for g in state.games) and \
+        any(g.status in (Game.SCHEDULED, Game.LIVE) for g in state.games)
     tables = [x for x in group_tables(state) if not x["group"].first_place]
     playing = {tid for g in live_games for tid in (g.home_team_id, g.away_team_id)}
     ctx = tournament_context(request, t, "standings")
-    ctx.update(live_view=live, has_live=bool(live_games), playing=playing if live else set(),
+    ctx.update(live_view=live, has_live=bool(live_games), in_progress=in_progress,
+               playing=playing if live else set(),
                tables=tables, playoff_tables=playoff_tables(state), brackets=bracket_view(state), final=state.final_ranking,
                tiebreakers=t.tiebreakers, cross=cross_tables(state))
     return render(request, "cup/standings.html", ctx)
@@ -112,7 +115,13 @@ def bracket_view(state: TournamentState) -> list:
         st = state.series(m.id)
         games = [game_card(state, g) for g in st.games if g.status != Game.CANCELLED]
         entry = brackets.setdefault(m.bracket_id, {"bracket": m.bracket, "rounds": {}})
-        entry["rounds"].setdefault(m.round, []).append({"m": m, "s": st, "games": games})
+        # Official view: a team only appears once its place is certain (e.g. its group is over).
+        # Live view: the current tables (running games included) fill the bracket provisionally.
+        show = lambda res: res.team if (res.final or state.live) else None  # noqa: E731
+        entry["rounds"].setdefault(m.round, []).append({
+            "m": m, "s": st, "games": games, "home": show(st.home), "away": show(st.away),
+            "home_prov": bool(st.home.team and not st.home.final and state.live),
+            "away_prov": bool(st.away.team and not st.away.final and state.live)})
     out = []
     for b in brackets.values():
         rounds = [b["rounds"][r] for r in sorted(b["rounds"])]

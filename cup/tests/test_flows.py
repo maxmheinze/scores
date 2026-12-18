@@ -271,3 +271,16 @@ def test_scoreboard(client, demo, admin):
     html = client.get(reverse("game_board", args=[g.pk])).content.decode()
     assert 'data-pen-end="120"' in html and "board-clock" in html
     assert reverse("game_board", args=[g.pk]) in client.get(reverse("game", args=[g.pk])).content.decode()
+
+
+def test_standings_switch_for_players_and_provisional_bracket(client, demo):
+    import random
+    from devtools.simulate import simulate_next
+
+    simulate_next(demo, 3, random.Random(1))  # group stage under way
+    client.force_login(_player_user(demo)[0])
+    url = reverse("standings", args=[demo.slug])
+    official = client.get(url).content.decode()
+    assert "?view=live" in official and "prov-team" not in official
+    live = client.get(url + "?view=live").content.decode()
+    assert "prov-team" in live

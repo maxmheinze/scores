@@ -2,12 +2,12 @@
 {% block content %}
 {% include "cup/_cup_tabs.html" %}
 <div id="live-region">
-  {% if has_live or live_view %}
+  {% if in_progress or live_view %}
   <div class="seg mb-3" role="group" aria-label="{% translate 'Standings' %}">
     <a class="{% if not live_view %}active{% endif %}" href="?">{% translate "Official" %}</a>
     <a class="{% if live_view %}active{% endif %}" href="?view=live"><span class="live-dot"></span> {% translate "Live" %}</a>
   </div>
-  {% if live_view %}<p class="notes mt-0">{% if has_live %}{% translate "Running games count with their current score." %}{% else %}{% translate "No game is running right now, so this is the official table." %}{% endif %}</p>{% endif %}
+  {% if live_view %}<p class="notes mt-0">{% if has_live %}{% translate "Running games count with their current score, and the playoffs are filled in from the current tables." %}{% else %}{% translate "No game is running right now. The playoffs are filled in from the current tables." %}{% endif %}</p>{% endif %}
   {% endif %}
   {% if final %}
   <h2>{% translate "Final ranking" %}</h2>
