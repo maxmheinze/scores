@@ -306,8 +306,10 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .board-clock { font-family: "Bebas Neue"; font-size: clamp(5rem, 22vw, 21rem); line-height: .9; color: var(--yellow); font-variant-numeric: tabular-nums; }
 .board-clock.idle { color: var(--muted); }
 .board-period { font-size: clamp(1rem, 2.4vw, 2.2rem); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; min-height: 1.2em; }
-.board-pens { display: flex; flex-direction: column; gap: .3vh; min-height: 3em; margin-top: 1vh; font-size: clamp(1rem, 2.6vw, 2.4rem); color: #ff9f43; font-weight: 700; }
-.board-pens b { font-family: "Bebas Neue"; font-size: 1.35em; font-weight: 400; letter-spacing: .03em; }
+.board-pens { display: flex; flex-direction: column; gap: .4vh; min-height: 3em; margin-top: 1.5vh; font-family: "Bebas Neue"; font-weight: 400; letter-spacing: .03em; line-height: 1; font-size: clamp(2.2rem, 6vw, 6rem); color: #ff9f43; }
+.board-pens span { display: flex; justify-content: center; align-items: baseline; gap: .35em; }
+.board-pens b { font-weight: 400; }
+.board-pens i { font-style: normal; color: var(--muted); }
 .board-note { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 3vh; opacity: .6; }
 .match .nm.prov-team { font-style: italic; color: #cfd6dd; }
 
@@ -321,6 +323,5 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .sec-pen b { font-family: "Bebas Neue"; font-weight: 400; font-size: 1.5rem; letter-spacing: .03em; }
 .sec-pen.waiting, .sec-pen.personal { color: var(--muted); }
 .sec-pen.waiting b { font-size: 1.15rem; }
-.board-pp { color: #ffe24a; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: clamp(.9rem, 1.8vw, 1.6rem); margin-top: .6vh; }
 .board-pens .waiting, .board-pens .personal { color: var(--muted); }
 .tag-pp { display: inline-block; background: #ffe24a; color: #1d2b38; font-weight: 700; font-size: .62rem; padding: 0 .3rem; border-radius: .25rem; margin-left: .3rem; vertical-align: middle; letter-spacing: .04em; }
