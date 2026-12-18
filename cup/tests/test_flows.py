@@ -236,3 +236,17 @@ def test_clock_stops_at_end_of_period_but_game_goes_on(demo, admin):
     assert g.status == Game.LIVE and g.clock_running_since is None
     perform(g, admin, {"action": "goal", "uuid": "late-goal", "team": g.home_team_id})
     assert g.events.get(uuid="late-goal").seconds == limit
+
+
+def test_live_standings(client, demo, admin):
+    from cup.models import Game
+    from cup.services.secretariat import perform
+
+    g = Game.objects.filter(tournament=demo, group__isnull=False).order_by("start").first()
+    perform(g, admin, {"action": "start"})
+    perform(g, admin, {"action": "goal", "uuid": "live-1", "team": g.home_team_id, "seconds": 30})
+    url = reverse("standings", args=[demo.slug])
+    official = client.get(url).content.decode()
+    live = client.get(url + "?view=live").content.decode()
+    assert "?view=live" in official and "playing now" not in official
+    assert "playing now" in live and "Running games count" in live

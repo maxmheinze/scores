@@ -40,8 +40,9 @@ class SeriesState:
 
 
 class TournamentState:
-    def __init__(self, tournament: Tournament):
+    def __init__(self, tournament: Tournament, live: bool = False):
         self.t = tournament
+        self.live = live  # tables count running games with their current score ("live standings")
         self.teams = {tm.id: tm for tm in Team.objects.filter(tournament=tournament).select_related("club")}
         self.games = list(
             Game.objects.filter(tournament=tournament)
@@ -106,9 +107,11 @@ class TournamentState:
             ids = [tm.id for tm in members]
             results = []
             for g in self.games_in_group(group_id):
-                if g.is_final and g.has_score and g.home_team_id in ids and g.away_team_id in ids:
+                running = self.live and g.status == Game.LIVE
+                if (g.is_final or running) and g.has_score and g.home_team_id in ids and g.away_team_id in ids:
+                    result_type = (g.phase if running else g.result_type)
                     results.append(Result(g.home_team_id, g.away_team_id, g.home_score, g.away_score,
-                                          g.result_type, self.pim.get((g.id, g.home_team_id), 0),
+                                          result_type, self.pim.get((g.id, g.home_team_id), 0),
                                           self.pim.get((g.id, g.away_team_id), 0)))
             seeds = {tm.id: (tm.seed or 999) for tm in members}
             names = {tm.id: tm.display_name for tm in members}

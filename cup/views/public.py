@@ -59,10 +59,14 @@ def games(request, slug):
 
 def standings(request, slug):
     t = get_tournament(request, slug)
-    state = TournamentState(t)
+    live = request.GET.get("view") == "live"
+    state = TournamentState(t, live=live)
+    live_games = [g for g in state.games if g.status == Game.LIVE and g.group_id]
     tables = [x for x in group_tables(state) if not x["group"].first_place]
+    playing = {tid for g in live_games for tid in (g.home_team_id, g.away_team_id)}
     ctx = tournament_context(request, t, "standings")
-    ctx.update(tables=tables, playoff_tables=playoff_tables(state), brackets=bracket_view(state), final=state.final_ranking,
+    ctx.update(live_view=live, has_live=bool(live_games), playing=playing if live else set(),
+               tables=tables, playoff_tables=playoff_tables(state), brackets=bracket_view(state), final=state.final_ranking,
                tiebreakers=t.tiebreakers, cross=cross_tables(state))
     return render(request, "cup/standings.html", ctx)
 

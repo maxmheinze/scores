@@ -279,3 +279,8 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .btn-back .bi { margin-right: 4px; }
 .brand .name .scores { color: #8a96a3; }
 .score .vs.colon { font-size: .85em; margin: 0 .14em; position: relative; top: -.04em; }
+/* two-way switch, e.g. official / live standings */
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg a { padding: .35rem 1rem; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: .9rem; display: inline-flex; align-items: center; }
+.seg a.active { background: var(--yellow); color: var(--navy); }
+.seg a.active .live-dot { background: var(--navy); }
