@@ -250,3 +250,10 @@ def test_live_standings(client, demo, admin):
     live = client.get(url + "?view=live").content.decode()
     assert "?view=live" in official and "playing now" not in official
     assert "playing now" in live and "Running games count" in live
+
+
+def test_own_duty_highlighted_in_games(client, demo):
+    game = Game.objects.filter(tournament=demo, group__isnull=False).exclude(duty_team=None).first()
+    client.force_login(Official.objects.get(tournament=demo, team=game.duty_team).user)
+    html = client.get(reverse("games", args=[demo.slug])).content.decode()
+    assert "duty-mine" in html and "your duty" in html and " mine" in html

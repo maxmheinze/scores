@@ -284,3 +284,6 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .seg a { padding: .35rem 1rem; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: .9rem; display: inline-flex; align-items: center; }
 .seg a.active { background: var(--yellow); color: var(--navy); }
 .seg a.active .live-dot { background: var(--navy); }
+/* own team's match secretariat duty: outlined in a second accent colour */
+.tile.duty-mine { border-color: #5ec8e5; }
+.tile-foot .duty-you { color: #5ec8e5; font-weight: 600; }
