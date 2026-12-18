@@ -241,6 +241,10 @@ class TournamentState:
                     placed[st.winner.id] = (m.winner_place, True)
                 if m.loser_place:
                     placed[st.loser.id] = (m.loser_place, True)
+        for group in self.groups.values():  # playoff round robins give places by their table
+            if group.first_place and self.group_complete(group.id):
+                for i, row in enumerate(self.table(group.id).rows):
+                    placed[row.team] = (group.first_place + i, True)
         if not placed:
             return []
         result = [(place, self.teams[tid], fin) for tid, (place, fin) in placed.items()]

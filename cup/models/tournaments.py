@@ -159,6 +159,8 @@ class Group(models.Model):
     rules = models.JSONField(default=dict, blank=True)
     manual_order = models.JSONField(default=list, blank=True,
                                     help_text="Team ids in order, only to settle a tie nothing else separates")
+    first_place = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Playoff round robin: the winner gets this place, the others the next ones")
     legacy_id = models.IntegerField(null=True, blank=True)
 
     class Meta:

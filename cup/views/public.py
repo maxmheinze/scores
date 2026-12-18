@@ -60,6 +60,14 @@ def games(request, slug):
 def standings(request, slug):
     t = get_tournament(request, slug)
     state = TournamentState(t)
+    tables = [x for x in group_tables(state) if not x["group"].first_place]
+    ctx = tournament_context(request, t, "standings")
+    ctx.update(tables=tables, playoff_tables=playoff_tables(state), brackets=bracket_view(state), final=state.final_ranking,
+               tiebreakers=t.tiebreakers, cross=cross_tables(state))
+    return render(request, "cup/standings.html", ctx)
+
+
+def group_tables(state: TournamentState) -> list:
     tables = []
     for group in sorted(state.groups.values(), key=lambda g: (g.stage.order, g.order, g.name)):
         table = state.table(group.id)
@@ -69,11 +77,15 @@ def standings(request, slug):
             "notes": table.notes,
             "complete": state.group_complete(group.id),
             "pending": [(slot, res) for slot, res in state.group_teams(group.id) if res.team is None],
+            "first": group.first_place,
+            "last": (group.first_place or 1) + len(state.slots.get(group.id, [])) - 1,
         })
-    ctx = tournament_context(request, t, "standings")
-    ctx.update(tables=tables, brackets=bracket_view(state), final=state.final_ranking,
-               tiebreakers=t.tiebreakers, cross=cross_tables(state))
-    return render(request, "cup/standings.html", ctx)
+    return tables
+
+
+def playoff_tables(state: TournamentState) -> list:
+    """Round robins that are part of the playoffs (their table decides places)."""
+    return [x for x in group_tables(state) if x["group"].first_place]
 
 
 def cross_tables(state: TournamentState) -> list:

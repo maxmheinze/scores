@@ -147,6 +147,9 @@ def remaining_entrants(t: Tournament) -> tuple[list[str], int]:
     matchups = list(Matchup.objects.filter(bracket__stage__tournament=t)
                     .select_related("home_source", "away_source", "bracket"))
     sources = [s for m in matchups for s in (m.home_source, m.away_source) if s]
+    sources += [slot.source for slot in GroupSlot.objects.filter(
+        group__stage__tournament=t, group__stage__kind=Stage.PLAYOFF).select_related("source")]
+    has_playoffs = bool(sources)
     direct = {(s.group_id, s.rank) for s in sources if s.kind == Source.GROUP_RANK}
     cross: dict[int, set[int]] = {}
     for s in sources:
@@ -175,15 +178,29 @@ def remaining_entrants(t: Tournament) -> tuple[list[str], int]:
                 rest += [f"cross:{stage.id}:{r}:{n}" for n in range(1, free + 1) if n not in cross[r]]
             else:
                 rest += [f"rank:{g.id}:{r}" for g in with_rank if (g.id, r) not in direct]
-    first_free = used - len(losers) + 1 if matchups else 1
+    first_free = used - len(losers) + 1 if has_playoffs else 1
     return losers + rest, first_free
+
+
+@transaction.atomic
+def create_playoff_group(t: Tournament, stage: Stage, name: str, entrants: list[str], first_place: int,
+                         schedule: str = "single") -> Group:
+    """A small round robin that is part of the playoffs; its table decides the places."""
+    group = Group.objects.create(stage=stage, name=name, schedule=schedule, first_place=first_place,
+                                 order=stage.groups.count())
+    for position, key in enumerate(entrants, start=1):
+        source = source_from_key(t, key) or Source.objects.create(tournament=t, kind=Source.TEAM)
+        GroupSlot.objects.create(group=group, position=position, source=source)
+    create_group_games(group)
+    return group
 
 
 @transaction.atomic
 def create_bracket(t: Tournament, stage: Stage, name: str, size: int, first_place: int | None,
                    best_of: int = 1, final_best_of: int | None = None, placement: bool = True,
                    entrants: list[str] | None = None, code_prefix: str = "") -> Bracket:
-    """Templates: 2 (final / series), 4 (semis, final, 3rd place), 8 (quarters + all of that)."""
+    """Templates: 2 (final / series), 3 (bye for the best, 2nd v 3rd plays in), 4 (semis, final,
+    3rd place), 8 (quarters + all of that)."""
     bracket = Bracket.objects.create(stage=stage, name=name, order=stage.brackets.count())
     entrants = entrants or default_entrants(t, size)
     final_best_of = final_best_of or best_of
@@ -198,7 +215,10 @@ def create_bracket(t: Tournament, stage: Stage, name: str, size: int, first_plac
         return m
 
     fp = first_place
-    if size == 2:
+    if size == 3:  # best team waits in the final, 2nd and 3rd play in
+        semi = mk(f"{p}SF", "Play-in", 1, 0, entrants[1], entrants[2], best_of, None, fp + 2 if fp else None)
+        mk(f"{p}F", "Final", 2, 0, entrants[0], f"winner:{semi.id}", final_best_of, fp, fp + 1 if fp else None)
+    elif size == 2:
         mk(f"{p}F", "Final", 1, 0, entrants[0], entrants[1], final_best_of, fp, fp + 1 if fp else None)
     elif size == 4:
         sf1 = mk(f"{p}SF1", "Semifinal", 1, 0, entrants[0], entrants[3], best_of)
@@ -239,6 +259,14 @@ def create_losers_bracket(t: Tournament, stage: Stage, name: str, of: Bracket, f
 
 
 @transaction.atomic
+def _group_code(group: Group, n: int) -> str:
+    if len(group.name) <= 2:
+        return f"{group.name}{n}"
+    if group.first_place:  # "Challengers Playoff" -> CP-1
+        return "".join(w[0] for w in group.name.split() if w[:1].isalnum()).upper()[:4] + f"-{n}"
+    return f"{group.name[:3]}{n}"
+
+
 def create_group_games(group: Group) -> int:
     """(Re)create the round-robin games of a group. Played games are kept."""
     if group.schedule == "manual":
@@ -254,7 +282,7 @@ def create_group_games(group: Group) -> int:
         for home, away in pairs:
             n += 1
             Game.objects.create(
-                tournament=t, group=group, code=f"{group.name}{n}" if len(group.name) <= 2 else f"{group.name[:3]}{n}",
+                tournament=t, group=group, code=_group_code(group, n),
                 home_source=Source.objects.create(tournament=t, kind=Source.SEED, group=group, rank=home),
                 away_source=Source.objects.create(tournament=t, kind=Source.SEED, group=group, rank=away),
                 rink=group.rink,

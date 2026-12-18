@@ -118,3 +118,58 @@ def test_placement_playoff_takes_remaining_teams(admin_client):
     assert (m.winner_place, m.loser_place, m.best_of) == (9, 10, 3)
     html = admin_client.get(reverse("manage_groups", args=[t.slug])).content.decode()
     assert "Placement round" not in html
+
+
+def _three_left(admin_client):
+    """Demo with the 9/10 game removed and a third team freed up: C3 no longer in the play-in."""
+    from cup.services.demo import create_demo
+    from cup.models import Bracket
+
+    t = create_demo()
+    Bracket.objects.get(stage__tournament=t, name="Challengers Playoff").delete()
+    return t
+
+
+def test_three_team_bye_bracket(admin_client):
+    from cup.models import Bracket
+
+    t = _three_left(admin_client)
+    admin_client.post(reverse("manage_playoffs", args=[t.slug]), {
+        "action": "template", "name": "Bye Playoff", "size": "3", "best_of": "1", "final_best_of": "3",
+        "first_place": "8", "prefix": "BY-"})
+    b = Bracket.objects.get(stage__tournament=t, name="Bye Playoff")
+    semi, final = b.matchups.order_by("round")
+    assert (semi.code, semi.loser_place, semi.best_of) == ("BY-SF", 10, 1)
+    assert final.away_source.kind == "winner" and final.away_source.matchup_id == semi.id
+    assert (final.winner_place, final.loser_place, final.best_of) == (8, 9, 3)
+
+
+def test_playoff_round_robin_gives_places(admin_client):
+    import random
+    from cup.models import Group, Game
+    from cup.services.state import TournamentState
+    from devtools.simulate import simulate_next
+
+    t = _three_left(admin_client)
+    admin_client.post(reverse("manage_playoffs", args=[t.slug]), {
+        "action": "template", "name": "Challengers Playoff", "size": "3rr"})
+    g = Group.objects.get(stage__tournament=t, name="Challengers Playoff")
+    assert g.first_place == 9 and g.slots.count() == 3 and g.games.count() == 3
+    # only 2 teams were left (L PI, A4): fill the third spot by hand, as an admin would
+    from cup.models import Matchup
+    from cup.services.builder import source_from_key
+    empty = g.slots.get(position=3)
+    source_from_key(t, f"loser:{Matchup.objects.get(bracket__stage__tournament=t, code='CP-3').id}", empty.source)
+    assert sorted(g.games.values_list("code", flat=True)) == ["CP-1", "CP-2", "CP-3"]
+    html = admin_client.get(reverse("standings", args=[t.slug])).content.decode()
+    assert "places 9–11" in html
+    html = admin_client.get(reverse("manage_groups", args=[t.slug])).content.decode()
+    assert "Challengers Playoff" not in html
+    html = admin_client.get(reverse("manage_playoffs", args=[t.slug])).content.decode()
+    assert f'name="gfp_{g.id}" value="9"' in html and "places 9–11" in html
+    admin_client.post(reverse("manage_schedule", args=[t.slug]), {"action": "generate", "start": "09:00",
+                                                                  "slot": "16", "duties": "1"})
+    simulate_next(t, 100, random.Random(1))
+    assert not Game.objects.filter(tournament=t, status="scheduled", home_team__isnull=False).exists()
+    places = {p: team for p, team, _ in TournamentState(t).final_ranking}
+    assert {9, 10, 11} <= set(places)

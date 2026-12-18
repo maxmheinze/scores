@@ -24,7 +24,7 @@
     </table></div>
     <p class="notes">{% translate "Compared per game, because groups can differ in size. Head-to-head does not apply." %}</p>
   {% endfor %}
-  {% if brackets %}<h2>{% translate "Playoffs" %}</h2>{% include "cup/_bracket.html" %}{% endif %}
+  {% if brackets or playoff_tables %}<h2>{% translate "Playoffs" %}</h2>{% include "cup/_bracket.html" %}{% include "cup/_playoff_tables.html" %}{% endif %}
   {% if tiebreakers %}
   <p class="notes mt-4"><strong>{% translate "Tie-breakers" %}:</strong> {% translate "points" %}{% for k in tiebreakers %}, {{ k|tiebreaker|lower }}{% endfor %}. {% translate "If several teams are level, the criteria are applied again to the teams still level, using only their games against each other." %}</p>
   {% endif %}

@@ -21,7 +21,7 @@ from ..models import (AuditLog, Bracket, Club, Game, GameEvent, Group, GroupSlot
                       TeamPlayer, Tournament)
 from ..services import builder
 from ..services.state import TournamentState, compute_score, refresh, update_strengths
-from .public import bracket_view
+from .public import bracket_view, playoff_tables
 
 STEPS = [("basics", "Basics"), ("teams", "Teams"), ("groups", "Groups"), ("playoffs", "Playoffs"),
          ("schedule", "Schedule")]
@@ -241,7 +241,7 @@ def _groups_action(request, t, first, action):
         Stage.objects.create(tournament=t, name=P.get("name") or "Placement round", kind=Stage.GROUPS, order=order)
     elif action == "games":
         n = 0
-        for g in Group.objects.filter(stage__tournament=t):
+        for g in Group.objects.filter(stage__tournament=t, stage__kind=Stage.GROUPS):
             n += builder.create_group_games(g)
         messages.success(request, f"{n} group games created. Place them on the schedule next.")
     refresh(t)
@@ -271,8 +271,15 @@ def playoffs(request, slug):
         matchups.append({"b": b, "rows": rows, "rules_form": RulesForm(
             prefix=f"b{b.id}", inherit=True, initial_rules=b.rules,
             inherited=merge_rules(t.rules, b.stage.rules).as_dict())})
+    playoff_groups = []
+    for g in Group.objects.filter(stage=stage).prefetch_related("slots__source"):
+        playoff_groups.append({"g": g, "slots": [(slot, slot.source.as_key()) for slot in g.slots.all()],
+                               "games": g.games.count(), "last_place": (g.first_place or 1) + g.slots.count() - 1,
+                               "rules_form": RulesForm(prefix=f"g{g.id}", inherit=True, initial_rules=g.rules,
+                                                       inherited=merge_rules(t.rules, stage.rules).as_dict())})
     return render(request, "cup/manage/playoffs.html", ctx_for(
-        t, "playoffs", stage=stage, matchups=matchups, brackets=bracket_view(state),
+        t, "playoffs", stage=stage, matchups=matchups, playoff_groups=playoff_groups,
+        playoff_tables=playoff_tables(state), brackets=bracket_view(state),
         source_options=builder.source_options(t), team_count=t.teams.count(),
         remaining=len(builder.remaining_entrants(t)[0]), first_free=builder.remaining_entrants(t)[1]))
 
@@ -281,13 +288,23 @@ def _playoffs_action(request, t, stage):
     P = request.POST
     action = P.get("action")
     if action == "template":
-        size = int(P.get("size", 4))
+        fmt = P.get("size", "4")
+        size = int(fmt[0])
         remaining, first_free = builder.remaining_entrants(t)
         first = int(P["first_place"]) if (P.get("first_place") or "").isdigit() else first_free
         if (P.get("offset") or "").isdigit():
             entrants = builder.default_entrants(t, size, int(P["offset"]))
         else:
             entrants = (remaining + [""] * size)[:size]
+            if len(remaining) < size:
+                messages.warning(request, f"Only {len(remaining)} teams are not in a playoff yet. "
+                                          "Fill the empty spots below.")
+        if fmt.endswith(("rr", "rr2")):
+            g = builder.create_playoff_group(t, stage, P.get("name") or "Placement round", entrants, first or 1,
+                                             "double" if fmt.endswith("rr2") else "single")
+            messages.success(request, f"{g.name} created: {size} teams play each other, the table decides "
+                                      f"places {g.first_place}–{g.first_place + size - 1}.")
+            return
         b = builder.create_bracket(
             t, stage, P.get("name") or "Champions Playoff", size, first, int(P.get("best_of") or 1),
             int(P.get("final_best_of") or P.get("best_of") or 1), placement=P.get("placement") == "1",
@@ -327,12 +344,36 @@ def _playoffs_action(request, t, stage):
             if rules_form.is_valid():
                 b.rules = rules_form.rules()
             b.save()
+        for g in Group.objects.filter(stage=stage):
+            if f"gname_{g.id}" not in P:
+                continue
+            g.name = P[f"gname_{g.id}"].strip() or g.name
+            g.first_place = int(P[f"gfp_{g.id}"]) if (P.get(f"gfp_{g.id}") or "").isdigit() else g.first_place
+            schedule = P.get(f"gsched_{g.id}", g.schedule)
+            rules_form = RulesForm(P, prefix=f"g{g.id}", inherit=True)
+            if rules_form.is_valid():
+                g.rules = rules_form.rules()
+            g.save()
+            for slot in g.slots.select_related("source"):
+                key = P.get(f"slot_{slot.id}")
+                if key:
+                    builder.source_from_key(t, key, slot.source)
+            if schedule != g.schedule:
+                g.schedule = schedule
+                g.save(update_fields=["schedule"])
+                builder.create_group_games(g)
         messages.success(request, "Playoffs saved.")
     elif action == "delete_matchup":
         m = get_object_or_404(Matchup, pk=P.get("matchup"), bracket__stage__tournament=t)
         if m.games.exclude(status=Game.SCHEDULED).exists():
             raise ValueError("This matchup has results")
         m.delete()
+    elif action == "delete_group":
+        g = get_object_or_404(Group, pk=P.get("group"), stage=stage)
+        if g.games.exclude(status=Game.SCHEDULED).exists():
+            raise ValueError("This round robin has results")
+        g.delete()
+        builder.cleanup_sources(t)
     elif action == "delete_bracket":
         b = get_object_or_404(Bracket, pk=P.get("bracket"), stage__tournament=t)
         if Game.objects.filter(matchup__bracket=b).exclude(status=Game.SCHEDULED).exists():
@@ -342,6 +383,9 @@ def _playoffs_action(request, t, stage):
         n = 0
         for m in Matchup.objects.filter(bracket__stage__tournament=t):
             n += builder.create_matchup_games(m)
+        for g in Group.objects.filter(stage=stage):
+            if not g.games.exists():
+                n += builder.create_group_games(g)
         messages.success(request, f"{n} playoff games created. Place them on the schedule next.")
     builder.cleanup_sources(t)
 
