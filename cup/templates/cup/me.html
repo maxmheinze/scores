@@ -17,7 +17,7 @@
       {% if next %}
         {% if not next.is_live and next.game.start %}<div class="countdown" data-countdown="{{ next.game.start.isoformat }}"></div>{% endif %}
         <div class="mt-2">{% include "cup/_tile.html" with c=next %}</div>
-        {% if next_odds %}<div class="notes mt-2">{% blocktranslate with p=next_odds|pct %}Win chance (just for fun): {{ p }}{% endblocktranslate %}</div>{% endif %}
+        {% if next_odds %}<div class="notes mt-2">{% blocktranslate with p=next_odds|pct %}Win chance: {{ p }}{% endblocktranslate %}</div>{% endif %}
       {% else %}<p class="muted mb-0">{% translate "No more games scheduled." %}</p>{% endif %}
     </div>
   </div>
@@ -38,7 +38,7 @@
 {% include "cup/_table.html" with rows=table.rows notes=table.notes complete=table.complete %}
 {% if my_odds %}
 <div class="card-app mt-2">
-  <div class="small-caps mb-2">{% translate "Where you might finish (simulation, just for fun)" %}</div>
+  <div class="small-caps mb-2">{% translate "Where you might finish" %}</div>
   {% for p in my_odds %}<div class="d-flex align-items-center gap-2 mb-1"><span class="num">{{ forloop.counter }}.</span><div class="odds-bar flex-grow-1"><span style="width: {% widthratio p 1 100 %}%"></span></div><span class="small" style="width:42px;text-align:right">{{ p|pct }}</span></div>{% endfor %}
 </div>
 {% endif %}
