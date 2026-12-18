@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:25+0100\n"
+"POT-Creation-Date: 2026-12-18 17:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -107,11 +107,11 @@ msgstr "Eine (die nächste wartet)"
 
 #: cup/engine/rules.py:56
 msgid "1 vs 1 with goalie"
-msgstr "1 gegen 1 mit Tormann"
+msgstr "1 gegen 1 mit Goalie"
 
 #: cup/engine/rules.py:56
 msgid "Without goalie"
-msgstr "Ohne Tormann"
+msgstr "Ohne Goalie"
 
 #: cup/engine/scheduling.py:121
 #, python-format
@@ -335,8 +335,8 @@ msgstr "Feld"
 
 #: cup/forms.py:116 cup/templates/cup/_tile.html:34
 #: cup/templates/cup/game.html:29
-msgid "Referee"
-msgstr "Schiedsrichter"
+msgid "Referees"
+msgstr "Schiedsrichter:innen"
 
 #: cup/forms.py:117 cup/templates/cup/manage/game.html:20
 msgid "Status"
@@ -1108,8 +1108,8 @@ msgid "Back to schedule"
 msgstr "Zurück zum Spielplan"
 
 #: cup/templates/cup/manage/game.html:12
-msgid "Referee (free text)"
-msgstr "Schiedsrichter (freier Text)"
+msgid "Referees (free text)"
+msgstr "Schiedsrichter:innen (freier Text)"
 
 #: cup/templates/cup/manage/game.html:16
 #, python-format
@@ -1497,7 +1497,7 @@ msgstr "Viertelfinal-Verlierer spielen um Platz 5–8 im"
 #: cup/templates/cup/manage/playoffs.html:20
 msgid ""
 "Entrants and places are filled in automatically and can be changed below."
-msgstr "Teilnehmer und Plätze werden automatisch eingetragen und können unten geändert werden."
+msgstr "Teams und Plätze werden automatisch eingetragen und können unten geändert werden."
 
 #: cup/templates/cup/manage/playoffs.html:23
 msgid "Empty bracket, e.g. Play-in"
@@ -1675,8 +1675,8 @@ msgstr "Keine Konflikte"
 #: cup/templates/cup/manage/schedule.html:32
 msgid ""
 "Drag a game onto another time or rink. Dropping onto a game swaps the two. "
-"Click the pencil to edit teams, duty, referee or the result."
-msgstr "Ziehe ein Spiel auf eine andere Zeit oder ein anderes Feld. Auf ein Spiel gezogen, tauschen die beiden. Mit dem Stift bearbeitest du Teams, Sekretariat, Schiedsrichter oder das Ergebnis."
+"Click the pencil to edit teams, duty, referees or the result."
+msgstr "Ziehe ein Spiel auf eine andere Zeit oder ein anderes Feld. Auf ein Spiel gezogen, tauschen die beiden. Mit dem Stift bearbeitest du Teams, Sekretariat, Schiedsrichter:innen oder das Ergebnis."
 
 #: cup/templates/cup/manage/schedule.html:59
 msgid "Without time or rink"
@@ -2023,7 +2023,7 @@ msgstr "hat einen Login"
 
 #: cup/templates/cup/team_players.html:12
 msgid "e.g. Goalie"
-msgstr "z. B. Tormann"
+msgstr "z. B. Goalie"
 
 #: cup/templates/cup/team_players.html:13
 msgid "remove"

@@ -31,7 +31,7 @@
   {% if c.duty or c.game.referee %}
   <div class="tile-foot">
     <span{% if my_team and c.duty_team.id == my_team.id %} class="duty-you"{% endif %}>{% if c.duty %}<i class="bi bi-clipboard"></i> {{ c.duty }}{% if my_team and c.duty_team.id == my_team.id %} · {% translate "your duty" %}{% endif %}{% endif %}</span>
-    <span>{% if c.game.referee %}{% translate "Referee" %}: {{ c.game.referee }}{% endif %}</span>
+    <span>{% if c.game.referee %}{% translate "Referees" %}: {{ c.game.referee }}{% endif %}</span>
   </div>
   {% endif %}
 </a>

@@ -9,7 +9,7 @@
       <div class="col-4"><label class="form-label">{% translate "Code" %}</label>{{ form.code }}</div>
       <div class="col-8"><label class="form-label">{% translate "Start" %}</label>{{ form.start }}</div>
       <div class="col-6"><label class="form-label">{% translate "Rink" %}</label>{{ form.rink }}</div>
-      <div class="col-6"><label class="form-label">{% translate "Referee (free text)" %}</label>{{ form.referee }}</div>
+      <div class="col-6"><label class="form-label">{% translate "Referees (free text)" %}</label>{{ form.referee }}</div>
       {% if not game.group_id and not game.matchup_id or game.home_source_id %}
       <div class="col-6"><label class="form-label">{% translate "Home" %}</label>{% include "cup/manage/_source_select.html" with name="home" value=home_key %}</div>
       <div class="col-6"><label class="form-label">{% translate "Away" %}</label>{% include "cup/manage/_source_select.html" with name="away" value=away_key %}</div>

@@ -113,7 +113,7 @@ class GameEditForm(forms.ModelForm):
     class Meta:
         model = Game
         fields = ["code", "start", "rink", "referee", "status", "result_type", "forfeit_winner"]
-        labels = {"code": gettext_lazy("Code"), "start": gettext_lazy("Start"), "rink": gettext_lazy("Rink"), "referee": gettext_lazy("Referee"),
+        labels = {"code": gettext_lazy("Code"), "start": gettext_lazy("Start"), "rink": gettext_lazy("Rink"), "referee": gettext_lazy("Referees"),
                   "status": gettext_lazy("Status"), "result_type": gettext_lazy("Result type"), "forfeit_winner": gettext_lazy("Forfeit winner")}
 
     def __init__(self, *args, **kwargs):

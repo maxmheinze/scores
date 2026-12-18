@@ -29,7 +29,7 @@
   </div></div>
 </div>
 
-<p class="helptext">{% translate "Drag a game onto another time or rink. Dropping onto a game swaps the two. Click the pencil to edit teams, duty, referee or the result." %}</p>
+<p class="helptext">{% translate "Drag a game onto another time or rink. Dropping onto a game swaps the two. Click the pencil to edit teams, duty, referees or the result." %}</p>
 <div class="grid-wrap"><table class="sched" id="sched" data-move-url="{% url 'manage_move' t.slug %}">
   <thead><tr><th></th>{% for r in rinks %}<th>{{ r.name }}</th>{% endfor %}</tr></thead>
   <tbody>
