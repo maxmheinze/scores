@@ -1,6 +1,6 @@
 {% extends "cup/base.html" %}{% load i18n cup %}
 {% block content %}
-<div class="page-head">{% logo team size='md' %}<div><div class="sub">{{ t.name }}</div><h1>{{ team.display_name }}: {% translate "players" %}</h1></div></div>
+<div class="page-head">{% logo team size='md' %}<div><div class="sub">{% if is_admin %}<a href="{% url 'manage_teams' t.slug %}"><i class="bi bi-chevron-left"></i> {{ t.name }}: teams</a>{% else %}<a href="{% url 'my_team' %}"><i class="bi bi-chevron-left"></i> {% translate "My Team" %}</a>{% endif %} · <a href="{% url 'team' team.pk %}">{% translate "Team page" %}</a></div><h1>{{ team.display_name }}: {% translate "players" %}</h1></div></div>
 {% if previous and not players %}<a class="btn btn-ghost mb-3" href="?copy=1"><i class="bi bi-files"></i> {% blocktranslate with name=previous.tournament.name %}Copy players from {{ name }}{% endblocktranslate %}</a>{% endif %}
 <form method="post" class="card-app mb-3">{% csrf_token %}<input type="hidden" name="action" value="save">
   <ul class="list">

@@ -171,3 +171,12 @@ def test_tournament_only_admins_before_publishing(client, demo, admin):
     assert client.get(reverse("games", args=[demo.slug])).status_code == 404
     client.force_login(admin)
     assert client.get(reverse("games", args=[demo.slug])).status_code == 200
+
+
+def test_add_players_with_empty_choice(client, demo, admin):
+    client.force_login(admin)
+    team = demo.teams.first()
+    res = client.post(reverse("team_players", args=[team.pk]), {"action": "add", "person": [""]})
+    assert res.status_code == 302
+    html = client.get(reverse("team_players", args=[team.pk])).content.decode()
+    assert reverse("manage_teams", args=[demo.slug]) in html

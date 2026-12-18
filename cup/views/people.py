@@ -239,7 +239,11 @@ def team_players(request, pk):
                         send_invitation(request, person, d["email"])
                 messages.success(request, f"{person} added.")
             elif action == "add":
-                for pid in request.POST.getlist("person"):
+                ids = [pid for pid in request.POST.getlist("person") if pid.isdigit()]
+                if not ids:
+                    messages.warning(request, "Choose at least one player.")
+                    return redirect("team_players", team.pk)
+                for pid in ids:
                     person = get_object_or_404(Person, pk=pid)
                     TeamPlayer.objects.get_or_create(team=team, person=person)
                     ClubMembership.objects.get_or_create(club=team.club, person=person, defaults={"since": t.date})
