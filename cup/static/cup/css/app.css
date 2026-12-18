@@ -310,7 +310,6 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .board-pens span { display: flex; justify-content: center; align-items: baseline; gap: .35em; }
 .board-pens b { font-weight: 400; }
 .board-pens i { font-style: normal; color: var(--muted); }
-.board-note { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 3vh; opacity: .6; }
 .match .nm.prov-team { font-style: italic; color: #cfd6dd; }
 
 /* secretariat: running penalties */

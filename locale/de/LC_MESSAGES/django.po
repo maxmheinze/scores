@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:16+0100\n"
+"POT-Creation-Date: 2026-12-18 17:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -402,12 +402,12 @@ msgid "Regulation"
 msgstr "Reguläre Spielzeit"
 
 #: cup/models/tournaments.py:325 cup/models/tournaments.py:326
-#: cup/templates/cup/board.html:30 cup/templates/cup/manage/game.html:45
+#: cup/templates/cup/board.html:29 cup/templates/cup/manage/game.html:45
 msgid "Overtime"
 msgstr "Verlängerung"
 
 #: cup/models/tournaments.py:325 cup/models/tournaments.py:326
-#: cup/templates/cup/board.html:30 cup/templates/cup/game.html:18
+#: cup/templates/cup/board.html:29 cup/templates/cup/game.html:18
 #: cup/templates/cup/manage/game.html:45
 msgid "Shootout"
 msgstr "Penaltyschießen"
@@ -489,7 +489,7 @@ msgstr "Viertelfinale"
 msgid "Semifinal"
 msgstr "Halbfinale"
 
-#: cup/services/builder.py:203 cup/templates/cup/board.html:32
+#: cup/services/builder.py:203 cup/templates/cup/board.html:31
 msgid "Final"
 msgstr "Finale"
 
@@ -692,7 +692,6 @@ msgid "playing now"
 msgstr "spielt gerade"
 
 #: cup/templates/cup/_tile.html:9 cup/templates/cup/_tile.html:27
-#: cup/templates/cup/board.html:23 cup/templates/cup/board.html:41
 #: cup/templates/cup/game.html:14 cup/templates/cup/game.html:24
 msgid "Power play"
 msgstr "Überzahl"
@@ -774,22 +773,18 @@ msgstr "Schließen"
 msgid "Full screen"
 msgstr "Vollbild"
 
-#: cup/templates/cup/board.html:24 cup/templates/cup/board.html:42
+#: cup/templates/cup/board.html:23 cup/templates/cup/board.html:40
 msgid "waits until a penalty of this team ends"
 msgstr "wartet, bis eine Strafe dieses Teams endet"
 
-#: cup/templates/cup/board.html:30
+#: cup/templates/cup/board.html:29
 #, python-format
 msgid "Period %(n)s"
 msgstr "%(n)s. Drittel"
 
-#: cup/templates/cup/board.html:34
+#: cup/templates/cup/board.html:33
 msgid "not started"
 msgstr "noch nicht begonnen"
-
-#: cup/templates/cup/board.html:45
-msgid "Updates every few seconds from the match secretariat."
-msgstr "Wird alle paar Sekunden vom Spielsekretariat aktualisiert."
 
 #: cup/templates/cup/club.html:3
 msgid "Edit club"

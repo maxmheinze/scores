@@ -40,7 +40,6 @@
       <div class="board-pens">{% for p in penalties.away %}{% if p.waiting %}<span class="waiting" title="{% translate "waits until a penalty of this team ends" %}">{% if p.number %}<i>#{{ p.number }}</i>{% endif %}<b>+{{ p.left|mmss }}</b></span>{% else %}<span data-pen-end="{{ p.end }}"{% if p.personal %} class="personal"{% endif %}>{% if p.number %}<i>#{{ p.number }}</i>{% endif %}<b></b></span>{% endif %}{% endfor %}</div>
     </div>
   </div>
-  <div class="board-note">{% translate "Updates every few seconds from the match secretariat." %}</div>
 </div>
 <script src="{% url 'javascript-catalog' %}"></script>
 <script src="{% static 'cup/js/live.js' %}"></script>
