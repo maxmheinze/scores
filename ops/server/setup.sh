@@ -18,7 +18,15 @@ R=/srv/scores
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
 say "Packages"
-apt-get install -y -q python3-venv git rsync sqlite3 >/dev/null
+MISSING=$(for p in python3-venv git rsync sqlite3; do dpkg -s "$p" >/dev/null 2>&1 || echo "$p"; done)
+if [ -n "$MISSING" ]; then
+  echo "installing: $MISSING (waits if automatic updates are running)"
+  # no questions (needrestart would otherwise ask which services to restart, invisibly)
+  DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l NEEDRESTART_SUSPEND=1 \
+    apt-get install -y -q -o DPkg::Lock::Timeout=300 $MISSING
+else
+  echo "all there"
+fi
 
 say "User and folders"
 id scores >/dev/null 2>&1 || useradd --system --home-dir "$R" --shell /bin/bash scores
