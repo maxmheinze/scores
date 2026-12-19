@@ -392,3 +392,29 @@ def test_seed_suggestions_on_teams_step(client, demo, admin):
     assert len(hints) == 10 and all(h["reg"] for h in hints) and all(h["all"] for h in hints)
     assert len({round(h["elo"]) for h in hints}) > 1
     assert 'data-seed-from="elo"' in r.content.decode()
+
+
+def test_login_with_email_or_username(client, db):
+    user = User.objects.create_user(email="Anna@example.invalid", password="x-pass-123", username="AnnaZ")
+    url = reverse("login")
+    for login in ("anna@example.invalid", "ANNA@example.invalid", "AnnaZ", "annaz", " annaz "):
+        r = client.post(url, {"username": login, "password": "x-pass-123"})
+        assert r.status_code == 302, login
+        assert int(client.session["_auth_user_id"]) == user.pk
+        client.logout()
+    r = client.post(url, {"username": "annaz", "password": "wrong"})
+    assert r.status_code == 200 and "_auth_user_id" not in client.session
+
+
+def test_import_usernames_command(db, tmp_path):
+    from django.core.management import call_command
+
+    a = User.objects.create_user(email="a@example.invalid", password="x", legacy_id=11)
+    b = User.objects.create_user(email="b@example.invalid", password="x", legacy_id=12, username="kept")
+    User.objects.create_user(email="c@example.invalid", password="x", legacy_id=13)
+    tsv = tmp_path / "users.tsv"
+    tsv.write_text("id\tuser_name\n11\tfirst\n12\tother\n13\tFIRST\n14\tnobody\n")
+    call_command("import_usernames", str(tsv))
+    a.refresh_from_db(); b.refresh_from_db()
+    assert a.username == "first" and b.username == "kept"
+    assert User.objects.get(legacy_id=13).username is None  # same name, other case: taken

@@ -13,6 +13,7 @@
     {% endif %}
     <button class="btn btn-yellow">{% translate "Save" %}</button>
   </form>
+  {% if person.user.username %}<p class="helptext mt-2">{% translate "Logs in with the email or the user name" %} <strong>{{ person.user.username }}</strong>.</p>{% endif %}
   {% if person.user %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="reset"><button class="btn btn-sm btn-ghost">{% translate "Send password reset email" %}</button></form>{% endif %}
   {% if person.pk and not person.user %}<form method="post" class="card-app mt-3 d-flex gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="invite"><div class="flex-grow-1"><label class="form-label">{% translate "Invite to set up a login" %}</label><input class="form-control" type="email" name="email" required></div><button class="btn btn-ghost">{% translate "Send" %}</button></form>{% endif %}
   {% if invitations %}<p class="helptext mt-2">{% translate "Invitations:" %} {% for i in invitations %}{{ i.email }} ({% if i.used_at %}{% translate "used" %}{% elif i.is_valid %}{% translate "open" %}{% else %}{% translate "expired" %}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}

@@ -1,6 +1,6 @@
 {% extends "cup/base.html" %}{% load i18n %}
 {% block content %}
-<div class="page-head"><h1>{% translate "My account" %}</h1><div class="sub">{{ user.email }}</div></div>
+<div class="page-head"><h1>{% translate "My account" %}</h1><div class="sub">{{ user.email }}{% if user.username %} · {% translate "user name" %} <strong>{{ user.username }}</strong>{% endif %}</div></div>
 <form method="post" enctype="multipart/form-data" class="card-app" style="max-width:520px">{% csrf_token %}
   {% for f in form %}<div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}
   <button class="btn btn-yellow">{% translate "Save" %}</button>

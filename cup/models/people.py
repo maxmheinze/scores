@@ -24,6 +24,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     """A login. Admins (organisers) have is_staff. Everything else hangs off Person."""
 
     email = models.EmailField(unique=True)
+    username = models.CharField(max_length=40, null=True, blank=True,
+                                help_text="Optional second way to log in (the user name from Zuluru); no @")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField("admin", default=False, help_text="Organiser with all rights.")
     date_joined = models.DateTimeField(default=timezone.now)
@@ -37,6 +39,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         ordering = ["email"]
+        constraints = [models.UniqueConstraint(models.functions.Lower("username"), name="unique_username_ci")]
 
     def __str__(self):
         return self.email

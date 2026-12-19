@@ -47,6 +47,12 @@ class Report:
         return "Imported:\n" + counts + ("\n\nNotes:\n- " + "\n- ".join(self.lines) if self.lines else "")
 
 
+def clean_username(name) -> str | None:
+    """Zuluru user names become a second way to log in (people have them in their password managers)."""
+    name = (name or "").strip()
+    return name if name and "@" not in name and len(name) <= 40 else None
+
+
 class ZuluruImporter:
     def __init__(self, dump_path, logos_dir=None, aliases_path=None):
         self.db = load_dump(dump_path)
@@ -108,7 +114,8 @@ class ZuluruImporter:
                 self.report.add(f"Duplicate email skipped for person #{p['id']}")
                 continue
             is_admin = p["id"] in admins
-            user = User(email=email, legacy_id=u["id"], is_staff=is_admin, is_superuser=is_admin)
+            user = User(email=email, legacy_id=u["id"], is_staff=is_admin, is_superuser=is_admin,
+                        username=clean_username(u["user_name"]))
             user.password = ZuluruBcryptHasher.from_php_hash(u["password"]) if u["password"] else "!"
             if u["last_login"]:
                 user.last_login = self.aware(u["last_login"])
