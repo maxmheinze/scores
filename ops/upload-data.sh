@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Copy the local database and uploads (logos) to the server, replacing the data there:
-#   ./ops/upload-data.sh [--keep-testcup]
+#   ./ops/upload-data.sh
 # Meant for bringing the locally built cup + history to the server once. The server's data is
-# saved as a snapshot first. Uploaded copy: without the Testcup and without local logins (sessions).
+# saved as a snapshot first. Uploaded copy: without the Testcup, test logins and made-up players
+# (manage.py remove_demo_data) and without local login sessions.
 set -euo pipefail
 . "$(dirname "$0")/_common.sh"
 DATA_DIR="${DJANGO_DATA_DIR:-data}"
@@ -39,14 +40,10 @@ src, dst = sqlite3.connect(sys.argv[1]), sqlite3.connect(sys.argv[2])
 with dst:
     src.backup(dst)
 PY
-KEEP="${1:-}"
+DJANGO_DATA_DIR="$TMP/data" .venv/bin/python manage.py remove_demo_data
 DJANGO_DATA_DIR="$TMP/data" .venv/bin/python manage.py shell -v0 -c "
 from django.contrib.sessions.models import Session
-from cup.models import Tournament
-from cup.services.demo import DEMO_NAME
 Session.objects.all().delete()
-if '$KEEP' != '--keep-testcup':
-    Tournament.objects.filter(name=DEMO_NAME).delete()
 "
 python3 -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('pragma wal_checkpoint(truncate)'); c.execute('pragma journal_mode=delete'); c.close()" "$TMP/data/db.sqlite3"
 tar -C "$DATA_DIR" -czf "$TMP/media.tgz" media

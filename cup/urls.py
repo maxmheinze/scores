@@ -34,6 +34,7 @@ urlpatterns = [
     path("password/reset/complete/", auth_views.PasswordResetCompleteView.as_view(), name="password_reset_complete"),
     path("invite/<str:token>/", people.invite, name="invite"),
     path("account/", people.account, name="account"),
+    path("account/setup/", people.account_setup, name="account_setup"),
     path("i18n/", include("django.conf.urls.i18n")),
     # admin area
     path("manage/", manage.dashboard, name="manage"),

@@ -6,7 +6,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
+from django.contrib.auth.forms import SetPasswordForm
 from django.core.exceptions import PermissionDenied
 from django.core.mail import send_mail
 from django.db import transaction
@@ -17,6 +17,8 @@ from django.utils import timezone
 
 from .. import clock, policies
 from ..forms import ClubForm, PersonForm, QuickPlayerForm
+from ..models.people import make_username
+from ..services.accounts import create_login, reset_password
 from ..models import (AuditLog, Club, ClubMembership, GameEvent, Invitation, Official, Person, Team, TeamPlayer,
                       User)
 from .manage import admin_required
@@ -43,18 +45,61 @@ def invite(request, token):
                                                     "text": "Please ask an organiser for a new link.",
                                                     "now": clock.now()})
     user = inv.person.user or User.objects.filter(email=inv.email).first() or User(email=inv.email)
+    if not user.username:
+        user.username = make_username(inv.person.first_name, inv.person.last_name)
     form = SetPasswordForm(user, request.POST or None)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
-            user = form.save()
+            user = form.save(commit=False)
+            user.must_change_password = False
+            user.save()
             inv.person.user = user
             inv.person.save(update_fields=["user"])
             inv.used_at = timezone.now()
             inv.save(update_fields=["used_at"])
-        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        login(request, user, backend="cup.backends.EmailOrUsernameBackend")
         messages.success(request, _("Welcome! Your login is ready."))
         return redirect("home")
     return render(request, "cup/invite.html", {"form": form, "inv": inv, "now": clock.now()})
+
+
+class SetupForm(SetPasswordForm):
+    """First login with a password an organiser made: choose an own one, optionally add an email."""
+
+    email = forms.EmailField(required=False, label=gettext_lazy("Email (optional)"),
+                             help_text=gettext_lazy("With an email you can reset a forgotten password yourself."))
+
+    def clean_email(self):
+        email = (self.cleaned_data.get("email") or "").strip().lower()
+        if email and User.objects.filter(email=email).exclude(pk=self.user.pk).exists():
+            raise forms.ValidationError(_("This email belongs to another login."))
+        return email
+
+    def clean_new_password1(self):
+        password = self.cleaned_data.get("new_password1")
+        if password and password.lower() == self.user.username.lower():
+            raise forms.ValidationError(_("Please don't use your user name as password."))
+        return password
+
+
+@login_required
+def account_setup(request):
+    from django.contrib.auth import update_session_auth_hash
+
+    if not request.user.must_change_password:
+        return redirect("home")
+    form = SetupForm(request.user, request.POST or None,
+                     initial={"email": request.user.email or ""})
+    if request.method == "POST" and form.is_valid():
+        user = form.save(commit=False)
+        if form.cleaned_data.get("email"):
+            user.email = form.cleaned_data["email"]
+        user.must_change_password = False
+        user.save()
+        update_session_auth_hash(request, user)
+        messages.success(request, _("Your password is saved. Welcome!"))
+        return redirect("home")
+    return render(request, "cup/account_setup.html", {"form": form, "now": clock.now()})
 
 
 class AccountForm(forms.Form):
@@ -94,7 +139,7 @@ def people(request):
     q = request.GET.get("q", "").strip()
     qs = Person.objects.select_related("user")
     if q:
-        qs = qs.filter(Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(user__email__icontains=q))
+        qs = qs.filter(Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(user__email__icontains=q) | Q(user__username__icontains=q))
     return render(request, "cup/manage/people.html", {"people": qs[:200], "q": q, "now": clock.now(),
                                                        "tab": "manage", "total": Person.objects.count()})
 
@@ -102,7 +147,9 @@ def people(request):
 @admin_required
 def person_edit(request, pk=None):
     person = get_object_or_404(Person, pk=pk) if pk else Person()
-    form = PersonForm(request.POST or None, request.FILES or None, instance=person,
+    credentials = None  # a password made here is shown once, in this response only
+    saving = request.method == "POST" and request.POST.get("action", "save") == "save"
+    form = PersonForm(request.POST if saving else None, request.FILES if saving else None, instance=person,
                       initial={"email": person.user.email if person.pk and person.user else ""})
     if request.method == "POST":
         action = request.POST.get("action", "save")
@@ -111,7 +158,10 @@ def person_edit(request, pk=None):
                 person = form.save()
                 email = (form.cleaned_data.get("email") or "").lower()
                 user = person.user
-                if email and user and user.email != email:
+                if not email and user and user.email:
+                    user.email = None  # login stays (user name); password resets then only by an organiser
+                    user.save(update_fields=["email"])
+                elif email and user and user.email != email:
                     if User.objects.filter(email=email).exclude(pk=user.pk).exists():
                         messages.error(request, _("This email belongs to another login."))
                         return redirect("person_edit", person.pk)
@@ -131,12 +181,13 @@ def person_edit(request, pk=None):
                     user.save()
             messages.success(request, _("Saved."))
             return redirect("person_edit", person.pk)
-        if action == "reset" and person.user:
-            reset = PasswordResetForm({"email": person.user.email})
-            if reset.is_valid():
-                reset.save(request=request, use_https=request.is_secure())
-                messages.info(request, _("Password reset email sent."))
-            return redirect("person_edit", person.pk)
+        if action == "set_password" and person.user:
+            password, emailed = reset_password(person.user, request.user, request)
+            credentials = {"username": person.user.username, "password": password, "emailed": emailed,
+                           "email": person.user.email}
+        if action == "create_login" and person.pk and not person.user:
+            user, password = create_login(person, request.user)
+            credentials = {"username": user.username, "password": password, "new": True}
         if action == "invite" and request.POST.get("email"):
             send_invitation(request, person, request.POST["email"])
             messages.info(request, _("Invitation sent."))
@@ -152,6 +203,7 @@ def person_edit(request, pk=None):
         candidates = Person.objects.filter(last_name__iexact=person.last_name).exclude(pk=person.pk)[:20]
     return render(request, "cup/manage/person.html", {
         "form": form, "person": person, "now": clock.now(), "tab": "manage", "candidates": candidates,
+        "credentials": credentials,
         "entries": person.team_entries.select_related("team__tournament", "team__club") if person.pk else [],
         "invitations": person.invitations.all() if person.pk else []})
 
@@ -297,6 +349,7 @@ def team_players(request, pk):
         raise PermissionDenied
     t = team.tournament
     quick = QuickPlayerForm(request.POST if request.POST.get("action") == "quick" else None)
+    credentials = None  # shown once, in this response only
     if request.method == "POST":
         action = request.POST.get("action")
         with transaction.atomic():
@@ -310,6 +363,9 @@ def team_players(request, pk):
                         messages.warning(request, _("This email already has a login; no invitation sent."))
                     else:
                         send_invitation(request, person, d["email"])
+                elif d["create_login"] and policies.is_admin(request.user):
+                    user, password = create_login(person, request.user)
+                    credentials = {"name": person.full_name, "username": user.username, "password": password}
                 messages.success(request, _("%(person)s added.") % {"person": person})
             elif action == "add":
                 ids = [pid for pid in request.POST.getlist("person") if pid.isdigit()]
@@ -346,7 +402,9 @@ def team_players(request, pk):
                     Official.objects.get_or_create(tournament=t, team=team, user_id=uid)
                 messages.success(request, _("Officials saved."))
             t.bump()
-        return redirect("team_players", team.pk)
+        if credentials is None:
+            return redirect("team_players", team.pk)
+        quick = QuickPlayerForm()
     on_team = set(team.players.values_list("person_id", flat=True))
     members = [m.person for m in team.club.memberships.filter(until__isnull=True).select_related("person")
                if m.person_id not in on_team]
@@ -363,4 +421,4 @@ def team_players(request, pk):
         "team": team, "t": t, "players": team.players.select_related("person__user"), "members": members,
         "others": others, "quick": quick, "now": clock.now(), "tab": "me", "previous": previous,
         "is_admin": policies.is_admin(request.user), "users": users,
-        "officials": set(team.officials.values_list("user_id", flat=True))})
+        "officials": set(team.officials.values_list("user_id", flat=True)), "credentials": credentials})

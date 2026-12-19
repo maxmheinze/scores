@@ -28,7 +28,7 @@
         {% else %}<div class="board-clock{% if card.clock_running %} running{% endif %}" data-clock="{{ card.clock_seconds }}" data-running="{{ card.clock_running|yesno:'1,0' }}" data-clock-max="{{ card.clock_max|default:'' }}" data-clock-at="{{ now.isoformat }}" data-offset="{{ offset|default:0 }}">{{ card.clock_seconds|mmss }}</div>{% endif %}
         <div class="board-period">{% if game.phase == 'ot' %}{% translate "Overtime" %}{% elif game.phase == 'so' %}{% translate "Shootout" %}{% elif card.period_label %}{% blocktranslate with n=game.period %}Period {{ n }}{% endblocktranslate %}{% endif %}</div>
       {% elif card.is_final %}
-        <div class="board-clock">{% translate "Final" %}</div><div class="board-period">{{ card.suffix }}</div>
+        <div class="board-clock">{% translate "Final" context "result" %}</div><div class="board-period">{{ card.suffix }}</div>
       {% else %}
         <div class="board-clock idle">{% if game.start %}{{ game.start|time:"H:i" }}{% else %}–{% endif %}</div><div class="board-period">{% translate "not started" %}</div>
       {% endif %}

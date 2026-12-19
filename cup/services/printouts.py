@@ -287,7 +287,7 @@ def rosters_pdf(t: Tournament) -> bytes:
         officials = {}
         for o in Official.objects.filter(tournament=t).select_related("user__person"):
             officials.setdefault(o.team_id, []).append(o.user.person.full_name if hasattr(o.user, "person")
-                                                       else o.user.email)
+                                                       else o.user.username)
         story = []
         for i, team in enumerate(teams):
             if i:

@@ -5,6 +5,7 @@
   "use strict";
   // translations (Django's JavaScript catalog); falls back to English
   const _ = (text) => (window.gettext ? window.gettext(text) : text);
+  const pgettext = (ctx, text) => (window.pgettext ? window.pgettext(ctx, text) : text);
   const _f = (text, values) => text.replace(/%\((\w+)\)s/g, (m, k) => values[k]);
   const root = document.getElementById("sec");
   if (!root) return;
@@ -283,7 +284,7 @@
       return;
     }
     if (state.status === "finished" || state.status === "cancelled") {
-      root.appendChild(h("p", { class: "text-center" }, _("Final") + (state.phase !== "reg" ? " (" + state.phase.toUpperCase() + ")" : "")));
+      root.appendChild(h("p", { class: "text-center" }, pgettext("result", "Final") + (state.phase !== "reg" ? " (" + state.phase.toUpperCase() + ")" : "")));
       if (state.can_reopen) {
         root.appendChild(h("div", { class: "sec-grid" }, h("button", { class: "sec-btn danger wide", onclick: () =>
           confirmAction(_("Reopen this game?"), { action: "reopen" }) }, _("Reopen game"),

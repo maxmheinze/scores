@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 02:19+0100\n"
+"POT-Creation-Date: 2026-12-19 02:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -220,7 +220,7 @@ msgstr "Veröffentlicht"
 msgid "Points system"
 msgstr "Punktesystem"
 
-#: cup/forms.py:20 cup/views/people.py:65
+#: cup/forms.py:20 cup/views/people.py:110
 msgid "Language"
 msgstr "Sprache"
 
@@ -298,18 +298,19 @@ msgid "Email"
 msgstr "E-Mail"
 
 #: cup/forms.py:93
-msgid "Needed to log in. An invitation is sent when set."
-msgstr "Nötig zum Anmelden. Beim Eintragen wird eine Einladung gesendet."
+msgid ""
+"Optional. For someone without a login, an invitation to set one up is sent."
+msgstr "Optional. Wer noch keinen Login hat, bekommt eine Einladung zum Einrichten."
 
-#: cup/forms.py:98 cup/forms.py:102 cup/views/people.py:61
+#: cup/forms.py:98 cup/forms.py:102 cup/views/people.py:106
 msgid "First name"
 msgstr "Vorname"
 
-#: cup/forms.py:98 cup/forms.py:103 cup/views/people.py:62
+#: cup/forms.py:98 cup/forms.py:103 cup/views/people.py:107
 msgid "Last name"
 msgstr "Nachname"
 
-#: cup/forms.py:98 cup/views/people.py:63
+#: cup/forms.py:98 cup/views/people.py:108
 msgid "Photo"
 msgstr "Foto"
 
@@ -321,38 +322,44 @@ msgstr "Nummer"
 msgid "Optional: sends an invitation to set up a login"
 msgstr "Optional: sendet eine Einladung zum Einrichten eines Logins"
 
-#: cup/forms.py:116 cup/services/printouts.py:331
+#: cup/forms.py:107
+msgid ""
+"Without email: create a login (user name and password are shown once, to "
+"pass on)"
+msgstr "Ohne E-Mail: Login anlegen (Benutzername und Passwort werden einmal angezeigt, zum Weitergeben)"
+
+#: cup/forms.py:117 cup/services/printouts.py:331
 #: cup/templates/cup/manage/game.html:9
 #: cup/templates/cup/manage/playoffs.html:34
 msgid "Code"
 msgstr "Code"
 
-#: cup/forms.py:116 cup/templates/cup/manage/game.html:10
+#: cup/forms.py:117 cup/templates/cup/manage/game.html:10
 msgid "Start"
 msgstr "Beginn"
 
-#: cup/forms.py:116 cup/services/printouts.py:86 cup/services/printouts.py:331
+#: cup/forms.py:117 cup/services/printouts.py:86 cup/services/printouts.py:331
 #: cup/templates/cup/manage/game.html:11
 #: cup/templates/cup/manage/groups.html:35
 msgid "Rink"
 msgstr "Feld"
 
-#: cup/forms.py:116 cup/services/printouts.py:86 cup/services/printouts.py:219
+#: cup/forms.py:117 cup/services/printouts.py:86 cup/services/printouts.py:219
 #: cup/services/printouts.py:332 cup/templates/cup/_tile.html:34
 #: cup/templates/cup/game.html:29
 msgid "Referees"
 msgstr "Schiedsrichter:innen"
 
-#: cup/forms.py:117 cup/services/printouts.py:332
+#: cup/forms.py:118 cup/services/printouts.py:332
 #: cup/templates/cup/manage/game.html:20
 msgid "Status"
 msgstr "Status"
 
-#: cup/forms.py:117 cup/templates/cup/manage/game.html:21
+#: cup/forms.py:118 cup/templates/cup/manage/game.html:21
 msgid "Result type"
 msgstr "Art des Ergebnisses"
 
-#: cup/forms.py:117 cup/templates/cup/manage/game.html:22
+#: cup/forms.py:118 cup/templates/cup/manage/game.html:22
 msgid "Forfeit winner"
 msgstr "Sieger am grünen Tisch"
 
@@ -474,7 +481,26 @@ msgstr "Ohne Assist"
 msgid "Unknown"
 msgstr "Unbekannt"
 
-#: cup/services/builder.py:26 cup/templates/cup/manage/person.html:23
+#: cup/services/accounts.py:40
+msgid "Your new Spital Cup password"
+msgstr "Dein neues Spital-Cup-Passwort"
+
+#: cup/services/accounts.py:41
+#, python-format
+msgid ""
+"Hi %(name)s,\n"
+"\n"
+"an organiser set a new password for your Spital Cup login.\n"
+"\n"
+"User name: %(username)s\n"
+"Password: %(password)s\n"
+"\n"
+"Log in here (with the user name or this email) and choose your own "
+"password:\n"
+"%(url)s"
+msgstr "Hallo %(name)s,\n\njemand aus dem Orga-Team hat ein neues Passwort für deinen Spital-Cup-Login gesetzt.\n\nBenutzername: %(username)s\nPasswort: %(password)s\n\nMelde dich hier an (mit dem Benutzernamen oder dieser E-Mail) und wähle dein eigenes Passwort:\n%(url)s"
+
+#: cup/services/builder.py:26 cup/templates/cup/manage/person.html:39
 #: cup/templates/cup/manage/playoffs.html:9 cup/views/manage.py:27
 msgid "Teams"
 msgstr "Teams"
@@ -506,7 +532,7 @@ msgstr "Viertelfinale"
 msgid "Semifinal"
 msgstr "Halbfinale"
 
-#: cup/services/builder.py:204 cup/templates/cup/board.html:31
+#: cup/services/builder.py:204
 msgid "Final"
 msgstr "Finale"
 
@@ -675,7 +701,7 @@ msgid "Use the back if the table is full."
 msgstr "Rückseite verwenden, wenn die Tabelle voll ist."
 
 #: cup/services/printouts.py:298 cup/templates/cup/team.html:23
-#: cup/templates/cup/team_players.html:42
+#: cup/templates/cup/team_players.html:48
 msgid "Officials"
 msgstr "Offizielle"
 
@@ -881,11 +907,35 @@ msgstr "Benutzername"
 #: cup/templates/cup/account.html:6 cup/templates/cup/manage/basics.html:27
 #: cup/templates/cup/manage/club.html:8 cup/templates/cup/manage/game.html:25
 #: cup/templates/cup/manage/groups.html:43
-#: cup/templates/cup/manage/person.html:14
+#: cup/templates/cup/manage/person.html:19
 #: cup/templates/cup/manage/playoffs.html:69
 #: cup/templates/cup/manage/teams.html:26
 msgid "Save"
 msgstr "Speichern"
+
+#: cup/templates/cup/account_setup.html:3
+msgid "Choose your password"
+msgstr "Wähle dein Passwort"
+
+#: cup/templates/cup/account_setup.html:3
+#: cup/templates/cup/manage/person.html:7
+#: cup/templates/cup/manage/person.html:23
+#: cup/templates/cup/team_players.html:23
+msgid "User name"
+msgstr "Benutzername"
+
+#: cup/templates/cup/account_setup.html:5
+msgid ""
+"You logged in with a password from an organiser. Choose your own one now."
+msgstr "Du hast dich mit einem Passwort vom Orga-Team angemeldet. Wähle jetzt dein eigenes."
+
+#: cup/templates/cup/account_setup.html:8 cup/templates/cup/invite.html:6
+msgid "Save password"
+msgstr "Passwort speichern"
+
+#: cup/templates/cup/account_setup.html:10 cup/templates/cup/more.html:26
+msgid "Log out"
+msgstr "Abmelden"
 
 #: cup/templates/cup/alltime.html:2 cup/templates/cup/alltime.html:4
 #: cup/templates/cup/archive.html:3 cup/templates/cup/more.html:6
@@ -1008,6 +1058,11 @@ msgstr "wartet, bis eine Strafe dieses Teams endet"
 msgid "Period %(n)s"
 msgstr "%(n)s. Drittel"
 
+#: cup/templates/cup/board.html:31
+msgctxt "result"
+msgid "Final"
+msgstr "Endstand"
+
 #: cup/templates/cup/board.html:33
 msgid "not started"
 msgstr "noch nicht begonnen"
@@ -1112,10 +1167,6 @@ msgstr "LIVE"
 msgid "Set up your login"
 msgstr "Login einrichten"
 
-#: cup/templates/cup/invite.html:6
-msgid "Save password"
-msgstr "Passwort speichern"
-
 #: cup/templates/cup/manage/_exports.html:2
 msgid "Printouts & export"
 msgstr "Ausdrucke & Export"
@@ -1219,8 +1270,8 @@ msgstr "Person hinzufügen…"
 
 #: cup/templates/cup/manage/club.html:14 cup/templates/cup/manage/game.html:49
 #: cup/templates/cup/manage/playoffs.html:20
-#: cup/templates/cup/team_players.html:26
-#: cup/templates/cup/team_players.html:36
+#: cup/templates/cup/team_players.html:32
+#: cup/templates/cup/team_players.html:42
 msgid "Add"
 msgstr "Hinzufügen"
 
@@ -1230,7 +1281,7 @@ msgid "as %(n)s"
 msgstr "als %(n)s"
 
 #: cup/templates/cup/manage/club.html:18
-#: cup/templates/cup/manage/person.html:23
+#: cup/templates/cup/manage/person.html:39
 msgid "None yet."
 msgstr "Noch keine."
 
@@ -1493,13 +1544,21 @@ msgstr[0] "Jedes Team spielt %(n)s Spiel. Die Gegner ergeben sich aus der Setzun
 "(Schritt Teams): jedes Team bekommt eine ähnliche Mischung aus stärkeren und "
 "schwächeren Gegnern.Jedes Team spielt %(n)s Spiel. Die Gegner ergeben sich "
 "aus der Setzung (Schritt Teams): jedes Team bekommt eine ähnliche Mischung "
-"aus stärkeren und schwächeren Gegnern."
+"aus stärkeren und schwächeren Gegnern.Jedes Team spielt %(n)s Spiel. Die "
+"Gegner ergeben sich aus der Setzung (Schritt Teams): jedes Team bekommt eine "
+"ähnliche Mischung aus stärkeren und schwächeren Gegnern.Jedes Team spielt "
+"%(n)s Spiel. Die Gegner ergeben sich aus der Setzung (Schritt Teams): jedes "
+"Team bekommt eine ähnliche Mischung aus stärkeren und schwächeren Gegnern."
 msgstr[1] "Jedes Team spielt %(n)s Spiele. Die Gegner ergeben sich aus der Setzung (Schritt Teams): jedes Team bekommt eine ähnliche Mischung aus stärkeren und schwächeren Gegnern."
 "Jedes Team spielt %(n)s Spiele. Die Gegner ergeben sich aus der Setzung "
 "(Schritt Teams): jedes Team bekommt eine ähnliche Mischung aus stärkeren und "
 "schwächeren Gegnern.Jedes Team spielt %(n)s Spiele. Die Gegner ergeben sich "
 "aus der Setzung (Schritt Teams): jedes Team bekommt eine ähnliche Mischung "
-"aus stärkeren und schwächeren Gegnern."
+"aus stärkeren und schwächeren Gegnern.Jedes Team spielt %(n)s Spiele. Die "
+"Gegner ergeben sich aus der Setzung (Schritt Teams): jedes Team bekommt eine "
+"ähnliche Mischung aus stärkeren und schwächeren Gegnern.Jedes Team spielt "
+"%(n)s Spiele. Die Gegner ergeben sich aus der Setzung (Schritt Teams): jedes "
+"Team bekommt eine ähnliche Mischung aus stärkeren und schwächeren Gegnern."
 
 #: cup/templates/cup/manage/groups.html:40
 msgid "Rules for this group"
@@ -1591,78 +1650,141 @@ msgstr "Niemand gefunden."
 msgid "Back to people"
 msgstr "Zurück zu den Personen"
 
-#: cup/templates/cup/manage/person.html:10
+#: cup/templates/cup/manage/person.html:6
+msgid "Login created"
+msgstr "Login angelegt"
+
+#: cup/templates/cup/manage/person.html:6
+msgid "New password set"
+msgstr "Neues Passwort gesetzt"
+
+#: cup/templates/cup/manage/person.html:7
+#: cup/templates/cup/team_players.html:23
+#: cup/templates/registration/login.html:8
+#: cup/templates/registration/password_change_done.html:3
+#: cup/templates/registration/password_change_form.html:3
+#: cup/templates/registration/password_reset_complete.html:3
+#: cup/templates/registration/password_reset_confirm.html:3
+#: cup/templates/registration/password_reset_done.html:3
+#: cup/templates/registration/password_reset_form.html:3
+msgid "Password"
+msgstr "Passwort"
+
+#: cup/templates/cup/manage/person.html:8
+#: cup/templates/cup/team_players.html:24
+msgid ""
+"Shown only this once: send it to the person now (e.g. in the team chat). At "
+"the first login they choose their own password."
+msgstr "Wird nur dieses eine Mal angezeigt: schick es der Person jetzt (z. B. im Team-Chat). Beim ersten Login wählt sie ein eigenes Passwort."
+
+#: cup/templates/cup/manage/person.html:8
+#, python-format
+msgid "Also sent to %(email)s."
+msgstr "Auch an %(email)s geschickt."
+
+#: cup/templates/cup/manage/person.html:15
 msgid "Admin (organiser, all rights)"
 msgstr "Admin (Turnierleitung, alle Rechte)"
 
-#: cup/templates/cup/manage/person.html:11
+#: cup/templates/cup/manage/person.html:16
 msgid "Login enabled"
 msgstr "Login aktiv"
 
-#: cup/templates/cup/manage/person.html:12
+#: cup/templates/cup/manage/person.html:17
 msgid "Last login:"
 msgstr "Letzter Login:"
 
-#: cup/templates/cup/manage/person.html:12
+#: cup/templates/cup/manage/person.html:17
 msgid "never"
 msgstr "nie"
 
-#: cup/templates/cup/manage/person.html:16
-msgid "Logs in with the email or the user name"
-msgstr "Meldet sich mit der E-Mail oder dem Benutzernamen an"
+#: cup/templates/cup/manage/person.html:21
+msgid "Login"
+msgstr "Login"
 
-#: cup/templates/cup/manage/person.html:17
-msgid "Send password reset email"
-msgstr "E-Mail zum Zurücksetzen des Passworts senden"
+#: cup/templates/cup/manage/person.html:23
+msgid "no email"
+msgstr "keine E-Mail"
 
-#: cup/templates/cup/manage/person.html:18
-msgid "Invite to set up a login"
-msgstr "Zum Einrichten eines Logins einladen"
+#: cup/templates/cup/manage/person.html:24
+msgid "Has not chosen an own password yet (asked at the next login)."
+msgstr "Hat noch kein eigenes Passwort gewählt (wird beim nächsten Login gefragt)."
 
-#: cup/templates/cup/manage/person.html:18
+#: cup/templates/cup/manage/person.html:25
+#, python-format
+msgid "Set a new password for %(n)s? The current one stops working."
+msgstr "Neues Passwort für %(n)s setzen? Das bisherige funktioniert dann nicht mehr."
+
+#: cup/templates/cup/manage/person.html:26
+msgid "Reset password"
+msgstr "Passwort zurücksetzen"
+
+#: cup/templates/cup/manage/person.html:27
+msgid "The new password is shown here once and sent to the email."
+msgstr "Das neue Passwort wird hier einmal angezeigt und an die E-Mail geschickt."
+
+#: cup/templates/cup/manage/person.html:27
+msgid "The new password is shown here once, to pass on."
+msgstr "Das neue Passwort wird hier einmal angezeigt, zum Weitergeben."
+
+#: cup/templates/cup/manage/person.html:30
+msgid ""
+"No login yet. With an email the person sets the password; without one you "
+"get a user name and password to pass on (e.g. in the team chat)."
+msgstr "Noch kein Login. Mit E-Mail setzt die Person das Passwort selbst; ohne bekommst du Benutzername und Passwort zum Weitergeben (z. B. im Team-Chat)."
+
+#: cup/templates/cup/manage/person.html:31
+msgid "Invite by email"
+msgstr "Per E-Mail einladen"
+
+#: cup/templates/cup/manage/person.html:31
 msgid "Send"
 msgstr "Senden"
 
-#: cup/templates/cup/manage/person.html:19
+#: cup/templates/cup/manage/person.html:32
+msgid "Create login without email"
+msgstr "Login ohne E-Mail anlegen"
+
+#: cup/templates/cup/manage/person.html:35
 msgid "Invitations:"
 msgstr "Einladungen:"
 
-#: cup/templates/cup/manage/person.html:19
+#: cup/templates/cup/manage/person.html:35
 msgid "used"
 msgstr "verwendet"
 
-#: cup/templates/cup/manage/person.html:19
+#: cup/templates/cup/manage/person.html:35
 msgid "open"
 msgstr "offen"
 
-#: cup/templates/cup/manage/person.html:19
+#: cup/templates/cup/manage/person.html:35
 msgid "expired"
 msgstr "abgelaufen"
 
-#: cup/templates/cup/manage/person.html:24
+#: cup/templates/cup/manage/person.html:40
 #, python-format
 msgid "Merge the chosen person into %(n)s? This cannot be undone."
 msgstr "Die gewählte Person mit %(n)s zusammenführen? Das kann nicht rückgängig gemacht werden."
 
-#: cup/templates/cup/manage/person.html:25
+#: cup/templates/cup/manage/person.html:41
 msgid "Merge a duplicate"
 msgstr "Doppelten Eintrag zusammenführen"
 
-#: cup/templates/cup/manage/person.html:26
+#: cup/templates/cup/manage/person.html:42
 msgid ""
 "Moves teams, goals, penalties and the login of the duplicate to this person, "
 "then deletes the duplicate."
 msgstr "Überträgt Teams, Tore, Strafen und den Login des doppelten Eintrags auf diese Person und löscht ihn danach."
 
-#: cup/templates/cup/manage/person.html:27
+#: cup/templates/cup/manage/person.html:43
 msgid "choose…"
 msgstr "wählen…"
 
-#: cup/templates/cup/manage/person.html:28
+#: cup/templates/cup/manage/person.html:44
 msgid "…or person number (#)"
 msgstr "…oder Personennummer (#)"
 
-#: cup/templates/cup/manage/person.html:29
+#: cup/templates/cup/manage/person.html:45
 msgid "Merge"
 msgstr "Zusammenführen"
 
@@ -2194,10 +2316,6 @@ msgstr "Turniere verwalten"
 msgid "People & logins"
 msgstr "Personen & Logins"
 
-#: cup/templates/cup/more.html:26
-msgid "Log out"
-msgstr "Abmelden"
-
 #: cup/templates/cup/player.html:5
 msgid "Edit"
 msgstr "Bearbeiten"
@@ -2329,7 +2447,7 @@ msgstr "Clubseite"
 msgid "Edit players"
 msgstr "Spieler:innen bearbeiten"
 
-#: cup/templates/cup/team_players.html:3 cup/templates/cup/team_players.html:48
+#: cup/templates/cup/team_players.html:3 cup/templates/cup/team_players.html:54
 msgid "Back to tournament setup: teams"
 msgstr "Zurück zur Turniereinrichtung: Teams"
 
@@ -2370,34 +2488,39 @@ msgstr "Nummern speichern"
 msgid "Remove this player from the team?"
 msgstr "Diese:n Spieler:in aus dem Team entfernen?"
 
-#: cup/templates/cup/team_players.html:24
+#: cup/templates/cup/team_players.html:22
+#, python-format
+msgid "Login created for %(name)s"
+msgstr "Login für %(name)s angelegt"
+
+#: cup/templates/cup/team_players.html:29
 msgid "New player"
 msgstr "Neue:r Spieler:in"
 
-#: cup/templates/cup/team_players.html:31
+#: cup/templates/cup/team_players.html:37
 msgid "Add existing players"
 msgstr "Bestehende Spieler:innen hinzufügen"
 
-#: cup/templates/cup/team_players.html:32
+#: cup/templates/cup/team_players.html:38
 msgid "Club members"
 msgstr "Clubmitglieder"
 
-#: cup/templates/cup/team_players.html:34
+#: cup/templates/cup/team_players.html:40
 msgid "Anyone else"
 msgstr "Andere"
 
-#: cup/templates/cup/team_players.html:43
+#: cup/templates/cup/team_players.html:49
 msgid ""
 "Officials manage this team's players and run the match secretariat for its "
 "duties. Only players with a login can be chosen; one team per person per "
 "tournament."
 msgstr "Offizielle verwalten die Spieler:innen dieses Teams und führen bei seinen Diensten das Spielsekretariat. Wählbar sind nur Spieler:innen mit Login; pro Turnier ein Team pro Person."
 
-#: cup/templates/cup/team_players.html:44
+#: cup/templates/cup/team_players.html:50
 msgid "No player on this team has a login yet."
 msgstr "Noch niemand in diesem Team hat einen Login."
 
-#: cup/templates/cup/team_players.html:45
+#: cup/templates/cup/team_players.html:51
 msgid "Save officials"
 msgstr "Offizielle speichern"
 
@@ -2408,16 +2531,6 @@ msgstr "E-Mail/Benutzername oder Passwort ist falsch."
 #: cup/templates/registration/login.html:7
 msgid "Email or user name"
 msgstr "E-Mail oder Benutzername"
-
-#: cup/templates/registration/login.html:8
-#: cup/templates/registration/password_change_done.html:3
-#: cup/templates/registration/password_change_form.html:3
-#: cup/templates/registration/password_reset_complete.html:3
-#: cup/templates/registration/password_reset_confirm.html:3
-#: cup/templates/registration/password_reset_done.html:3
-#: cup/templates/registration/password_reset_form.html:3
-msgid "Password"
-msgstr "Passwort"
 
 #: cup/templates/registration/login.html:10
 msgid "Forgot your password?"
@@ -2453,6 +2566,11 @@ msgstr "Erledigt. Wenn wir die E-Mail-Adresse kennen, ist eine Nachricht unterwe
 #: cup/templates/registration/password_reset_email.html:1
 msgid "Reset your Spital Cup password here:"
 msgstr "Hier kannst du dein Spital-Cup-Passwort zurücksetzen:"
+
+#: cup/templates/registration/password_reset_form.html:5
+msgid ""
+"No email on your login? Ask an organiser or your team for a new password."
+msgstr "Keine E-Mail beim Login hinterlegt? Frag das Orga-Team oder dein Team nach einem neuen Passwort."
 
 #: cup/templatetags/cup.py:67
 msgid "H2H Pts"
@@ -2495,8 +2613,8 @@ msgid "Tournament created. Start with the basics."
 msgstr "Turnier angelegt. Beginne mit den Grunddaten."
 
 #: cup/views/manage.py:98 cup/views/manage.py:149 cup/views/manage.py:533
-#: cup/views/people.py:84 cup/views/people.py:132 cup/views/people.py:243
-#: cup/views/people.py:330
+#: cup/views/people.py:129 cup/views/people.py:182 cup/views/people.py:295
+#: cup/views/people.py:386
 msgid "Saved."
 msgstr "Gespeichert."
 
@@ -2638,11 +2756,11 @@ msgstr "Nur noch nicht begonnene Spiele können gelöscht werden."
 msgid "Tournament deleted."
 msgstr "Turnier gelöscht."
 
-#: cup/views/people.py:32
+#: cup/views/people.py:34
 msgid "Your Spital Cup login"
 msgstr "Dein Spital-Cup-Login"
 
-#: cup/views/people.py:33
+#: cup/views/people.py:35
 #, python-format
 msgid ""
 "Hi %(name)s,\n"
@@ -2653,97 +2771,109 @@ msgid ""
 "The link is valid for %(days)s days."
 msgstr "Hallo %(name)s,\n\nhier kannst du deinen Login für den Spital Cup einrichten:\n%(url)s\n\nDer Link ist %(days)s Tage gültig."
 
-#: cup/views/people.py:55
+#: cup/views/people.py:61
 msgid "Welcome! Your login is ready."
 msgstr "Willkommen! Dein Login ist eingerichtet."
 
-#: cup/views/people.py:64
-msgid "Tournament default"
-msgstr "Wie im Turnier eingestellt"
+#: cup/views/people.py:69
+msgid "Email (optional)"
+msgstr "E-Mail (optional)"
 
-#: cup/views/people.py:116 cup/views/people.py:122
+#: cup/views/people.py:70
+msgid "With an email you can reset a forgotten password yourself."
+msgstr "Mit E-Mail kannst du ein vergessenes Passwort selbst zurücksetzen."
+
+#: cup/views/people.py:75 cup/views/people.py:166 cup/views/people.py:172
 msgid "This email belongs to another login."
 msgstr "Diese E-Mail-Adresse gehört zu einem anderen Login."
 
-#: cup/views/people.py:125
+#: cup/views/people.py:81
+msgid "Please don't use your user name as password."
+msgstr "Bitte nimm nicht deinen Benutzernamen als Passwort."
+
+#: cup/views/people.py:100
+msgid "Your password is saved. Welcome!"
+msgstr "Dein Passwort ist gespeichert. Willkommen!"
+
+#: cup/views/people.py:109
+msgid "Tournament default"
+msgstr "Wie im Turnier eingestellt"
+
+#: cup/views/people.py:175
 #, python-format
 msgid "Invitation sent to %(email)s."
 msgstr "Einladung an %(email)s gesendet."
 
-#: cup/views/people.py:138
-msgid "Password reset email sent."
-msgstr "E-Mail zum Zurücksetzen des Passworts gesendet."
-
-#: cup/views/people.py:142
+#: cup/views/people.py:193
 msgid "Invitation sent."
 msgstr "Einladung gesendet."
 
-#: cup/views/people.py:148
+#: cup/views/people.py:199
 #, python-format
 msgid "%(other)s merged into %(person)s."
 msgstr "%(other)s mit %(person)s zusammengeführt."
 
-#: cup/views/people.py:207
+#: cup/views/people.py:259
 #, python-format
 msgid "Both clubs played in %(cups)s, so they can't be one club."
 msgstr "Beide Clubs haben bei %(cups)s gespielt, daher können sie nicht ein Club sein."
 
-#: cup/views/people.py:250
+#: cup/views/people.py:302
 #, python-format
 msgid "%(name)s was merged into %(name2)s."
 msgstr "%(name)s wurde mit %(name2)s zusammengeführt."
 
-#: cup/views/people.py:258
+#: cup/views/people.py:310
 msgid "Enter a name and tick at least one tournament."
 msgstr "Gib einen Namen ein und hake mindestens ein Turnier an."
 
-#: cup/views/people.py:260
+#: cup/views/people.py:312
 #, python-format
 msgid "A club called %(name)s exists already. Use merge there instead."
 msgstr "Einen Club namens %(name)s gibt es schon. Nutze stattdessen dort das Zusammenführen."
 
-#: cup/views/people.py:262
+#: cup/views/people.py:314
 msgid "Leave at least one tournament with this club (or just rename it)."
 msgstr "Lass mindestens ein Turnier bei diesem Club (oder benenne ihn einfach um)."
 
-#: cup/views/people.py:266
+#: cup/views/people.py:318
 #, python-format
 msgid "%(name)s is now a separate club with %(n)s tournament."
 msgid_plural "%(name)s is now a separate club with %(n)s tournaments."
 msgstr[0] "%(name)s ist jetzt ein eigener Club mit %(n)s Turnier."
 msgstr[1] "%(name)s ist jetzt ein eigener Club mit %(n)s Turnieren."
 
-#: cup/views/people.py:310
+#: cup/views/people.py:363
 msgid "This email already has a login; no invitation sent."
 msgstr "Diese E-Mail-Adresse hat schon einen Login; keine Einladung gesendet."
 
-#: cup/views/people.py:313
+#: cup/views/people.py:369
 #, python-format
 msgid "%(person)s added."
 msgstr "%(person)s hinzugefügt."
 
-#: cup/views/people.py:317
+#: cup/views/people.py:373
 msgid "Choose at least one player."
 msgstr "Wähle mindestens eine:n Spieler:in."
 
-#: cup/views/people.py:323
+#: cup/views/people.py:379
 msgid "Players added."
 msgstr "Spieler:innen hinzugefügt."
 
-#: cup/views/people.py:335
+#: cup/views/people.py:391
 msgid "This player already has goals or penalties in this tournament."
 msgstr "Diese:r Spieler:in hat in diesem Turnier schon Tore oder Strafen."
 
-#: cup/views/people.py:344
+#: cup/views/people.py:400
 #, python-format
 msgid "%(user)s is already an official of %(team)s."
 msgstr "%(user)s ist schon Offizielle:r von %(team)s."
 
-#: cup/views/people.py:347
+#: cup/views/people.py:403
 msgid "Officials saved."
 msgstr "Offizielle gespeichert."
 
-#: cup/views/people.py:359
+#: cup/views/people.py:417
 #, python-format
 msgid "Players copied from %(tournament)s."
 msgstr "Spieler:innen von %(tournament)s übernommen."

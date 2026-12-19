@@ -70,6 +70,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "cup.middleware.SecurityHeadersMiddleware",
     "axes.middleware.AxesMiddleware",
+    "cup.middleware.ChoosePasswordMiddleware",
 ]
 if DEV_TOOLS:
     MIDDLEWARE.insert(MIDDLEWARE.index("django.contrib.messages.middleware.MessageMiddleware"),

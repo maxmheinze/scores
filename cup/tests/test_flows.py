@@ -406,15 +406,102 @@ def test_login_with_email_or_username(client, db):
     assert r.status_code == 200 and "_auth_user_id" not in client.session
 
 
-def test_import_usernames_command(db, tmp_path):
+ZULURU_DUMP = """CREATE TABLE `users` (
+  `id` int,
+  `user_name` varchar(40),
+  `password` varchar(255),
+  `email` varchar(100),
+  `last_login` datetime,
+  `client_ip` varchar(50),
+  `force_password_change` tinyint
+);
+INSERT INTO `users` VALUES (11,'anna','$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ0123','a@example.invalid',NULL,NULL,0),(12,'bert','$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ0123',NULL,NULL,NULL,1);
+CREATE TABLE `people` (
+  `id` int,
+  `user_id` int
+);
+INSERT INTO `people` VALUES (101,11),(102,12);
+"""
+
+
+def test_import_logins_command(db, tmp_path):
+    """Adds the logins without email and replaces user name placeholders; safe to run twice."""
     from django.core.management import call_command
 
-    a = User.objects.create_user(email="a@example.invalid", password="x", legacy_id=11)
-    b = User.objects.create_user(email="b@example.invalid", password="x", legacy_id=12, username="kept")
-    User.objects.create_user(email="c@example.invalid", password="x", legacy_id=13)
-    tsv = tmp_path / "users.tsv"
-    tsv.write_text("id\tuser_name\n11\tfirst\n12\tother\n13\tFIRST\n14\tnobody\n")
-    call_command("import_usernames", str(tsv))
-    a.refresh_from_db(); b.refresh_from_db()
-    assert a.username == "first" and b.username == "kept"
-    assert User.objects.get(legacy_id=13).username is None  # same name, other case: taken
+    from cup.models import Person
+
+    anna = User.objects.create_user(email="a@example.invalid", password="x", legacy_id=11)
+    anna.username = f"user{anna.pk}"  # placeholder from the migration
+    anna.save()
+    Person.objects.create(first_name="Anna", legacy_id=101, user=anna)
+    bert = Person.objects.create(first_name="Bert", legacy_id=102)
+    dump = tmp_path / "z.sql"
+    dump.write_text(ZULURU_DUMP)
+    call_command("import_logins", str(dump))
+    call_command("import_logins", str(dump))
+    anna.refresh_from_db(); bert.refresh_from_db()
+    assert anna.username == "anna"
+    assert bert.user.username == "bert" and bert.user.email is None and bert.user.must_change_password
+    assert bert.user.password.startswith("zuluru_bcrypt$")
+    assert User.objects.count() == 2
+
+
+def test_make_username_like_zuluru(db):
+    from cup.models.people import make_username
+
+    assert make_username("Jürgen", "Müller") == "juergen"
+    User.objects.create_user(None, "x", username="juergen")
+    assert make_username("Jürgen", "Müller") == "juergenm"
+    User.objects.create_user(None, "x", username="juergenm")
+    assert make_username("jürgen", "Mü") == "juergenmu"
+    User.objects.create_user(None, "x", username="JuergenMu")
+    assert make_username("Jürgen", "Mü") == "juergenmue"
+    User.objects.create_user(None, "x", username="juergenmue")
+    assert make_username("Jürgen", "Mü") == "juergenmue2"
+
+
+def test_organiser_made_logins_and_password_reset(client, admin, db):
+    """Login without email: shown once; first login asks for an own password. Reset: shown once
+    and emailed if there is an email."""
+    from django.core import mail
+
+    from cup.models import Person
+
+    client.force_login(admin)
+    p = Person.objects.create(first_name="Carla", last_name="Neu")
+    r = client.post(reverse("person_edit", args=[p.pk]), {"action": "create_login"})
+    creds = r.context["credentials"]
+    assert creds["username"] == "carla" and creds["password"] in r.content.decode()
+    p.refresh_from_db()
+    assert p.user.email is None and p.user.must_change_password
+    # shown once: not on the next visit
+    assert creds["password"] not in client.get(reverse("person_edit", args=[p.pk])).content.decode()
+    # the player logs in with it and has to choose an own password first
+    client.logout()
+    assert client.post(reverse("login"), {"username": "carla", "password": creds["password"]}).status_code == 302
+    assert client.get(reverse("home"))["Location"] == reverse("account_setup")
+    r = client.post(reverse("account_setup"), {"new_password1": "Floorball-2027!", "new_password2": "Floorball-2027!",
+                                               "email": ""})
+    assert r.status_code == 302
+    p.user.refresh_from_db()
+    assert not p.user.must_change_password and p.user.check_password("Floorball-2027!")
+    assert client.get(reverse("home")).status_code in (200, 302) and \
+        client.get(reverse("more")).status_code == 200
+    # organiser resets: shown once, emailed when there is an email
+    client.force_login(admin)
+    p.user.email = "carla@example.invalid"
+    p.user.save()
+    r = client.post(reverse("person_edit", args=[p.pk]), {"action": "set_password"})
+    creds = r.context["credentials"]
+    assert creds["emailed"] and len(mail.outbox) == 1 and creds["password"] in mail.outbox[0].body
+    p.user.refresh_from_db()
+    assert p.user.check_password(creds["password"]) and p.user.must_change_password
+
+
+def test_quick_add_player_with_login_for_admins(client, demo, admin):
+    team = demo.teams.first()
+    client.force_login(admin)
+    r = client.post(reverse("team_players", args=[team.pk]),
+                    {"action": "quick", "first_name": "Dora", "last_name": "Quick", "create_login": "on"})
+    assert r.status_code == 200 and r.context["credentials"]["username"].startswith("dora")
+    assert TeamPlayer.objects.filter(team=team, person__first_name="Dora", person__user__isnull=False).exists()

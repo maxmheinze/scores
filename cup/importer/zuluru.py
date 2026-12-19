@@ -47,6 +47,26 @@ class Report:
         return "Imported:\n" + counts + ("\n\nNotes:\n- " + "\n- ".join(self.lines) if self.lines else "")
 
 
+def login_from_zuluru(u: dict, is_admin: bool, aware=None) -> "User":
+    """Create a login from a Zuluru users row: same user name and password, the email if it is free
+    (logins without email were made by organisers for players who never signed up)."""
+    from ..models.people import make_username
+
+    email = (u["email"] or "").strip().lower() or None
+    if email and User.objects.filter(email=email).exists():
+        email = None
+    username = clean_username(u["user_name"])
+    if not username or User.objects.filter(username__iexact=username).exists():
+        username = make_username(fallback=email or "")
+    user = User(email=email, username=username, legacy_id=u["id"], is_staff=is_admin, is_superuser=is_admin,
+                must_change_password=bool(u["force_password_change"]))
+    user.password = ZuluruBcryptHasher.from_php_hash(u["password"]) if u["password"] else "!"
+    if u["last_login"] and aware:
+        user.last_login = aware(u["last_login"])
+    user.save()
+    return user
+
+
 def clean_username(name) -> str | None:
     """Zuluru user names become a second way to log in (people have them in their password managers)."""
     name = (name or "").strip()
@@ -104,22 +124,9 @@ class ZuluruImporter:
             u = users.get(p["user_id"])
             if not u:
                 continue
-            email = (u["email"] or "").strip().lower()
-            if not email and "@" in (u["user_name"] or ""):
-                email = u["user_name"].strip().lower()
-            if not email:
-                self.report.counts["people without email (no login)"] += 1
-                continue
-            if User.objects.filter(email=email).exists():
-                self.report.add(f"Duplicate email skipped for person #{p['id']}")
-                continue
-            is_admin = p["id"] in admins
-            user = User(email=email, legacy_id=u["id"], is_staff=is_admin, is_superuser=is_admin,
-                        username=clean_username(u["user_name"]))
-            user.password = ZuluruBcryptHasher.from_php_hash(u["password"]) if u["password"] else "!"
-            if u["last_login"]:
-                user.last_login = self.aware(u["last_login"])
-            user.save()
+            user = login_from_zuluru(u, p["id"] in admins, self.aware)
+            if user.email is None and (u["email"] or "").strip():
+                self.report.add(f"Email of person #{p['id']} already used by another login: kept without email")
             person.user = user
             person.save(update_fields=["user"])
             self.user_map[u["id"]] = user

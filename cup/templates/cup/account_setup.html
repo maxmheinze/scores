@@ -1,0 +1,11 @@
+{% extends "cup/base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><div><h1>{% translate "Choose your password" %}</h1><div class="sub">{% translate "User name" %} <strong>{{ user.username }}</strong></div></div></div>
+<form method="post" class="card-app" style="max-width:440px">{% csrf_token %}
+  <p class="helptext mt-0">{% translate "You logged in with a password from an organiser. Choose your own one now." %}</p>
+  <input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
+  {% for f in form %}<div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% if f.name == "email" and f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endfor %}
+  <button class="btn btn-yellow w-100">{% translate "Save password" %}</button>
+</form>
+<form method="post" action="{% url 'logout' %}" class="mt-3">{% csrf_token %}<button class="btn btn-ghost btn-sm">{% translate "Log out" %}</button></form>
+{% endblock %}

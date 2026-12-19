@@ -2,6 +2,11 @@
 {% block content %}
 <div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'people' %}"><i class="bi bi-arrow-left"></i> {% translate "Back to people" %}</a></div>
 <div class="page-head"><div><h1>{{ person.full_name|default:"New person" }}</h1></div></div>
+{% if credentials %}<div class="card-app credentials mb-3" role="status">
+  <h3 class="mt-0">{% if credentials.new %}{% translate "Login created" %}{% else %}{% translate "New password set" %}{% endif %}</h3>
+  <dl class="mb-2"><dt>{% translate "User name" %}</dt><dd><code>{{ credentials.username }}</code></dd><dt>{% translate "Password" %}</dt><dd><code>{{ credentials.password }}</code></dd></dl>
+  <p class="helptext mb-0">{% translate "Shown only this once: send it to the person now (e.g. in the team chat). At the first login they choose their own password." %}{% if credentials.emailed %} {% blocktranslate with email=credentials.email %}Also sent to {{ email }}.{% endblocktranslate %}{% endif %}</p>
+</div>{% endif %}
 <div class="row g-3">
   <div class="col-lg-6"><form method="post" enctype="multipart/form-data" class="card-app">{% csrf_token %}<input type="hidden" name="action" value="save">
     {% for f in form %}<div class="mb-2"><label class="form-label">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endfor %}
@@ -13,9 +18,20 @@
     {% endif %}
     <button class="btn btn-yellow">{% translate "Save" %}</button>
   </form>
-  {% if person.user.username %}<p class="helptext mt-2">{% translate "Logs in with the email or the user name" %} <strong>{{ person.user.username }}</strong>.</p>{% endif %}
-  {% if person.user %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="reset"><button class="btn btn-sm btn-ghost">{% translate "Send password reset email" %}</button></form>{% endif %}
-  {% if person.pk and not person.user %}<form method="post" class="card-app mt-3 d-flex gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="invite"><div class="flex-grow-1"><label class="form-label">{% translate "Invite to set up a login" %}</label><input class="form-control" type="email" name="email" required></div><button class="btn btn-ghost">{% translate "Send" %}</button></form>{% endif %}
+  {% if person.pk %}<div class="card-app mt-3"><h3 class="mt-0">{% translate "Login" %}</h3>
+  {% if person.user %}
+    <p class="mb-2">{% translate "User name" %} <strong>{{ person.user.username }}</strong> · {% if person.user.email %}{{ person.user.email }}{% else %}<span class="muted">{% translate "no email" %}</span>{% endif %}
+    {% if person.user.must_change_password %}<br><span class="helptext">{% translate "Has not chosen an own password yet (asked at the next login)." %}</span>{% endif %}</p>
+    <form method="post" data-confirm="{% blocktranslate with n=person.user.username %}Set a new password for {{ n }}? The current one stops working.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="set_password">
+      <button class="btn btn-sm btn-ghost"><i class="bi bi-key"></i> {% translate "Reset password" %}</button>
+      <span class="helptext">{% if person.user.email %}{% translate "The new password is shown here once and sent to the email." %}{% else %}{% translate "The new password is shown here once, to pass on." %}{% endif %}</span>
+    </form>
+  {% else %}
+    <p class="helptext mt-0">{% translate "No login yet. With an email the person sets the password; without one you get a user name and password to pass on (e.g. in the team chat)." %}</p>
+    <form method="post" class="d-flex gap-2 align-items-end mb-2">{% csrf_token %}<input type="hidden" name="action" value="invite"><div class="flex-grow-1"><label class="form-label">{% translate "Invite by email" %}</label><input class="form-control" type="email" name="email" required></div><button class="btn btn-ghost">{% translate "Send" %}</button></form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="create_login"><button class="btn btn-sm btn-ghost"><i class="bi bi-person-plus"></i> {% translate "Create login without email" %}</button></form>
+  {% endif %}
+  </div>{% endif %}
   {% if invitations %}<p class="helptext mt-2">{% translate "Invitations:" %} {% for i in invitations %}{{ i.email }} ({% if i.used_at %}{% translate "used" %}{% elif i.is_valid %}{% translate "open" %}{% else %}{% translate "expired" %}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   </div>
   {% if person.pk %}
@@ -24,7 +40,7 @@
     <form method="post" class="card-app mt-3" data-confirm="{% blocktranslate with n=person.full_name %}Merge the chosen person into {{ n }}? This cannot be undone.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="merge">
       <h3 class="mt-0">{% translate "Merge a duplicate" %}</h3>
       <p class="helptext">{% translate "Moves teams, goals, penalties and the login of the duplicate to this person, then deletes the duplicate." %}</p>
-      <select class="form-select mb-2" name="other"><option value="">{% translate "choose…" %}</option>{% for c in candidates %}<option value="{{ c.pk }}">{{ c.full_name }} (#{{ c.pk }}{% if c.user %}, {{ c.user.email }}{% endif %})</option>{% endfor %}</select>
+      <select class="form-select mb-2" name="other"><option value="">{% translate "choose…" %}</option>{% for c in candidates %}<option value="{{ c.pk }}">{{ c.full_name }} (#{{ c.pk }}{% if c.user %}, {{ c.user.username }}{% endif %})</option>{% endfor %}</select>
       <input class="form-control mb-2" name="other" placeholder="{% translate '…or person number (#)' %}" inputmode="numeric">
       <button class="btn btn-sm btn-danger-soft">{% translate "Merge" %}</button>
     </form>

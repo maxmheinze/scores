@@ -30,12 +30,12 @@ def devbar(request):
     t = page_tournament(request) or current_tournament(request.user)
     personas = [("anon", "Visitor (not logged in)")]
     for u in User.objects.filter(is_staff=True, is_active=True)[:3]:
-        name = u.person.full_name if hasattr(u, "person") else u.email
+        name = u.person.full_name if hasattr(u, "person") else u.username
         personas.append((str(u.pk), f"Admin · {name}"))
     if t:
         officials = Official.objects.filter(tournament=t).select_related("team__club", "user__person")
         for o in sorted(officials, key=lambda o: o.team.display_name):
-            name = o.user.person.full_name if hasattr(o.user, "person") else o.user.email
+            name = o.user.person.full_name if hasattr(o.user, "person") else o.user.username
             personas.append((str(o.user_id), f"Official · {o.team.short} · {name}"))
         official_ids = {o.user_id for o in officials}
         seen = set()

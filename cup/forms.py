@@ -90,7 +90,7 @@ class ClubForm(forms.ModelForm):
 
 class PersonForm(forms.ModelForm):
     email = forms.EmailField(required=False, label=gettext_lazy("Email"),
-                             help_text=gettext_lazy("Needed to log in. An invitation is sent when set."))
+                             help_text=gettext_lazy("Optional. For someone without a login, an invitation to set one up is sent."))
 
     class Meta:
         model = Person
@@ -104,6 +104,7 @@ class QuickPlayerForm(forms.Form):
     number = forms.IntegerField(required=False, min_value=0, max_value=999, label=gettext_lazy("Number"))
     email = forms.EmailField(required=False, label=gettext_lazy("Email"),
                              help_text=gettext_lazy("Optional: sends an invitation to set up a login"))
+    create_login = forms.BooleanField(required=False, label=gettext_lazy("Without email: create a login (user name and password are shown once, to pass on)"))
 
 
 class GameEditForm(forms.ModelForm):

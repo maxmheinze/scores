@@ -5,6 +5,6 @@
   <a class="btn btn-yellow ms-auto" href="{% url 'person_new' %}"><i class="bi bi-plus"></i> {% translate "New person" %}</a></div>
 <form class="mb-3" method="get"><input class="form-control" name="q" value="{{ q }}" placeholder="{% translate 'Search name or email' %}"></form>
 <div class="card-app"><ul class="list">
-{% for p in people %}<li><span class="grow"><a class="text-reset fw-semibold" href="{% url 'person_edit' p.pk %}">{{ p.full_name }}</a> <span class="muted small">{% if p.user %}{{ p.user.email }}{% if p.user.is_staff %} {% translate "· admin" %}{% endif %}{% if not p.user.is_active %} {% translate "· disabled" %}{% endif %}{% else %}{% translate "no login" %}{% endif %}</span></span></li>{% empty %}<li class="muted">{% translate "Nobody found." %}</li>{% endfor %}
+{% for p in people %}<li><span class="grow"><a class="text-reset fw-semibold" href="{% url 'person_edit' p.pk %}">{{ p.full_name }}</a> <span class="muted small">{% if p.user %}{{ p.user.username }}{% if p.user.email %} · {{ p.user.email }}{% endif %}{% if p.user.is_staff %} {% translate "· admin" %}{% endif %}{% if not p.user.is_active %} {% translate "· disabled" %}{% endif %}{% else %}{% translate "no login" %}{% endif %}</span></span></li>{% empty %}<li class="muted">{% translate "Nobody found." %}</li>{% endfor %}
 </ul></div>
 {% endblock %}

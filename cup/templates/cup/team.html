@@ -20,6 +20,6 @@
     <td>{{ line.goals|default:0 }}</td><td>{{ line.assists|default:0 }}</td><td class="pts">{{ line.points|default:0 }}</td><td>{{ line.pim|default:0 }}</td>
   </tr>{% empty %}<tr><td colspan="6" class="muted">{% translate "No players listed yet." %}</td></tr>{% endfor %}</tbody>
 </table></div>
-{% if officials and full_names %}<p class="notes">{% translate "Officials" %}: {% for o in officials %}{% if o.user.person %}{{ o.user.person.full_name }}{% else %}{{ o.user.email }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if officials and full_names %}<p class="notes">{% translate "Officials" %}: {% for o in officials %}{% if o.user.person %}{{ o.user.person.full_name }}{% else %}{{ o.user.username }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 </div>
 {% endblock %}
