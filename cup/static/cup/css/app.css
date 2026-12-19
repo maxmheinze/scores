@@ -327,3 +327,7 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .tb-line abbr { text-decoration: none; cursor: help; }
 .chip-now { border-color: rgba(243, 246, 17, .55); color: var(--yellow, #f3f611); font-weight: 600; }
 #now { scroll-margin-top: 90px; }
+/* player page */
+.medal-gold { color: #d4a72c; } .medal-silver { color: #9aa4b1; } .medal-bronze { color: #b0713a; }
+.table-app tfoot th { border-top: 2px solid var(--line, #ddd); font-weight: 700; }
+a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decoration: underline; }

@@ -261,3 +261,43 @@ def test_penalty_label_uses_tournament_minutes():
     assert penalty_label("minor", 0, minor=1) == "1 min"
     assert penalty_label("double", 1, minor=1) == "1+1 Min."
     assert penalty_label("personal", 0, personal=5) == "5 min personal"
+
+
+def test_partial_round_robin():
+    from collections import Counter
+
+    from cup.engine.scheduling import partial_round_robin
+
+    for n, k in [(11, 6), (12, 5), (36, 8), (8, 4), (6, 3)]:
+        rounds = partial_round_robin(list(range(1, n + 1)), k)
+        games = [g for rnd in rounds for g in rnd]
+        assert len(games) == n * k // 2
+        assert set(Counter(t for g in games for t in g).values()) == {k}
+        assert len({frozenset(g) for g in games}) == len(games)  # nobody meets twice
+        assert all(len({t for g in rnd for t in g}) == 2 * len(rnd) for rnd in rounds)  # once per round
+        home = Counter(g[0] for g in games)
+        assert max(home.values()) - min(home.values()) <= 1
+    # odd × odd: one team plays one game fewer
+    games = [g for rnd in partial_round_robin(list(range(11)), 5) for g in rnd]
+    assert sorted(Counter(t for g in games for t in g).values()) == [4] + [5] * 10
+    # as many games as opponents = full round robin
+    assert len([g for rnd in partial_round_robin(list(range(6)), 5) for g in rnd]) == 15
+
+
+def test_alltime_ranking_per_game_and_head_to_head():
+    from cup.engine.alltime import AllTimeGame, alltime_table
+
+    G = AllTimeGame
+    games = [
+        G(1, 2, 3, 1, "reg", "3-1-0", 1),  # 1 beats 2
+        G(2, 3, 2, 0, "reg", "3-1-0", 1),  # 2 beats 3
+        G(3, 1, 1, 0, "reg", "3-1-0", 1),  # 3 beats 1 → all 3 pts, 1 game won each
+        G(4, 5, 1, 1, "reg", "3-1-0", 2, 2, 0),
+    ]
+    rows = alltime_table(games)
+    order = [r.club for r in rows]
+    assert order[:3] == [1, 2, 3]  # equal points per game, so +/- decides
+    r1, r2, r3 = rows[:3]
+    assert (r1.gd, r2.gd, r3.gd) == (1, 0, -1)
+    # 4 and 5 equal in everything incl. head-to-head: fewer PIM decides (5 has none)
+    assert order[3:] == [5, 4] and rows[3].rank == 4 and rows[4].rank == 5

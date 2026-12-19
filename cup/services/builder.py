@@ -7,7 +7,8 @@ from datetime import datetime, timedelta
 
 from django.db import transaction
 
-from ..engine.scheduling import DutyGame, PlannedGame, assign_duties, place_games, round_robin, slot_times
+from ..engine.scheduling import (DutyGame, PlannedGame, assign_duties, partial_round_robin, place_games,
+                                 round_robin, slot_times)
 from ..models import Bracket, Game, Group, GroupSlot, Matchup, Source, Stage, Team, Tournament
 from ..models.tournaments import cross_label, ordinal
 from .state import TournamentState, refresh
@@ -297,13 +298,23 @@ def _group_code(group: Group, n: int) -> str:
     return f"{group.name[:3]}{n}"
 
 
+def seed_order(group: Group) -> list[int]:
+    """The group's positions, strongest first: by the teams' seeds (Teams step), else by position."""
+    slots = list(group.slots.select_related("source__team"))
+    return [s.position for s in sorted(slots, key=lambda s: (
+        (s.source.team.seed or 999) if s.source.kind == Source.TEAM and s.source.team else 999, s.position))]
+
+
 def create_group_games(group: Group) -> int:
     """(Re)create the round-robin games of a group. Played games are kept."""
     if group.schedule == "manual":
         return 0
     t = group.stage.tournament
     positions = [s.position for s in group.slots.all()]
-    rounds = round_robin(positions, double=group.schedule == "double")
+    if group.schedule == "partial":
+        rounds = partial_round_robin(seed_order(group), group.games_per_team or 0)
+    else:
+        rounds = round_robin(positions, double=group.schedule == "double")
     wanted = sorted((h, a) for pairs in rounds for h, a in pairs)
     existing = sorted((g.home_source.rank, g.away_source.rank) for g in group.games.select_related(
         "home_source", "away_source") if g.home_source and g.away_source)

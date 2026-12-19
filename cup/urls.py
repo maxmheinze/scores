@@ -7,6 +7,7 @@ urlpatterns = [
     path("", public.home, name="home"),
     path("cups/", public.archive, name="archive"),
     path("more/", public.more, name="more"),
+    path("alltime/", public.alltime, name="alltime"),
     path("t/<slug:slug>/", public.games, name="games"),
     path("t/<slug:slug>/standings/", public.standings, name="standings"),
     path("t/<slug:slug>/stats/", public.stats, name="stats"),

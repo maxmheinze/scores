@@ -1,0 +1,30 @@
+{% extends "cup/base.html" %}{% load i18n cup %}
+{% block title %}{% translate "All-time standings" %} · Spital Cup{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% translate "All-time standings" %}</h1><div class="sub">{% blocktranslate count n=cups %}{{ n }} cup{% plural %}{{ n }} cups{% endblocktranslate %}</div></div></div>
+<div class="d-flex gap-2 flex-wrap mb-3 align-items-center">
+  <div class="seg" role="group" aria-label="{% translate 'Games' %}">
+    <a class="{% if not playoffs %}active{% endif %}" href="?series={{ series|urlencode }}">{% translate "Group stage" %}</a>
+    <a class="{% if playoffs %}active{% endif %}" href="?series={{ series|urlencode }}&amp;scope=all">{% translate "With playoffs" %}</a>
+  </div>
+  {% if all_series|length > 1 %}
+  <div class="chips">{% for s in all_series %}<a class="chip {% if s == series %}active{% endif %}" href="?series={{ s|urlencode }}{% if playoffs %}&amp;scope=all{% endif %}">{{ s }}</a>{% endfor %}<a class="chip {% if series == 'all' %}active{% endif %}" href="?series=all{% if playoffs %}&amp;scope=all{% endif %}">{% translate "All series" %}</a></div>
+  {% endif %}
+</div>
+{% if rows %}
+<div class="table-wrap"><table class="table-app">
+  <thead><tr><th></th><th class="team-cell">{% translate "Club" %}</th><th class="hide-sm">{% translate "Cups" %}</th><th>{% translate "GP" %}</th><th class="hide-sm">W</th><th class="hide-sm">T</th><th class="hide-sm">L</th><th class="hide-sm">{% translate "Goals" %}</th><th class="hide-sm">+/-</th><th class="hide-sm">{% translate "Pts" %}</th><th>{% translate "Pts/game" %}</th><th>{% translate "GF/game" %}</th><th>{% translate "GA/game" %}</th></tr></thead>
+  <tbody>{% for row, club in rows %}<tr>
+    <td class="rank">{{ row.rank }}{% if row.shared %}={% endif %}</td>
+    <td class="team-cell"><a href="{% url 'club' club.slug %}">{% if club.logo %}{% logo url=club.logo.url name=club.name size='sm' %}{% else %}{% logo name=club.name size='sm' %}{% endif %}<span>{{ club.name }}</span></a></td>
+    <td class="hide-sm">{{ row.cups|length }}</td><td>{{ row.gp }}</td>
+    <td class="hide-sm">{{ row.wins }}</td><td class="hide-sm">{{ row.t }}</td><td class="hide-sm">{{ row.losses }}</td>
+    <td class="hide-sm">{{ row.gf }}:{{ row.ga }}</td><td class="hide-sm">{% if row.gd > 0 %}+{% endif %}{{ row.gd }}</td><td class="hide-sm">{{ row.pts }}</td>
+    <td class="pts">{{ row.pts_pg|floatformat:2 }}</td><td>{{ row.gf_pg|floatformat:2 }}</td><td>{{ row.ga_pg|floatformat:2 }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+<p class="notes">{% translate "Ranked by points per game (each cup with its own points system), then per game: +/-, goals scored, head-to-head (points, +/-, goals), fewer penalty minutes. Wins and losses include overtime and shootouts." %}{% if not playoffs %} {% translate "Group stage only; placement round robins count as playoffs." %}{% endif %}</p>
+{% else %}
+<p class="muted">{% translate "No finished games yet." %}</p>
+{% endif %}
+{% endblock %}

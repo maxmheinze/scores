@@ -149,7 +149,8 @@ class Stage(models.Model):
 
 
 class Group(models.Model):
-    SCHEDULES = [("single", gettext_lazy("Single round robin")), ("double", gettext_lazy("Double round robin")), ("manual", gettext_lazy("Manual"))]
+    SCHEDULES = [("single", gettext_lazy("Single round robin")), ("double", gettext_lazy("Double round robin")),
+                 ("partial", gettext_lazy("Partial round robin")), ("manual", gettext_lazy("Manual"))]
 
     stage = models.ForeignKey(Stage, on_delete=models.CASCADE, related_name="groups")
     name = models.CharField(max_length=40)
@@ -157,6 +158,8 @@ class Group(models.Model):
     rink = models.ForeignKey(Rink, null=True, blank=True, on_delete=models.SET_NULL,
                              help_text="Always play on this rink (optional)")
     schedule = models.CharField(max_length=10, choices=SCHEDULES, default="single")
+    games_per_team = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Partial round robin: games per team (opponents follow the seeds)")
     rules = models.JSONField(default=dict, blank=True)
     manual_order = models.JSONField(default=list, blank=True,
                                     help_text="Team ids in order, only to settle a tie nothing else separates")

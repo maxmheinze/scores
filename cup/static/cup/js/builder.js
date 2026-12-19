@@ -28,6 +28,22 @@
     });
   }
 
+  // ---- Teams step: fill in seeds from Elo or the all-time table ----
+  document.querySelectorAll("[data-seed-from]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const by = btn.dataset.seedFrom;
+      const items = Array.from(document.querySelectorAll("li[data-elo]")).filter((li) => li.querySelector("input[name^=seed_]"));
+      const elo = (li) => -parseFloat(li.dataset.elo || "0");
+      const rank = (li) => { const v = by === "elo" ? "" : li.dataset[by]; return v ? parseInt(v, 10) : 9999; };
+      items.sort((a, b) => rank(a) - rank(b) || elo(a) - elo(b) || a.dataset.name.localeCompare(b.dataset.name));
+      items.forEach((li, i) => {
+        const input = li.querySelector("input[name^=seed_]");
+        input.value = i + 1;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    });
+  });
+
   // ---- Group board: drag teams between groups ----
   const board = document.getElementById("board");
   if (board) {

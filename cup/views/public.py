@@ -262,23 +262,63 @@ def club_detail(request, slug):
 
 
 def player_detail(request, pk):
+    """A player's history: teams per cup with place and scoring."""
+    from ..engine.penalties import penalty_minutes
+    from ..models import GameEvent
+
     person = get_object_or_404(Person, pk=pk)
-    entries = person.team_entries.select_related("team__tournament", "team__club").order_by("-team__tournament__date")
-    if not policies.is_admin(request.user):
-        entries = entries.filter(team__tournament__published=True)
-    per_cup = []
-    for entry in entries:
-        lines = player_stats(Q(game__tournament=entry.team.tournament) & (Q(player=person) | Q(assist=person)))
-        line = next((li for li in lines if li.person.id == person.id), None)
-        per_cup.append((entry, line))
-    total = {
-        "goals": sum(li.goals for _, li in per_cup if li),
-        "assists": sum(li.assists for _, li in per_cup if li),
-        "pim": sum(li.pim for _, li in per_cup if li),
-    }
+    visible = Tournament.objects.all() if policies.is_admin(request.user) else Tournament.objects.filter(published=True)
+    entries = {e.team_id: e for e in person.team_entries.filter(team__tournament__in=visible)}
+    events = list(GameEvent.objects.filter(Q(player=person) | Q(assist=person), deleted_at__isnull=True,
+                                           game__tournament__in=visible).select_related("game__tournament"))
+    team_ids = set(entries) | {e.team_id for e in events}
+    teams = Team.objects.filter(pk__in=team_ids).select_related("tournament", "club")
+    rows = []
+    for team in sorted(teams, key=lambda tm: tm.tournament.date, reverse=True):
+        t = team.tournament
+        rules = t.effective_rules
+        mine = [e for e in events if e.team_id == team.id]
+        goals = [e for e in mine if e.kind == GameEvent.GOAL and e.player_id == person.id]
+        state = TournamentState(t)
+        place = next((p for p, tm, _fin in state.final_ranking if tm.id == team.id), None)
+        rows.append({
+            "team": team, "t": t, "entry": entries.get(team.id), "place": place,
+            "gp": sum(1 for g in state.games if g.is_final and team.id in (g.home_team_id, g.away_team_id)),
+            "goals": len(goals),
+            "assists": sum(1 for e in mine if e.kind == GameEvent.GOAL and e.assist_id == person.id),
+            "ppg": sum(1 for e in goals if e.strength == "pp"),
+            "shg": sum(1 for e in goals if e.strength == "sh"),
+            "pim": sum(penalty_minutes(e.penalty_type, rules.minor_minutes, rules.major_minutes, rules.personal_minutes)
+                       for e in mine if e.kind == GameEvent.PENALTY and e.player_id == person.id),
+        })
+    for r in rows:
+        r["points"] = r["goals"] + r["assists"]
+    total = {k: sum(r[k] for r in rows) for k in ("gp", "goals", "assists", "points", "ppg", "shg", "pim")}
+    clubs = []
+    for r in reversed(rows):
+        if r["team"].club not in clubs:
+            clubs.append(r["team"].club)
     return render(request, "cup/player.html", {
-        "person": person, "per_cup": per_cup, "total": total, "now": clock.now(),
-        "name": person.name_for(request.user),
+        "person": person, "rows": rows, "total": total, "clubs": clubs, "now": clock.now(),
+        "name": person.name_for(request.user), "medal": {1: "gold", 2: "silver", 3: "bronze"},
+    })
+
+
+def alltime(request):
+    """All-time standings of all clubs, group stage only or with playoffs."""
+    from ..services.alltime import alltime_rows, visible_tournaments
+
+    all_series = list(visible_tournaments(request.user).exclude(series="").values_list("series", flat=True)
+                      .order_by("series").distinct())
+    default = "Spital Cup" if "Spital Cup" in all_series else (all_series[0] if all_series else "")
+    series = request.GET.get("series", default)
+    if series not in all_series and series != "all":
+        series = default
+    playoffs = request.GET.get("scope") == "all"
+    tournaments = visible_tournaments(request.user, None if series == "all" else series)
+    return render(request, "cup/alltime.html", {
+        "rows": alltime_rows(tournaments, playoffs), "playoffs": playoffs, "series": series,
+        "all_series": all_series, "cups": tournaments.count(), "tab": "more", "now": clock.now(),
     })
 
 

@@ -323,3 +323,72 @@ def test_printouts_and_csv_for_admins_only(client, demo, admin):
     res = client.get(reverse("manage_game_scoresheet", args=[game.pk]))
     assert res.status_code == 200 and res.content.startswith(b"%PDF")
     assert client.get(url("nope.txt")).status_code == 404
+
+
+def test_partial_round_robin_group(client, demo, admin):
+    """One group of all 10 demo teams, 5 games each, opponents spread over the seeds."""
+    from collections import Counter
+
+    from cup.models import Group, Stage
+
+    client.force_login(admin)
+    stage = Stage.objects.filter(tournament=demo, kind=Stage.GROUPS).first()
+    Game.objects.filter(tournament=demo).delete()
+    stage.groups.all().delete()
+    url = reverse("manage_groups", args=[demo.slug])
+    client.post(url, {"action": "draw", "count": 1})
+    g = Group.objects.get(stage=stage)
+    client.post(url, {"action": "settings", "group": g.id, "name": "A", "schedule": "partial", "games_per_team": "5"})
+    g.refresh_from_db()
+    assert g.schedule == "partial" and g.games_per_team == 5
+    client.post(url, {"action": "games"})
+    state = TournamentState(demo)
+    games = state.games_in_group(g.id)
+    assert len(games) == 25
+    count = Counter(t for x in games for t in (x.home_team_id, x.away_team_id))
+    assert set(count.values()) == {5}
+    assert len({frozenset((x.home_team_id, x.away_team_id)) for x in games}) == 25
+    # without a number of games it is refused
+    client.post(url, {"action": "settings", "group": g.id, "name": "A", "schedule": "partial", "games_per_team": ""})
+    g.refresh_from_db()
+    assert g.games_per_team == 5
+
+
+def test_alltime_and_player_pages(client, demo, admin):
+    from devtools.simulate import simulate_next
+
+    simulate_next(demo, 60, random.Random(3))
+    r = client.get(reverse("alltime") + "?series=Demo")
+    assert r.status_code == 200
+    rows = r.context["rows"]
+    assert len(rows) == 10 and rows[0][0].rank == 1
+    ppg = [row.pts_pg for row, _ in rows]
+    assert ppg == sorted(ppg, reverse=True)
+    group_gp = sum(row.gp for row, _ in rows)
+    rows_all = client.get(reverse("alltime") + "?series=Demo&scope=all").context["rows"]
+    assert sum(row.gp for row, _ in rows_all) > group_gp  # playoff games count too
+    # player page: history per cup with scoring
+    scorer = GameEvent.objects.filter(game__tournament=demo, kind=GameEvent.GOAL, player__isnull=False).first().player
+    r = client.get(reverse("player", args=[scorer.pk]))
+    assert r.status_code == 200
+    row = r.context["rows"][0]
+    assert row["t"] == demo and row["goals"] >= 1 and row["gp"] >= 1 and row["place"]
+    # game page links the players
+    game = GameEvent.objects.filter(game__tournament=demo, player=scorer).first().game
+    assert reverse("player", args=[scorer.pk]) in client.get(reverse("game", args=[game.pk])).content.decode()
+
+
+def test_seed_suggestions_on_teams_step(client, demo, admin):
+    from devtools.simulate import simulate_next
+
+    simulate_next(demo, 60, random.Random(5))
+    nxt = Tournament.objects.create(name="Next cup", series="Demo", date=demo.date + timedelta(days=30))
+    for tm in demo.teams.all():
+        nxt.teams.create(club=tm.club)
+    client.force_login(admin)
+    r = client.get(reverse("manage_teams", args=[nxt.slug]))
+    assert r.status_code == 200
+    hints = [h for _, team, h in r.context["clubs"] if team]
+    assert len(hints) == 10 and all(h["reg"] for h in hints) and all(h["all"] for h in hints)
+    assert len({round(h["elo"]) for h in hints}) > 1
+    assert 'data-seed-from="elo"' in r.content.decode()

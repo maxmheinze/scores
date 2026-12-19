@@ -34,7 +34,9 @@
       <div class="d-flex gap-2 mb-2"><div class="flex-grow-1"><label class="form-label">{% translate "Name" %}</label><input class="form-control form-control-sm" name="name" value="{{ x.g.name }}"></div>
       <div><label class="form-label">{% translate "Rink" %}</label><select class="form-select form-select-sm" name="rink"><option value="">{% translate "any" %}</option>{% for r in rinks %}<option value="{{ r.id }}" {% if r.id == x.g.rink_id %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div></div>
       <label class="form-label">{% translate "Schedule" %}</label>
-      <select class="form-select form-select-sm mb-2" name="schedule">{% for k, label in schedules %}<option value="{{ k }}" {% if k == x.g.schedule %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <div class="d-flex gap-2 mb-2 align-items-start"><select class="form-select form-select-sm" name="schedule">{% for k, label in schedules %}<option value="{{ k }}" {% if k == x.g.schedule %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <input class="form-control form-control-sm" style="width:84px" name="games_per_team" value="{{ x.g.games_per_team|default:'' }}" inputmode="numeric" placeholder="{% translate 'games' %}" title="{% translate 'Partial round robin: games per team' %}"></div>
+      {% if x.g.schedule == "partial" %}<p class="helptext mt-0">{% blocktranslate count n=x.g.games_per_team|default:0 %}Each team plays {{ n }} game. Opponents follow the seeds (Teams step): every team gets a similar mix of stronger and weaker opponents.{% plural %}Each team plays {{ n }} games. Opponents follow the seeds (Teams step): every team gets a similar mix of stronger and weaker opponents.{% endblocktranslate %}</p>{% endif %}
       <details class="mb-2"><summary>{% translate "Rules for this group" %}{% if x.g.rules %} ({% blocktranslate count n=x.g.rules|length %}{{ n }} changed{% plural %}{{ n }} changed{% endblocktranslate %}){% endif %}</summary>
         <div class="row g-2 mt-1">{% for f in x.rules_form %}<div class="col-6"><label class="form-label">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
       </details>

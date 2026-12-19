@@ -3,6 +3,7 @@
 <div class="page-head"><h1>{% translate "More" %}</h1></div>
 <div class="card-app"><ul class="list">
   {% if t %}<li><i class="bi bi-trophy"></i><a class="grow text-reset" href="{% url 'stats' t.slug %}">{% translate "Scorers" %}</a></li>{% endif %}
+  <li><i class="bi bi-bar-chart-steps"></i><a class="grow text-reset" href="{% url 'alltime' %}">{% translate "All-time standings" %}</a></li>
   <li><i class="bi bi-archive"></i><a class="grow text-reset" href="{% url 'archive' %}">{% translate "All cups" %}</a></li>
   {% if user.is_authenticated %}
   <li><i class="bi bi-person"></i><a class="grow text-reset" href="{% url 'account' %}">{% translate "My account" %}</a></li>

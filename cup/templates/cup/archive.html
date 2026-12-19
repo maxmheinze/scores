@@ -1,6 +1,6 @@
 {% extends "cup/base.html" %}{% load i18n %}
 {% block content %}
-<div class="page-head"><h1>{% translate "All cups" %}</h1></div>
+<div class="page-head"><div><h1>{% translate "All cups" %}</h1><div class="sub"><a href="{% url 'alltime' %}"><i class="bi bi-bar-chart-steps"></i> {% translate "All-time standings" %}</a></div></div></div>
 <div class="card-app"><ul class="list">
 {% for x in tournaments %}<li><span class="grow"><a class="fw-semibold" href="{% url 'games' x.slug %}">{{ x.name }}</a> <span class="muted small">{{ x.date|date:"j M Y" }}{% if x.venue %} · {{ x.venue }}{% endif %}{% if not x.published %} · {% translate "not published" %}{% endif %}</span></span><a class="small" href="{% url 'standings' x.slug %}">{% translate "Standings" %}</a></li>{% endfor %}
 </ul></div>

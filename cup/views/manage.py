@@ -151,7 +151,11 @@ def teams(request, slug):
     entries = {tm.club_id: tm for tm in Team.objects.filter(tournament=t)}
     clubs = [(c, entries.get(c.id)) for c in Club.objects.all()]
     clubs.sort(key=lambda x: (x[1] is None, not x[0].active, x[0].name))
-    return render(request, "cup/manage/teams.html", ctx_for(t, "teams", clubs=clubs, count=len(entries)))
+    from ..services.alltime import seed_suggestions
+
+    hints = seed_suggestions(t)
+    rows = [(c, team, hints[c.id]) for c, team in clubs]
+    return render(request, "cup/manage/teams.html", ctx_for(t, "teams", clubs=rows, count=len(entries)))
 
 
 @admin_required
@@ -223,6 +227,10 @@ def _groups_action(request, t, first, action):
         g.name = P.get("name", g.name).strip() or g.name
         g.rink_id = int(P["rink"]) if P.get("rink") else None
         g.schedule = P.get("schedule", g.schedule)
+        gpt = P.get("games_per_team", "")
+        g.games_per_team = max(1, min(int(gpt), 30)) if gpt.isdigit() else None
+        if g.schedule == "partial" and not g.games_per_team:
+            raise ValueError(_("Partial round robin: enter how many games each team plays."))
         rules_form = RulesForm(P, prefix=f"g{g.id}", inherit=True)
         if rules_form.is_valid():
             g.rules = rules_form.rules()

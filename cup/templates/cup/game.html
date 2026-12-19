@@ -47,7 +47,7 @@
   {% for team, players in lineups %}
   <div class="col-md-6"><div class="card-app">
     <div class="d-flex align-items-center gap-2 mb-2">{% logo team size='sm' %}<strong>{{ team.display_name }}</strong></div>
-    <ul class="list">{% for tp in players %}<li><span class="num">{{ tp.number|default:"" }}</span><span class="grow">{% if full_names %}{{ tp.person.full_name }}{% else %}{{ tp.person.public_name }}{% endif %}</span><span class="muted small">{{ tp.note }}</span></li>{% empty %}<li class="muted">{% translate "No players listed." %}</li>{% endfor %}</ul>
+    <ul class="list">{% for tp in players %}<li><span class="num">{{ tp.number|default:"" }}</span><a class="grow plink" href="{% url 'player' tp.person.pk %}">{% if full_names %}{{ tp.person.full_name }}{% else %}{{ tp.person.public_name }}{% endif %}</a><span class="muted small">{{ tp.note }}</span></li>{% empty %}<li class="muted">{% translate "No players listed." %}</li>{% endfor %}</ul>
   </div></div>
   {% endfor %}
 </div>

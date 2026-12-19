@@ -217,3 +217,78 @@ def _rebalance(games, result, count, playing, duty_slot) -> None:
                 break
         if not moved:
             return
+
+
+def partial_round_robin(teams: list, games_per_team: int) -> list[list[tuple]]:
+    """Everyone plays `games_per_team` games instead of everyone (like the new Champions League).
+
+    `teams` must be in seed order (strongest first). Teams sit on a circle in seed order and
+    play the teams at a few fixed distances, spread from near to far (e.g. 1, 3 and 5 places
+    away for 11 teams and 6 games). Every team gets the same mix: some similar, some stronger
+    and some weaker opponents. If teams × games is odd, one team plays one game fewer.
+    Returns rounds like round_robin (each team at most once per round)."""
+    players = list(teams)
+    n = len(players)
+    k = max(0, min(games_per_team, n - 1))
+    if n < 2 or k == 0:
+        return []
+    if k == n - 1:
+        return round_robin(players)
+    m = (n - 1) // 2  # distances 1..m give two opponents each
+    half = k // 2
+    distances = sorted({min(m, int(j * m / half + m / (2 * half)) + 1) for j in range(half)}) if half else []
+    i = 1
+    while len(distances) < half:  # (rounding collision, only for tiny groups)
+        if i not in distances:
+            distances.append(i)
+        i += 1
+    edges = []
+    for d in distances:
+        for a in range(n):
+            edges.append((a, (a + d) % n))
+    if k % 2:
+        if n % 2 == 0:  # the team straight across the circle
+            edges += [(a, a + n // 2) for a in range(n // 2)]
+        else:  # odd × odd: pair up as many as possible, one team misses a game
+            used = {frozenset(e) for e in edges}
+            free = set(range(n))
+            for d in range(m, 0, -1):
+                for a in range(n):
+                    b = (a + d) % n
+                    if a in free and b in free and frozenset((a, b)) not in used:
+                        edges.append((a, b))
+                        free -= {a, b}
+    # Along every distance each team is home once and away once; the extra game alternates.
+    regular = len(distances) * n
+    edges = edges[:regular] + [(a, b) if i % 2 == 0 else (b, a) for i, (a, b) in enumerate(edges[regular:])]
+    rounds = _split_rounds(edges)
+    return [[(players[a], players[b]) for a, b in rnd] for rnd in rounds]
+
+
+def _split_rounds(edges: list[tuple]) -> list[list[tuple]]:
+    """Split games into as few rounds as we can find (nobody twice in a round). Greedy, tried
+    with a few deterministic shuffles; the fewest rounds win."""
+    import random
+
+    best = None
+    for attempt in range(40):
+        rng = random.Random(attempt)
+        left = list(edges)
+        rounds = []
+        while left:
+            degree: dict = {}
+            for a, b in left:
+                degree[a] = degree.get(a, 0) + 1
+                degree[b] = degree.get(b, 0) + 1
+            order = sorted(left, key=lambda e: (-(degree[e[0]] + degree[e[1]]), rng.random()))
+            busy, rnd = set(), []
+            for a, b in order:
+                if a not in busy and b not in busy:
+                    rnd.append((a, b))
+                    busy |= {a, b}
+            for e in rnd:
+                left.remove(e)
+            rounds.append(rnd)
+        if best is None or len(rounds) < len(best):
+            best = rounds
+    return best

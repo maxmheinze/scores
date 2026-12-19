@@ -63,11 +63,11 @@
 <div class="row g-3 mt-1">
   <div class="col-md-6">
     <h2>{% translate "Top scorers" %}</h2>
-    <div class="card-app"><ul class="list">{% for line in scorers %}<li><span class="grow">{{ line.person.full_name }}</span><span class="fw-bold">{{ line.goals }}+{{ line.assists }}</span></li>{% empty %}<li class="muted">{% translate "No goals yet." %}</li>{% endfor %}</ul></div>
+    <div class="card-app"><ul class="list">{% for line in scorers %}<li><a class="grow plink" href="{% url 'player' line.person.pk %}">{{ line.person.full_name }}</a><span class="fw-bold">{{ line.goals }}+{{ line.assists }}</span></li>{% empty %}<li class="muted">{% translate "No goals yet." %}</li>{% endfor %}</ul></div>
   </div>
   <div class="col-md-6">
     <h2>{% translate "Players" %}</h2>
-    <div class="card-app"><ul class="list">{% for tp in players %}<li><span class="num">{{ tp.number|default:"" }}</span><span class="grow">{{ tp.person.full_name }}</span><span class="muted small">{{ tp.note }}</span></li>{% empty %}<li class="muted">{% translate "No players listed yet." %}</li>{% endfor %}</ul></div>
+    <div class="card-app"><ul class="list">{% for tp in players %}<li><span class="num">{{ tp.number|default:"" }}</span><a class="grow plink" href="{% url 'player' tp.person.pk %}">{{ tp.person.full_name }}</a><span class="muted small">{{ tp.note }}</span></li>{% empty %}<li class="muted">{% translate "No players listed yet." %}</li>{% endfor %}</ul></div>
   </div>
 </div>
 </div>

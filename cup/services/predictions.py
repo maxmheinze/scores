@@ -10,15 +10,18 @@ from ..models import Game, Team
 from .state import TournamentState
 
 
-def club_ratings(current=None) -> dict:
+def club_ratings(current=None, before=False) -> dict:
     """Ratings per club from all finished games up to the cup `current`, oldest first.
-    Games of `current` itself weigh much more (see engine/predict.py)."""
+    Games of `current` itself weigh much more (see engine/predict.py). before=True: only
+    earlier cups (as it stood when `current` started, e.g. for seeding)."""
     games = (Game.objects.filter(status=Game.FINISHED, home_score__isnull=False, home_team__isnull=False,
                                  away_team__isnull=False)
              .select_related("home_team", "away_team", "tournament")
              .order_by("tournament__date", "tournament_id", "start", "id"))
     if current is not None:
         games = games.filter(tournament__date__lte=current.date)
+        if before:
+            games = games.filter(tournament__date__lt=current.date)
     results = [(g.home_team.club_id, g.away_team.club_id, g.home_score, g.away_score, g.tournament_id)
                for g in games]
     ratings = predict.update_ratings({}, results, current=current.id if current else None)
