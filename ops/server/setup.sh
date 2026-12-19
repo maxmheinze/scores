@@ -22,6 +22,7 @@ MISSING=$(for p in python3-venv git rsync sqlite3; do dpkg -s "$p" >/dev/null 2>
 if [ -n "$MISSING" ]; then
   echo "installing: $MISSING (waits if automatic updates are running)"
   # no questions (needrestart would otherwise ask which services to restart, invisibly)
+  apt-get update -q -o DPkg::Lock::Timeout=300 >/dev/null
   DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l NEEDRESTART_SUSPEND=1 \
     apt-get install -y -q -o DPkg::Lock::Timeout=300 $MISSING
 else
