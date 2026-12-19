@@ -1,0 +1,6 @@
+# Spital Cup scores. Installed by ops/server/setup.sh. Times are UTC.
+SHELL=/bin/bash
+# nightly copy of the database and uploads (kept 14 days; Hetzner backups are the second layer)
+45 3 * * * scores /srv/scores/app/ops/snapshot.sh nightly >> /srv/scores/backups/backup.log 2>&1
+# remove expired logins
+15 4 * * * scores /srv/scores/venv/bin/python /srv/scores/app/manage.py clearsessions

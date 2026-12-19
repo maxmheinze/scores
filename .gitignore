@@ -16,3 +16,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .DS_Store
+
+# Local deploy settings (server address, key path)
+ops/deploy.env

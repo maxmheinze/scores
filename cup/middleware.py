@@ -16,3 +16,9 @@ class SecurityHeadersMiddleware:
             response.setdefault("Content-Security-Policy", self.CSP)
         response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         return response
+
+
+def client_ip(request) -> str:
+    """The visitor's IP for login rate limiting (django-axes). In production gunicorn only listens on
+    127.0.0.1 behind nginx, which sets X-Real-IP itself (a visitor can't fake it)."""
+    return request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "")

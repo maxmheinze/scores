@@ -1,0 +1,2 @@
+# Spital Cup scores: deploys (as user scores) may stop/start/restart the app, nothing else.
+scores ALL=(root) NOPASSWD: /usr/bin/systemctl restart scores, /usr/bin/systemctl stop scores, /usr/bin/systemctl start scores
