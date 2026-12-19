@@ -32,8 +32,8 @@ fi
 say "User and folders"
 id scores >/dev/null 2>&1 || useradd --system --home-dir "$R" --shell /bin/bash scores
 install -d -o scores -g scores -m 755 "$R" "$R/app"
-install -d -o scores -g www-data -m 710 "$R/data"           # nginx may pass through to media/, not read the database
-install -d -o scores -g www-data -m 2750 "$R/data/media"    # new uploads get group www-data (readable for nginx)
+install -d -o scores -g scores -m 711 "$R/data"         # others may pass through to media/ but not list it
+install -d -o scores -g scores -m 755 "$R/data/media"   # logos are public: nginx reads them directly
 install -d -o scores -g scores -m 700 "$R/backups" "$R/incoming" "$R/.ssh"
 [ -d "$R/repo.git" ] || sudo -u scores git init -q --bare -b main "$R/repo.git"
 [ -x "$R/venv/bin/python" ] || sudo -u scores python3 -m venv "$R/venv"

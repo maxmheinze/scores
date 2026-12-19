@@ -11,8 +11,8 @@ WorkingDirectory=/srv/scores/app
 ExecStart=/srv/scores/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8020 --workers 3 --timeout 30 --access-logfile - --error-logfile -
 Restart=always
 RestartSec=3
-# new files: not readable for other users (the media folder hands its group www-data to nginx)
-UMask=0027
+# uploads must be readable for nginx; the database is kept at 600 by the deploy scripts
+UMask=0022
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict

@@ -59,8 +59,8 @@ ops/snapshot.sh before-upload
 rm -rf $R/incoming/media && tar -xzf $R/incoming/media.tgz -C $R/incoming
 sudo systemctl stop scores
 rm -f $R/data/db.sqlite3-wal $R/data/db.sqlite3-shm
-mv $R/incoming/db.sqlite3 $R/data/db.sqlite3 && chmod 640 $R/data/db.sqlite3
-rsync -rlt --delete --chmod=D2750,F640 $R/incoming/media/ $R/data/media/
+mv $R/incoming/db.sqlite3 $R/data/db.sqlite3 && chmod 600 $R/data/db.sqlite3
+rsync -rlt --delete --chmod=D755,F644 $R/incoming/media/ $R/data/media/
 rm -rf $R/incoming/media $R/incoming/media.tgz
 $R/venv/bin/python manage.py migrate --noinput
 sudo systemctl start scores

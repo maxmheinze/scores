@@ -13,7 +13,7 @@ sudo systemctl stop scores
 gunzip -c "$SNAP" > "$R/data/db.sqlite3.restore"
 rm -f "$R/data/db.sqlite3-wal" "$R/data/db.sqlite3-shm"
 mv "$R/data/db.sqlite3.restore" "$R/data/db.sqlite3"
-chmod 640 "$R/data/db.sqlite3"
+chmod 600 "$R/data/db.sqlite3"
 "$R/venv/bin/python" manage.py migrate --noinput    # in case the snapshot is from older code
 sudo systemctl start scores
 echo "restored $SNAP"

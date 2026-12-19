@@ -14,7 +14,7 @@ ops/snapshot.sh "deploy-${REV:0:8}"
 $PY manage.py migrate --noinput
 $PY manage.py collectstatic --noinput -v0
 $PY manage.py check --deploy --fail-level WARNING
-chmod 640 "$R"/data/db.sqlite3* 2>/dev/null || true
+chmod 600 "$R"/data/db.sqlite3* 2>/dev/null || true
 
 sudo systemctl restart scores
 SITE=$(grep '^DJANGO_ALLOWED_HOSTS=' "$R/.env" | cut -d= -f2 | cut -d, -f1)
