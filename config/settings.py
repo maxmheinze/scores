@@ -47,6 +47,8 @@ DEV_TOOLS = env_bool("DEV_TOOLS", DEBUG)
 DATA_DIR = Path(env("DJANGO_DATA_DIR", str(BASE_DIR / "data")))
 
 INSTALLED_APPS = [
+    # first, so its templates (password reset and change pages, reset email) win over the admin's
+    "cup",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -54,7 +56,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "axes",
-    "cup",
 ]
 if DEV_TOOLS:
     INSTALLED_APPS.append("devtools")

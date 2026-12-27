@@ -660,3 +660,13 @@ def test_invitation_never_takes_over_someone_elses_login(client, admin, db):
     owner.user.refresh_from_db()
     other.refresh_from_db()
     assert owner.user.check_password("x-pass-123") and other.user is None
+
+
+def test_password_pages_use_the_site_templates_not_the_admins(client, db):
+    for name in ["password_reset", "password_change"]:
+        user = User.objects.create_user(email=f"{name}@example.invalid", password="x-pass-123")
+        client.force_login(user)
+        r = client.get(reverse(name))
+        names = [t.name for t in r.templates]
+        assert "cup/base.html" in names and "admin/base.html" not in names, name
+        client.logout()
