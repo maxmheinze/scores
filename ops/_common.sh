@@ -1,4 +1,4 @@
-# Shared by the Mac-side scripts (deploy.sh, bootstrap.sh, upload-data.sh).
+# Shared by the Mac-side scripts (deploy.sh, bootstrap.sh).
 cd "$(dirname "$0")/.."
 if [ ! -f ops/deploy.env ]; then
   echo "Copy ops/deploy.env.example to ops/deploy.env and fill it in first."; exit 1

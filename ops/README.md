@@ -21,9 +21,9 @@ Settings for the scripts: `ops/deploy.env` (not committed; see `deploy.env.examp
 2. **Set up the server:** `./ops/bootstrap.sh`. Asks for your sudo password and a user name and
    password for the beta site, then gets the certificate. Safe to run again.
 3. **Code:** `./ops/deploy.sh`
-4. **Data:** in the local app, reset SC6's test results and set its series to "Spital Cup"
-   (`upload-data.sh` warns if you forget). Then `./ops/upload-data.sh`. It copies the local
-   database and logos to the server, without the Testcup and without local logins.
+4. **Data:** the server's database is the production data; it is never replaced from the Mac.
+   (The first copy came from a one-time upload script, `upload-data.sh`, removed afterwards and
+   still in the git history.)
 5. **Mail** (*server*): `sudo -u scores nano /srv/scores/.env` (fill in `EMAIL_…`), then
    `sudo systemctl restart scores` and `sudo -u scores /srv/scores/venv/bin/python /srv/scores/app/manage.py sendtestemail you@example.com`.
 
