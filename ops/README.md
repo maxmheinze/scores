@@ -41,8 +41,16 @@ migrates, restarts and checks that the site answers. Only committed code is depl
 - Copy backups to the Mac: `scp -i ~/.ssh/id_ed25519_vps -r scores@<server>:/srv/scores/backups ~/spitalcup-backups`
 - Hetzner's server backups are the second layer.
 
-## Switching scores.spitalcup.at (later)
+## Switching scores.spitalcup.at (done once)
 
-Written as a separate checklist before the switch: Zuluru moves to `old.scores.spitalcup.at`,
-`scores.spitalcup.at` is added to `DJANGO_ALLOWED_HOSTS` and the nginx site, and old Zuluru links
-are redirected.
+*Server:* `sudo bash /srv/scores/app/ops/server/golive.sh` (after a deploy, so the script is there).
+It moves Zuluru to `old.scores.spitalcup.at` (its reminder cron is turned off), serves the new
+platform on `scores.spitalcup.at` without a site password, turns `beta.…` into a redirect, sets
+`DJANGO_ALLOWED_HOSTS` and `OLD_SITE_URL`, and gets the certificate for `old.…`. Every changed file
+is copied to `/root/golive-<time>/` first, with an `UNDO.sh` next to it.
+
+Old Zuluru links (`/divisions/standings?division=…`, `/teams/view?team=…`, …) redirect to the new
+pages through the Zuluru ids kept at the import; anything else goes to the same path on
+`OLD_SITE_URL`.
+
+Afterwards set `SITE=scores.spitalcup.at` in `ops/deploy.env`.

@@ -600,3 +600,43 @@ def test_social_links_set_by_admin_shown_as_buttons(client, admin, demo):
     client.logout()
     footer = client.get(reverse("archive")).content.decode().split('<footer', 1)[1]
     assert "instagram.com/example" in footer and "whatsapp" not in footer  # WhatsApp only when logged in
+
+
+def test_old_zuluru_links_redirect(client, demo, settings):
+    from cup.models import Person
+
+    demo.legacy_id = 6
+    demo.save()
+    team = demo.teams.first()
+    team.legacy_id = 77
+    team.save()
+    person = Person.objects.filter(team_entries__team=team).first()
+    person.legacy_id = 555
+    person.save()
+    game = demo.games.first()
+    game.legacy_id = 999
+    game.save()
+    cases = {
+        "/leagues/view?league=6": reverse("games", args=[demo.slug]),
+        "/leagues/standings?league=6": reverse("standings", args=[demo.slug]),
+        "/divisions/standings?division=7": reverse("standings", args=[demo.slug]),  # division 7 = league 6
+        "/divisions/stats?division=7": reverse("stats", args=[demo.slug]),
+        "/divisions/schedule?division=7": reverse("games", args=[demo.slug]),
+        "/teams/view?team=77": reverse("team", args=[team.pk]),
+        "/teams/schedule?team=77": reverse("team", args=[team.pk]),
+        "/people/view?person=555": reverse("player", args=[person.pk]),
+        "/games/view?game=999": reverse("game", args=[game.pk]),
+        "/users/login": reverse("login"),
+        "/leagues": reverse("archive"),
+    }
+    for old, new in cases.items():
+        r = client.get(old)
+        assert r.status_code == 301 and r.url == new, old
+    settings.OLD_SITE_URL = ""
+    assert client.get("/registrations/view?registration=1").status_code == 404
+    settings.OLD_SITE_URL = "https://old.example.invalid"
+    r = client.get("/registrations/view?registration=1")
+    assert r.status_code == 302 and r.url == "https://old.example.invalid/registrations/view?registration=1"
+    r = client.get("/teams/view?team=12345")  # unknown team: the archive
+    assert r.status_code == 302 and r.url.startswith("https://old.example.invalid/teams/view")
+    assert client.get(reverse("team", args=[team.pk])).status_code == 200  # own pages untouched
