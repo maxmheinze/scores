@@ -130,6 +130,12 @@ h3 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
 .table-app tr.mine td { background: rgba(243, 246, 17, .07); }
 .table-app .hide-sm { display: none; }
 @media (min-width: 600px) { .table-app .hide-sm { display: table-cell; } }
+.table-app .po { white-space: nowrap; font-size: .8rem; }
+@media (max-width: 599px) {
+  .table-app.with-po th, .table-app.with-po td { padding-left: 3px; padding-right: 3px; }
+  .table-app.with-po .team-cell a { gap: 6px; }
+  .table-app.with-po .team-cell span { overflow-wrap: anywhere; }
+}
 .table-wrap { background: var(--surface); border-radius: var(--radius); padding: 4px 10px; border: 1px solid var(--line); overflow-x: auto; }
 .notes { font-size: .76rem; color: var(--muted); margin: 8px 2px 0; }
 .notes li { margin-bottom: 2px; }
