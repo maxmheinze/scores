@@ -10,10 +10,11 @@ from ..models import Game, Team
 from .state import TournamentState, group_tiebreakers
 
 
-def club_ratings(current=None, before=False) -> dict:
+def club_ratings(current=None, before=False, k: float | None = None) -> dict:
     """Ratings per club from all finished games up to the cup `current`, oldest first.
     Games of `current` itself weigh much more (see engine/predict.py). before=True: only
-    earlier cups (as it stood when `current` started, e.g. for seeding)."""
+    earlier cups (as it stood when `current` started, e.g. for seeding). k: a custom K for
+    the games of other cups (seeding only)."""
     games = (Game.objects.filter(status=Game.FINISHED, home_score__isnull=False, home_team__isnull=False,
                                  away_team__isnull=False)
              .select_related("home_team", "away_team", "tournament")
@@ -24,7 +25,8 @@ def club_ratings(current=None, before=False) -> dict:
             games = games.filter(tournament__date__lt=current.date)
     results = [(g.home_team.club_id, g.away_team.club_id, g.home_score, g.away_score, g.tournament_id)
                for g in games]
-    ratings = predict.update_ratings({}, results, current=current.id if current else None)
+    ratings = predict.update_ratings({}, results, current=current.id if current else None,
+                                     k=predict.K if k is None else k)
     if current is not None and results and results[-1][4] != current.id:
         # no game of this cup yet: it still starts with the shrink of a new cup
         ratings = {c: predict.START + predict.CARRY_OVER * (r - predict.START) for c, r in ratings.items()}

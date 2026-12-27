@@ -164,6 +164,7 @@ def teams(request, slug):
     entries = {tm.club_id: tm for tm in Team.objects.filter(tournament=t)}
     clubs = [(c, entries.get(c.id)) for c in Club.objects.all()]
     clubs.sort(key=lambda x: (x[1] is None, not x[0].active, x[0].name))
+    from ..engine import predict
     from ..engine.alltime import parse_weights
     from ..services.alltime import seed_suggestions
 
@@ -175,13 +176,23 @@ def teams(request, slug):
             weights = parse_weights(weights_text) or None
         except ValueError:
             weights_error = _("Enter numbers separated by spaces, e.g. 50 30 20.")
-    hints = seed_suggestions(t, weights, custom_po)
+    k_text = request.GET.get("k", "").strip()[:10]
+    elo_k = None
+    if k_text:
+        try:
+            elo_k = float(k_text.replace(",", "."))
+        except ValueError:
+            elo_k = -1
+        if not 1 <= elo_k <= 400:
+            elo_k, weights_error = None, _("K must be a number from 1 to 400.")
+    hints = seed_suggestions(t, weights, custom_po, elo_k)
     rows = [(c, team, hints[c.id]) for c, team in clubs]
     pots = sorted({tm.pot for tm in entries.values() if tm.pot})
     pot_sizes = " ".join(str(sum(1 for tm in entries.values() if tm.pot == p)) for p in pots)
     return render(request, "cup/manage/teams.html", ctx_for(
         t, "teams", clubs=rows, count=len(entries), weights=weights, weights_text=weights_text,
-        weights_error=weights_error, custom_po=custom_po, pot_sizes=pot_sizes))
+        weights_error=weights_error, custom_po=custom_po, pot_sizes=pot_sizes, elo_k=elo_k, k_text=k_text,
+        default_k=predict.K))
 
 
 @admin_required

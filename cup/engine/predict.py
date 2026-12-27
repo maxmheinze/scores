@@ -1,4 +1,4 @@
-"""A deliberately simple "for fun" prediction model.
+"""A deliberately simple prediction model.
 
 - Every club gets an Elo-style rating (start 1500) that moves after each game,
   a bit more for clear wins.
@@ -30,11 +30,11 @@ def expected_score(r_a: float, r_b: float) -> float:
     return 1.0 / (1.0 + 10 ** ((r_b - r_a) / 400.0))
 
 
-def update_ratings(ratings: dict, results: list[tuple], current=None) -> dict:
+def update_ratings(ratings: dict, results: list[tuple], current=None, k: float = K) -> dict:
     """results: chronological (club_a, club_b, goals_a, goals_b[, cup]).
 
     When a new cup starts, all ratings shrink towards START (CARRY_OVER). Games of
-    the cup `current` use the larger K_CURRENT."""
+    the cup `current` use the larger K_CURRENT; all others use k (default K)."""
     cup = None
     for row in results:
         a, b, ga, gb = row[:4]
@@ -44,12 +44,12 @@ def update_ratings(ratings: dict, results: list[tuple], current=None) -> dict:
                 for club in ratings:
                     ratings[club] = START + CARRY_OVER * (ratings[club] - START)
             cup = this_cup
-        k = K_CURRENT if current is not None and this_cup == current else K
+        step = K_CURRENT if current is not None and this_cup == current else k
         ra, rb = ratings.get(a, START), ratings.get(b, START)
         exp_a = expected_score(ra, rb)
         actual = 1.0 if ga > gb else 0.0 if ga < gb else 0.5
         margin = math.log(abs(ga - gb) + 1) + 1 if ga != gb else 1.0
-        delta = k * margin * (actual - exp_a)
+        delta = step * margin * (actual - exp_a)
         ratings[a] = ra + delta
         ratings[b] = rb - delta
     return ratings

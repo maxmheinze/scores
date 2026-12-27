@@ -33,6 +33,7 @@
   const ordered = (by) => {
     const elo = (li) => -parseFloat(li.dataset.elo || "0");
     const rank = (li) => {
+      if (by === "elk") return -parseFloat(li.dataset.elk || "0");
       const v = by === "seed" ? li.querySelector("input[name^=seed_]").value.trim() : (by === "elo" ? "" : li.dataset[by]);
       return v ? parseInt(v, 10) : 9999;
     };

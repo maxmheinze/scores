@@ -770,6 +770,15 @@ def test_custom_alltime_for_seeds_and_pots(client, demo, admin):
     assert 'data-seed-from="cus"' in html and 'data-pot-from="cus"' in html
     r = client.get(url, {"w": "abc"})
     assert r.context["weights_error"]
+    # Elo with a custom K: a larger K spreads the ratings further from 1500
+    assert 'data-seed-from="elk"' not in html
+    r = client.get(url, {"k": "80"})
+    html = r.content.decode()
+    assert 'data-seed-from="elk"' in html and 'data-pot-from="elk"' in html and "data-elk=" in html
+    hints = [h for _, team, h in r.context["clubs"] if team]
+    spread = lambda key: max(h[key] for h in hints) - min(h[key] for h in hints)
+    assert spread("elk") > spread("elo") > 0
+    assert client.get(url, {"k": "0"}).context["weights_error"]
 
 
 def test_best_defense_list_counts_all_finished_games(client, demo):
