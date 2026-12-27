@@ -115,7 +115,8 @@ class TournamentState:
                                           self.pim.get((g.id, g.away_team_id), 0)))
             seeds = {tm.id: (tm.seed or 999) for tm in members}
             names = {tm.id: tm.display_name for tm in members}
-            self._tables[group_id] = compute_table(ids, results, self.t.points_system, self.t.tiebreakers,
+            self._tables[group_id] = compute_table(ids, results, self.t.points_system,
+                                                   group_tiebreakers(group, self.t.tiebreakers),
                                                    seeds, names, group.manual_order or None)
         return self._tables[group_id]
 
@@ -328,3 +329,14 @@ def refresh(tournament: Tournament) -> TournamentState:
         state = TournamentState(tournament)
     tournament.bump()
     return state
+
+
+def group_tiebreakers(group, tiebreakers):
+    """The cup's tie-breakers for this group. A partial round robin skips head-to-head: only some
+    of the teams level on points have met, so it would apply to some ties and not to others."""
+    from ..engine.standings import DEFAULT_TIEBREAKERS, HEAD_TO_HEAD
+
+    tiebreakers = tiebreakers if tiebreakers is not None else DEFAULT_TIEBREAKERS
+    if group.schedule == "partial":
+        return [k for k in tiebreakers if k not in HEAD_TO_HEAD]
+    return tiebreakers

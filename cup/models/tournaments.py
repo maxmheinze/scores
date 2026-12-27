@@ -74,6 +74,7 @@ class Team(models.Model):
     name = models.CharField(max_length=100, blank=True, help_text="Only if different from the club name")
     logo = models.ImageField(upload_to="logos/teams/", blank=True, help_text="Only if different from the club logo")
     seed = models.PositiveSmallIntegerField(null=True, blank=True)
+    pot = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Pot for the group draw (1 = strongest)")
     legacy_id = models.IntegerField(null=True, blank=True)
 
     class Meta:
@@ -160,6 +161,11 @@ class Group(models.Model):
     schedule = models.CharField(max_length=10, choices=SCHEDULES, default="single")
     games_per_team = models.PositiveSmallIntegerField(
         null=True, blank=True, help_text="Partial round robin: games per team (opponents follow the seeds)")
+    BALANCE = [("seeds", gettext_lazy("Seeds")), ("pots", gettext_lazy("Pots"))]
+    balance_by = models.CharField(max_length=10, choices=BALANCE, default="seeds",
+                                  help_text="Partial round robin: opponents are balanced by seeds or by pots")
+    draw_number = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Partial round robin: picks one of the equally fair match-ups (redraw = new number)")
     rules = models.JSONField(default=dict, blank=True)
     manual_order = models.JSONField(default=list, blank=True,
                                     help_text="Team ids in order, only to settle a tie nothing else separates")

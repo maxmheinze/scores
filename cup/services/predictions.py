@@ -7,7 +7,7 @@ from django.core.cache import cache
 from ..engine import predict
 from ..engine.standings import Result
 from ..models import Game, Team
-from .state import TournamentState
+from .state import TournamentState, group_tiebreakers
 
 
 def club_ratings(current=None, before=False) -> dict:
@@ -55,7 +55,8 @@ def group_odds(state: TournamentState, group_id: int) -> dict:
             remaining.append((g.home_team_id, g.away_team_id))
     rules = state.groups[group_id].stage.tournament.effective_rules
     odds = predict.simulate_group(list(ids), played, remaining, team_rating, state.t.points_system,
-                                  state.t.tiebreakers, {tm.id: tm.seed or 999 for tm in members},
+                                  group_tiebreakers(state.groups[group_id], state.t.tiebreakers),
+                                  {tm.id: tm.seed or 999 for tm in members},
                                   rules.overtime or rules.shootout)
     cache.set(key, odds, 600)
     return odds

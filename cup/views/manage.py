@@ -1,5 +1,7 @@
 """Admin area: tournament builder, schedule grid, game corrections."""
 
+import re
+import secrets
 from datetime import datetime, time, timedelta
 from functools import wraps
 from uuid import uuid4
@@ -22,7 +24,7 @@ from ..models import (AuditLog, Bracket, Club, Game, GameEvent, Group, GroupSlot
 from ..services import builder
 from ..services.state import TournamentState, compute_score, refresh, update_strengths
 from .public import bracket_view, playoff_tables
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import gettext as _, gettext_lazy, ngettext
 
 STEPS = [("basics", gettext_lazy("Basics")), ("teams", gettext_lazy("Teams")), ("groups", gettext_lazy("Groups")),
          ("playoffs", gettext_lazy("Playoffs")), ("schedule", gettext_lazy("Schedule"))]
@@ -152,6 +154,8 @@ def teams(request, slug):
                     if team:
                         seed = request.POST.get(f"seed_{club.id}")
                         team.seed = int(seed) if seed and seed.isdigit() else None
+                        pot = request.POST.get(f"pot_{club.id}", "").strip()
+                        team.pot = min(int(pot), 99) if pot.isdigit() and int(pot) > 0 else None
                         team.name = request.POST.get(f"name_{club.id}", "").strip()
                         team.save()
             t.bump()
@@ -160,11 +164,24 @@ def teams(request, slug):
     entries = {tm.club_id: tm for tm in Team.objects.filter(tournament=t)}
     clubs = [(c, entries.get(c.id)) for c in Club.objects.all()]
     clubs.sort(key=lambda x: (x[1] is None, not x[0].active, x[0].name))
+    from ..engine.alltime import parse_weights
     from ..services.alltime import seed_suggestions
 
-    hints = seed_suggestions(t)
+    weights_text = request.GET.get("w", "").strip()[:200]
+    custom_po = request.GET.get("po") == "1"
+    weights, weights_error = None, None
+    if weights_text:
+        try:
+            weights = parse_weights(weights_text) or None
+        except ValueError:
+            weights_error = _("Enter numbers separated by spaces, e.g. 50 30 20.")
+    hints = seed_suggestions(t, weights, custom_po)
     rows = [(c, team, hints[c.id]) for c, team in clubs]
-    return render(request, "cup/manage/teams.html", ctx_for(t, "teams", clubs=rows, count=len(entries)))
+    pots = sorted({tm.pot for tm in entries.values() if tm.pot})
+    pot_sizes = " ".join(str(sum(1 for tm in entries.values() if tm.pot == p)) for p in pots)
+    return render(request, "cup/manage/teams.html", ctx_for(
+        t, "teams", clubs=rows, count=len(entries), weights=weights, weights_text=weights_text,
+        weights_error=weights_error, custom_po=custom_po, pot_sizes=pot_sizes))
 
 
 @admin_required
@@ -194,14 +211,46 @@ def groups(request, slug):
         for g in stage.groups.all():
             members = [(slot, state.resolve(slot.source)) for slot in state.slots.get(g.id, [])]
             gs.append({"g": g, "members": members, "games": len(state.games_in_group(g.id)),
+                       "opponents": _opponent_mix(state, g, members) if g.schedule == "partial" else None,
                        "rules_form": RulesForm(prefix=f"g{g.id}", inherit=True, initial_rules=g.rules,
                                                inherited=merge_rules(t.rules, stage.rules).as_dict())})
         blocks.append({"stage": stage, "groups": gs})
     assigned = {r.team.id for b in blocks if b["stage"] == first for x in b["groups"] for _, r in x["members"] if r.team}
-    unassigned = [tm for tm in Team.objects.filter(tournament=t).select_related("club") if tm.id not in assigned]
+    all_teams = list(Team.objects.filter(tournament=t).select_related("club"))
+    unassigned = [tm for tm in all_teams if tm.id not in assigned]
+    group_count = len(blocks[0]["groups"]) if blocks and blocks[0]["groups"] else 2
+    pots = []
+    offset = 0
+    for pot in sorted({tm.pot for tm in all_teams if tm.pot}):
+        members = sorted((tm for tm in all_teams if tm.pot == pot), key=lambda tm: (tm.seed or 999, tm.display_name))
+        base, extra = divmod(len(members), group_count)
+        counts = [base + (1 if (i - offset) % group_count < extra else 0) for i in range(group_count)]
+        offset += extra  # the next pot's extra teams go to the other groups
+        pots.append({"pot": pot, "teams": members, "counts": " ".join(map(str, counts))})
     return render(request, "cup/manage/groups.html", ctx_for(
         t, "groups", blocks=blocks, first=first, unassigned=unassigned, rinks=t.rinks.all(),
-        schedules=Group.SCHEDULES, source_options=builder.source_options(t)))
+        schedules=Group.SCHEDULES, balance=Group.BALANCE, source_options=builder.source_options(t),
+        pots=pots, group_count=group_count, no_pot=[tm for tm in all_teams if not tm.pot]))
+
+
+def _opponent_mix(state, group, members) -> list:
+    """For a partial round robin: per team its opponents' average seed and how many per pot."""
+    teams = {r.team.id: r.team for _, r in members if r.team}
+    opp: dict = {tid: [] for tid in teams}
+    for g in state.games_in_group(group.id):
+        if g.home_team_id in teams and g.away_team_id in teams:
+            opp[g.home_team_id].append(teams[g.away_team_id])
+            opp[g.away_team_id].append(teams[g.home_team_id])
+    rows = []
+    for tid, tm in sorted(teams.items(), key=lambda x: (x[1].seed or 999, x[1].display_name)):
+        o = opp[tid]
+        seeds = [x.seed for x in o if x.seed]
+        pots: dict = {}
+        for x in o:
+            pots[x.pot or 0] = pots.get(x.pot or 0, 0) + 1
+        rows.append({"team": tm, "games": len(o), "avg_seed": sum(seeds) / len(seeds) if seeds else None,
+                     "pots": sorted(pots.items())})
+    return rows
 
 
 def _groups_action(request, t, first, action):
@@ -216,6 +265,40 @@ def _groups_action(request, t, first, action):
             g = Group.objects.create(stage=first, name=chr(65 + i), order=i)
             builder.set_group_members(g, [tm.id for tm in members])
         messages.success(request, _("%(count)s groups created by seed. Drag teams to change.") % {"count": count})
+    elif action == "draw_pots":
+        count = max(1, min(8, int(P.get("count", 2)) if P.get("count", "").isdigit() else 2))
+        if Game.objects.filter(group__stage=first).exclude(status=Game.SCHEDULED).exists():
+            raise ValueError(_("Games have already been played"))
+        teams_ = list(Team.objects.filter(tournament=t).select_related("club"))
+        plan = {}
+        for pot in sorted({tm.pot for tm in teams_ if tm.pot}):
+            raw = P.get(f"pot_{pot}", "")
+            counts = [int(x) for x in re.split(r"[^0-9]+", raw) if x]
+            members = [tm for tm in teams_ if tm.pot == pot]
+            if len(counts) != count:
+                raise ValueError(_("Pot %(pot)s: enter one number per group (%(count)s numbers).") % {"pot": pot, "count": count})
+            if sum(counts) > len(members):
+                raise ValueError(_("Pot %(pot)s has only %(n)s teams.") % {"pot": pot, "n": len(members)})
+            plan[pot] = (members, counts)
+        if not plan:
+            raise ValueError(_("No pots yet: fill them in on the Teams step."))
+        groups_ = builder.pot_draw(plan, count, secrets.SystemRandom())
+        first.groups.all().delete()
+        for i, members in enumerate(groups_):
+            g = Group.objects.create(stage=first, name=chr(65 + i), order=i)
+            builder.set_group_members(g, [tm.id for tm in members])
+        left = len(teams_) - sum(len(m) for m in groups_)
+        messages.success(request, _("%(count)s groups drawn from the pots.") % {"count": count})
+        if left:
+            messages.warning(request, ngettext("%(n)s team is not in a group yet.", "%(n)s teams are not in a group yet.", left) % {"n": left})
+    elif action == "redraw":
+        g = get_object_or_404(Group, pk=P.get("group"), stage__tournament=t)
+        if g.games.exclude(status=Game.SCHEDULED).exists():
+            raise ValueError(_("This group already has results"))
+        g.draw_number = secrets.randbelow(10 ** 9) + 1
+        g.save(update_fields=["draw_number"])
+        builder.create_group_games(g)
+        messages.success(request, _("New match-ups drawn for %(name)s. Times are set again on the Schedule step.") % {"name": g.name})
     elif action == "add_group":
         stage = get_object_or_404(Stage, pk=P.get("stage"), tournament=t)
         n = stage.groups.count()
@@ -236,6 +319,12 @@ def _groups_action(request, t, first, action):
         g.name = P.get("name", g.name).strip() or g.name
         g.rink_id = int(P["rink"]) if P.get("rink") else None
         g.schedule = P.get("schedule", g.schedule)
+        if P.get("balance_by") in dict(Group.BALANCE):
+            g.balance_by = P["balance_by"]
+        if g.schedule == "partial" and g.balance_by == "pots" and not Team.objects.filter(
+                pk__in=[s.source.team_id for s in g.slots.select_related("source") if s.source.kind == Source.TEAM],
+                pot__isnull=False).exists():
+            raise ValueError(_("No pots yet: fill them in on the Teams step."))
         gpt = P.get("games_per_team", "")
         g.games_per_team = max(1, min(int(gpt), 30)) if gpt.isdigit() else None
         if g.schedule == "partial" and not g.games_per_team:

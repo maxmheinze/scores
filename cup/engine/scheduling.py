@@ -270,8 +270,18 @@ def _split_rounds(edges: list[tuple]) -> list[list[tuple]]:
     with a few deterministic shuffles; the fewest rounds win."""
     import random
 
+    degree_all: dict = {}
+    for a, b in edges:
+        degree_all[a] = degree_all.get(a, 0) + 1
+        degree_all[b] = degree_all.get(b, 0) + 1
+    if not edges:
+        return []
+    per_round = max(1, len(degree_all) // 2)
+    lower = max(max(degree_all.values()), -(-len(edges) // per_round))  # can't do better than this
     best = None
-    for attempt in range(40):
+    for attempt in range(400):
+        if best is not None and len(best) <= lower:
+            break
         rng = random.Random(attempt)
         left = list(edges)
         rounds = []
@@ -292,3 +302,127 @@ def _split_rounds(edges: list[tuple]) -> list[list[tuple]]:
         if best is None or len(rounds) < len(best):
             best = rounds
     return best
+
+
+def balanced_partial_round_robin(teams: list, games_per_team: int, strength: dict | None = None,
+                                 pots: dict | None = None, draw: int = 0) -> list[list[tuple]]:
+    """Partial round robin where every team gets an equally hard set of opponents.
+
+    `teams` in seed order (strongest first). By seeds (no `pots`): every team's opponents have
+    about the same average strength (`strength`: lower = stronger, default the seed order). By
+    pots: every team meets the same mix of pots, as far as the numbers allow (like the
+    Champions League). `draw` picks one of the many equally fair match-ups, so a new number is a
+    new draw while the same number always gives the same games. Returns rounds like round_robin."""
+    import math
+    import random
+
+    players = list(teams)
+    n = len(players)
+    base = partial_round_robin(players, games_per_team)
+    if n < 4 or not base or games_per_team >= n - 1:
+        return base
+    index = {p: i for i, p in enumerate(players)}
+    strength = strength or {}
+    s = [float(strength.get(p, i)) for i, p in enumerate(players)]
+    mean = sum(s) / n
+    adj = [set() for _ in range(n)]
+    edges = []
+    for rnd in base:
+        for a, b in rnd:
+            i, j = index[a], index[b]
+            adj[i].add(j)
+            adj[j].add(i)
+            edges.append((i, j))
+
+    if pots:
+        pot = [pots.get(p) for p in players]
+        missing = max([x for x in pot if x is not None], default=0) + 1
+        pot = [missing if x is None else x for x in pot]
+        sizes: dict = {}
+        for x in pot:
+            sizes[x] = sizes.get(x, 0) + 1
+
+        def cost(i):
+            deg = len(adj[i])
+            have: dict = {}
+            for j in adj[i]:
+                have[pot[j]] = have.get(pot[j], 0) + 1
+            return sum((have.get(x, 0) - deg * (size - (pot[i] == x)) / (n - 1)) ** 2 for x, size in sizes.items())
+    else:
+        def cost(i):
+            return (sum(s[j] for j in adj[i]) / len(adj[i]) - mean) ** 2 if adj[i] else 0.0
+
+    rng = random.Random(draw)
+    costs = [cost(i) for i in range(n)]
+    total = sum(costs)
+    best_total, best_edges = total, list(edges)
+    steps = 4000 + 400 * len(edges)
+    for step in range(steps):
+        temp = 0.5 * (1 - step / steps) ** 2 + 1e-9
+        x, y = rng.randrange(len(edges)), rng.randrange(len(edges))
+        (a, b), (c, d) = edges[x], edges[y]
+        if len({a, b, c, d}) < 4:
+            continue
+        if rng.random() < 0.5:
+            c, d = d, c
+        if c in adj[a] or d in adj[b]:
+            continue  # (a, c) and (b, d) must be new pairs
+        for u, v in ((a, b), (c, d)):
+            adj[u].discard(v)
+            adj[v].discard(u)
+        for u, v in ((a, c), (b, d)):
+            adj[u].add(v)
+            adj[v].add(u)
+        touched = (a, b, c, d)
+        new = {i: cost(i) for i in touched}
+        delta = sum(new.values()) - sum(costs[i] for i in touched)
+        if delta <= 0 or rng.random() < math.exp(-delta / temp):
+            for i in touched:
+                costs[i] = new[i]
+            total += delta
+            edges[x], edges[y] = (a, c), (b, d)
+            if total <= best_total + 1e-9:  # ties too: the walk keeps moving among the fairest draws
+                best_total, best_edges = min(total, best_total), list(edges)
+        else:  # undo
+            for u, v in ((a, c), (b, d)):
+                adj[u].discard(v)
+                adj[v].discard(u)
+            for u, v in ((a, b), (c, d)):
+                adj[u].add(v)
+                adj[v].add(u)
+    rounds = _split_rounds(_balanced_home_away(n, best_edges))
+    return [[(players[a], players[b]) for a, b in rnd] for rnd in rounds]
+
+
+def _balanced_home_away(n: int, edges: list[tuple]) -> list[tuple]:
+    """Orient the games so everyone is home about as often as away (at most one apart):
+    walk an Euler circuit, with a helper node joined to every team with an odd number of games."""
+    helper = n
+    adj: dict = {i: [] for i in range(n + 1)}
+    all_edges = list(edges)
+    degree = [0] * n
+    for a, b in edges:
+        degree[a] += 1
+        degree[b] += 1
+    for i in range(n):
+        if degree[i] % 2:
+            all_edges.append((i, helper))
+    for k, (a, b) in enumerate(all_edges):
+        adj[a].append((b, k))
+        adj[b].append((a, k))
+    used = [False] * len(all_edges)
+    oriented = {}
+    for start in range(n + 1):
+        stack = [(start, None)]
+        while stack:
+            v, via = stack[-1]
+            while adj[v] and used[adj[v][-1][1]]:
+                adj[v].pop()
+            if adj[v]:
+                w, k = adj[v].pop()
+                used[k] = True
+                oriented[k] = (v, w)
+                stack.append((w, k))
+            else:
+                stack.pop()
+    return [oriented[k] for k in range(len(edges))]

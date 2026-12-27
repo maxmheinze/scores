@@ -382,11 +382,20 @@ def team_players(request, pk):
                 if not ids:
                     messages.warning(request, _("Choose at least one player."))
                     return redirect("team_players", team.pk)
+                added = 0
                 for pid in ids:
                     person = get_object_or_404(Person, pk=pid)
+                    elsewhere = TeamPlayer.objects.filter(person=person, team__tournament=t).exclude(
+                        team=team).select_related("team__club").first()
+                    if elsewhere:  # one team per person and cup
+                        messages.error(request, _("%(person)s already plays for %(team)s in this cup.")
+                                       % {"person": person, "team": elsewhere.team.display_name})
+                        continue
                     TeamPlayer.objects.get_or_create(team=team, person=person)
                     ClubMembership.objects.get_or_create(club=team.club, person=person, defaults={"since": t.date})
-                messages.success(request, _("Players added."))
+                    added += 1
+                if added:
+                    messages.success(request, _("Players added."))
             elif action == "save":
                 for tp in team.players.all():
                     num = request.POST.get(f"num_{tp.id}", "")

@@ -28,21 +28,38 @@
     });
   }
 
-  // ---- Teams step: fill in seeds from Elo or the all-time table ----
+  // ---- Teams step: fill in seeds or pots from the seeds, Elo or an all-time table ----
+  const teamRows = () => Array.from(document.querySelectorAll("li[data-elo]")).filter((li) => li.querySelector("input[name^=seed_]"));
+  const ordered = (by) => {
+    const elo = (li) => -parseFloat(li.dataset.elo || "0");
+    const rank = (li) => {
+      const v = by === "seed" ? li.querySelector("input[name^=seed_]").value.trim() : (by === "elo" ? "" : li.dataset[by]);
+      return v ? parseInt(v, 10) : 9999;
+    };
+    return teamRows().sort((a, b) => rank(a) - rank(b) || elo(a) - elo(b) || a.dataset.name.localeCompare(b.dataset.name));
+  };
+  const setValue = (input, value) => { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); };
   document.querySelectorAll("[data-seed-from]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const by = btn.dataset.seedFrom;
-      const items = Array.from(document.querySelectorAll("li[data-elo]")).filter((li) => li.querySelector("input[name^=seed_]"));
-      const elo = (li) => -parseFloat(li.dataset.elo || "0");
-      const rank = (li) => { const v = by === "elo" ? "" : li.dataset[by]; return v ? parseInt(v, 10) : 9999; };
-      items.sort((a, b) => rank(a) - rank(b) || elo(a) - elo(b) || a.dataset.name.localeCompare(b.dataset.name));
-      items.forEach((li, i) => {
-        const input = li.querySelector("input[name^=seed_]");
-        input.value = i + 1;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
+      ordered(btn.dataset.seedFrom).forEach((li, i) => setValue(li.querySelector("input[name^=seed_]"), i + 1));
     });
   });
+  document.querySelectorAll("[data-pot-from]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const field = document.getElementById("pot-sizes");
+      const items = ordered(btn.dataset.potFrom);
+      const sizes = field.value.split(/[^0-9]+/).filter(Boolean).map((x) => parseInt(x, 10)).filter((x) => x > 0);
+      const total = sizes.reduce((a, b) => a + b, 0);
+      field.setCustomValidity(total === items.length ? "" :
+        (window.gettext ? interpolate(gettext("The pot sizes add up to %s, but %s teams take part."), [total, items.length])
+          : `${total} / ${items.length}`));
+      if (!field.reportValidity()) return;
+      let i = 0;
+      sizes.forEach((size, pot) => { for (let k = 0; k < size; k++) setValue(items[i++].querySelector("input[name^=pot_]"), pot + 1); });
+    });
+  });
+  const potField = document.getElementById("pot-sizes");
+  if (potField) potField.addEventListener("input", () => potField.setCustomValidity(""));
 
   // ---- Group board: drag teams between groups ----
   const board = document.getElementById("board");

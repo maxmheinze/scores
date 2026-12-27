@@ -3,21 +3,34 @@
 {% include "cup/manage/_steps.html" %}
 <p class="muted">{% blocktranslate count n=count %}{{ n }} team selected.{% plural %}{{ n }} teams selected.{% endblocktranslate %} {% translate "Tick the clubs that take part; seeds are used for the group draw (1 = strongest)." %}</p>
 <form method="post" class="card-app" data-track-changes>{% csrf_token %}
-  {% if count %}<div class="d-flex gap-2 flex-wrap align-items-center mb-2" id="seed-fill"><span class="small-caps">{% translate "Fill in seeds from" %}</span>
+  {% if count %}
+  <p class="helptext mt-0 mb-2"><strong>{% translate "Elo rating" %}:</strong> {% translate "a strength number from all earlier games. Every club starts at 1500. A win raises it and a loss lowers it: more for a surprise (beating a stronger team) and a bit more for clear wins. Older cups count less and less." %}</p>
+  <div class="d-flex gap-2 flex-wrap align-items-center mb-2" id="seed-fill"><span class="small-caps">{% translate "Fill in seeds from" %}</span>
     <button type="button" class="btn btn-sm btn-ghost" data-seed-from="elo"><i class="bi bi-graph-up"></i> {% translate "Elo rating" %}</button>
     <button type="button" class="btn btn-sm btn-ghost" data-seed-from="reg"><i class="bi bi-bar-chart-steps"></i> {% translate "All-time (group stage)" %}</button>
     <button type="button" class="btn btn-sm btn-ghost" data-seed-from="all"><i class="bi bi-bar-chart-steps"></i> {% translate "All-time (with playoffs)" %}</button>
-    <span class="helptext">{% translate "Only earlier cups count. Clubs without games go last (by Elo). Then save." %}</span></div>{% endif %}
+    {% if weights %}<button type="button" class="btn btn-sm btn-ghost" data-seed-from="cus"><i class="bi bi-sliders"></i> {% translate "All-time (custom)" %}</button>{% endif %}
+    <span class="helptext">{% translate "Only earlier cups count. Clubs without games go last (by Elo). Then save." %}</span></div>
+  <div class="d-flex gap-2 flex-wrap align-items-center mb-2" id="pot-fill"><span class="small-caps">{% translate "Fill in pots from" %}</span>
+    <input class="form-control form-control-sm" style="width:130px" id="pot-sizes" value="{{ pot_sizes }}" placeholder="{% translate 'sizes, e.g. 4 4 3' %}" aria-label="{% translate 'Pot sizes' %}" inputmode="numeric">
+    <button type="button" class="btn btn-sm btn-ghost" data-pot-from="seed"><i class="bi bi-list-ol"></i> {% translate "Seeds" %}</button>
+    <button type="button" class="btn btn-sm btn-ghost" data-pot-from="elo"><i class="bi bi-graph-up"></i> {% translate "Elo rating" %}</button>
+    <button type="button" class="btn btn-sm btn-ghost" data-pot-from="reg"><i class="bi bi-bar-chart-steps"></i> {% translate "All-time (group stage)" %}</button>
+    <button type="button" class="btn btn-sm btn-ghost" data-pot-from="all"><i class="bi bi-bar-chart-steps"></i> {% translate "All-time (with playoffs)" %}</button>
+    {% if weights %}<button type="button" class="btn btn-sm btn-ghost" data-pot-from="cus"><i class="bi bi-sliders"></i> {% translate "All-time (custom)" %}</button>{% endif %}
+    <span class="helptext">{% translate "Pot sizes from strongest to weakest, e.g. 4 4 3 for 11 teams. Pots are used to draw groups (Groups step) and can balance a partial round robin." %}</span></div>
+  {% endif %}
   <ul class="list">
     {% for club, team, hint in clubs %}
-    <li{% if team %} data-elo="{{ hint.elo|floatformat:0 }}" data-reg="{{ hint.reg|default:'' }}" data-all="{{ hint.all|default:'' }}" data-name="{{ club.name }}"{% endif %}>
+    <li{% if team %} data-elo="{{ hint.elo|floatformat:0 }}" data-reg="{{ hint.reg|default:'' }}" data-all="{{ hint.all|default:'' }}" data-cus="{{ hint.cus|default:'' }}" data-name="{{ club.name }}"{% endif %}>
       <input class="form-check-input" type="checkbox" name="club" value="{{ club.id }}" id="c{{ club.id }}" {% if team %}checked{% endif %}>
       {% if club.logo %}{% logo url=club.logo.url name=club.name size='sm' %}{% else %}{% logo name=club.name size='sm' %}{% endif %}
       <label class="grow text-reset fw-semibold" for="c{{ club.id }}">{{ club.name }}{% if not club.active %} <span class="muted small">{% translate "inactive" %}</span>{% endif %}</label>
       {% if team %}
         <input class="form-control form-control-sm" style="width:150px" name="name_{{ club.id }}" value="{{ team.name }}" placeholder="{% translate 'name this time' %}">
         <span class="muted small hide-sm" title="{% translate 'Elo rating' %}{% if hint.reg %} · {% translate 'all-time' %} {{ hint.reg }}. / {{ hint.all }}.{% endif %}">{{ hint.elo|floatformat:0 }}</span>
-        <input class="form-control form-control-sm" style="width:64px" name="seed_{{ club.id }}" value="{{ team.seed|default:'' }}" placeholder="{% translate 'seed' %}" inputmode="numeric">
+        <input class="form-control form-control-sm" style="width:64px" name="seed_{{ club.id }}" value="{{ team.seed|default:'' }}" placeholder="{% translate 'seed' %}" inputmode="numeric" aria-label="{% translate 'seed' %}">
+        <input class="form-control form-control-sm" style="width:56px" name="pot_{{ club.id }}" value="{{ team.pot|default:'' }}" placeholder="{% translate 'pot' %}" inputmode="numeric" aria-label="{% translate 'pot' %}">
         <a class="btn btn-sm btn-ghost" href="{% url 'team_players' team.pk %}" title="{% translate 'players and officials' %}"><i class="bi bi-people"></i> {{ team.players.count }}</a>
       {% endif %}
     </li>
@@ -25,6 +38,18 @@
   </ul>
   <div class="d-flex gap-2 mt-2 flex-wrap">{% include "cup/manage/_step_back.html" %}<button class="btn btn-ghost">{% translate "Save" %}</button><button class="btn btn-yellow" name="go" value="groups">{% translate "Save and continue: groups" %} <i class="bi bi-arrow-right"></i></button></div>
 </form>
+{% if count %}
+<form method="get" class="card-app mt-3">
+  <h3 class="mt-0">{% translate "Custom all-time table for seeds and pots" %}</h3>
+  <p class="helptext">{% translate "Weights for each club's most recent cups, like on the all-time page (e.g. 50 30 20). Save your changes above first: this reloads the page." %}</p>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <input class="form-control form-control-sm" style="max-width:180px" name="w" value="{{ weights_text }}" placeholder="50 30 20" aria-label="{% translate 'Weights' %}">
+    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="po" value="1" id="cus-po" {% if custom_po %}checked{% endif %}><label class="form-check-label" for="cus-po">{% translate "Count playoff games" %}</label></div>
+    <button class="btn btn-sm btn-ghost">{% translate "Calculate" %}</button>
+  </div>
+  {% if weights_error %}<p class="text-danger small mt-2 mb-0">{{ weights_error }}</p>{% elif weights %}<p class="helptext mt-2 mb-0">{% translate "Ready: use “All-time (custom)” above for seeds or pots." %}</p>{% endif %}
+</form>
+{% endif %}
 <form method="post" class="card-app mt-3 d-flex gap-2 flex-wrap align-items-end">{% csrf_token %}
   <div><label class="form-label">{% translate "New club" %}</label><input class="form-control" name="new_club" required></div>
   <div><label class="form-label">{% translate "Short name" %}</label><input class="form-control" name="new_short" maxlength="12" style="width:110px"></div>

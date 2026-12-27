@@ -2,7 +2,8 @@
 {% block content %}
 {% include "cup/_cup_tabs.html" %}
 <div id="live-region">
-<h2>{% translate "Scorers" %}</h2>
+<div class="chips"><a class="chip" href="#scorers">{% translate "Scorers" %}</a><a class="chip" href="#defense"><i class="bi bi-shield"></i> {% translate "Best defence" %}</a></div>
+<h2 id="scorers">{% translate "Scorers" %}</h2>
 {% if lines %}
 <div class="table-wrap"><table class="table-app" data-sortable>
   <thead><tr><th></th><th class="team-cell">{% translate "Player" %}</th><th class="team-cell hide-sm">{% translate "Team" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>{% translate "PIM" %}</th></tr></thead>
@@ -18,5 +19,22 @@
   </tbody>
 </table></div>
 {% else %}<p class="empty">{% translate "No goals yet." %}</p>{% endif %}
+
+<h2 id="defense">{% translate "Best defence" %}</h2>
+{% if defense %}
+<div class="table-wrap"><table class="table-app" data-sortable>
+  <thead><tr><th></th><th class="team-cell">{% translate "Team" %}</th><th title="{% translate 'Games played' %}">{% translate "GP" %}</th><th title="{% translate 'Goals against' %}">{% translate "GA" %}</th><th title="{% translate 'Goals against per game' %}">{% translate "GA/G" %}</th></tr></thead>
+  <tbody>
+  {% for r in defense %}
+    <tr class="{% if my_team and r.team.id == my_team.id %}mine{% endif %}">
+      <td class="rank">{{ r.rank }}</td>
+      <td class="team-cell"><a href="{% url 'team' r.team.pk %}">{% logo r.team size='xs' %}{{ r.team.display_name }}</a></td>
+      <td>{{ r.gp }}</td><td>{{ r.ga }}</td><td class="pts">{{ r.avg|floatformat:2 }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="notes">{% translate "Goals against per game over all finished games, playoffs included. Fewest first." %}</p>
+{% else %}<p class="empty">{% translate "No finished games yet." %}</p>{% endif %}
 </div>
 {% endblock %}

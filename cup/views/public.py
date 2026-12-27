@@ -8,7 +8,7 @@ from django.utils.translation import gettext as _
 from .. import clock, policies
 from ..models import Club, Game, Person, Team, TeamPlayer, Tournament
 from ..services.present import current_tournament, game_card, player_stats, schedule
-from ..services.state import TournamentState
+from ..services.state import TournamentState, group_tiebreakers
 
 
 def get_tournament(request, slug) -> Tournament:
@@ -102,7 +102,13 @@ def standings(request, slug):
     ctx.update(live_view=live, has_live=bool(live_games), in_progress=in_progress,
                playing=playing if live else set(),
                tables=tables, playoff_tables=playoff_tables(state), brackets=bracket_view(state), final=state.final_ranking,
-               tiebreakers=t.tiebreakers, cross=cross_tables(state))
+               cross=cross_tables(state))
+    partial = [x["group"].schedule == "partial" for x in tables]
+    if partial and all(partial):
+        ctx["tiebreakers"] = group_tiebreakers(tables[0]["group"], t.tiebreakers)
+    else:
+        ctx["tiebreakers"] = t.tiebreakers
+        ctx["partial_note"] = any(partial)
     return render(request, "cup/standings.html", ctx)
 
 
@@ -216,8 +222,32 @@ def stats(request, slug):
     t = get_tournament(request, slug)
     lines = player_stats(Q(game__tournament=t), t.effective_rules)
     ctx = tournament_context(request, t, "stats")
-    ctx.update(lines=lines, full_names=policies.can_see_full_names(request.user))
+    ctx.update(lines=lines, full_names=policies.can_see_full_names(request.user),
+               defense=defense_table(TournamentState(t)))
     return render(request, "cup/stats.html", ctx)
+
+
+def defense_table(state: TournamentState) -> list[dict]:
+    """Goals against per game over all finished games of the cup, playoffs included (fewest first).
+    Goals count like in the group tables (a shootout winner counts as one goal)."""
+    rows: dict = {}
+    for g in state.games:
+        if not (g.is_final and g.has_score and g.home_team_id and g.away_team_id):
+            continue
+        for team_id, against in ((g.home_team_id, g.away_score), (g.away_team_id, g.home_score)):
+            r = rows.setdefault(team_id, {"team": state.teams.get(team_id), "gp": 0, "ga": 0})
+            r["gp"] += 1
+            r["ga"] += against
+    out = [r for r in rows.values() if r["team"] and r["gp"]]
+    for r in out:
+        r["avg"] = r["ga"] / r["gp"]
+    out.sort(key=lambda r: (r["avg"], r["ga"], -r["gp"], r["team"].display_name))
+    rank = 0
+    for i, r in enumerate(out):
+        if i == 0 or r["avg"] != out[i - 1]["avg"]:
+            rank = i + 1
+        r["rank"] = rank
+    return out
 
 
 def game_detail(request, pk):

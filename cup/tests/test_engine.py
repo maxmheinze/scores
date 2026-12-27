@@ -351,3 +351,33 @@ def test_series_columns_keep_tile_order_when_home_and_away_swap():
     cols = _series_columns([card(a, 3, b, 1), card(b, 4, a, 2), card(a, None, b, None, final=False)], a)
     assert [(c["top"], c["bottom"]) for c in cols] == [(3, 1), (2, 4), (None, None)]
     assert cols[0]["top_won"] and cols[1]["bottom_won"] and not cols[2]["played"]
+
+
+def test_balanced_partial_round_robin_by_seeds_and_pots():
+    from collections import Counter
+
+    from cup.engine.scheduling import balanced_partial_round_robin
+
+    for n, k in [(11, 6), (12, 5), (10, 4), (11, 5), (16, 6)]:
+        rounds = balanced_partial_round_robin(list(range(n)), k)
+        games = [g for rnd in rounds for g in rnd]
+        assert len(games) == n * k // 2
+        assert len({frozenset(g) for g in games}) == len(games)
+        assert all(len({t for g in rnd for t in g}) == 2 * len(rnd) for rnd in rounds)
+        played = Counter(t for g in games for t in g)
+        assert max(played.values()) == k and min(played.values()) >= k - 1
+        home, away = Counter(g[0] for g in games), Counter(g[1] for g in games)
+        assert all(abs(home[t] - away[t]) <= 1 for t in range(n))
+        opp = {t: [b if a == t else a for a, b in games if t in (a, b)] for t in range(n)}
+        avg = [sum(opp[t]) / len(opp[t]) for t in range(n)]
+        assert max(avg) - min(avg) <= 1.0, (n, k, avg)  # the circle alone gives up to 3 seeds apart
+    # same draw number = same games; another number = another draw
+    a = balanced_partial_round_robin(list(range(12)), 5, draw=1)
+    assert a == balanced_partial_round_robin(list(range(12)), 5, draw=1)
+    assert a != balanced_partial_round_robin(list(range(12)), 5, draw=2)
+    # pots 4-4-4, 6 games: everyone meets two teams of every pot
+    pots = {t: 1 + t // 4 for t in range(12)}
+    games = [g for rnd in balanced_partial_round_robin(list(range(12)), 6, pots=pots, draw=3) for g in rnd]
+    for t in range(12):
+        mix = Counter(pots[b if a == t else a] for a, b in games if t in (a, b))
+        assert mix == {1: 2, 2: 2, 3: 2}, (t, mix)

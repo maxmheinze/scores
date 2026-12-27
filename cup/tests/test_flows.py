@@ -670,3 +670,125 @@ def test_password_pages_use_the_site_templates_not_the_admins(client, db):
         names = [t.name for t in r.templates]
         assert "cup/base.html" in names and "admin/base.html" not in names, name
         client.logout()
+
+
+def _one_partial_group(client, demo, admin, **extra):
+    from cup.models import Group, Stage
+
+    client.force_login(admin)
+    stage = Stage.objects.filter(tournament=demo, kind=Stage.GROUPS).first()
+    Game.objects.filter(tournament=demo).delete()
+    stage.groups.all().delete()
+    url = reverse("manage_groups", args=[demo.slug])
+    client.post(url, {"action": "draw", "count": 1})
+    g = Group.objects.get(stage=stage)
+    client.post(url, {"action": "settings", "group": g.id, "name": "A", "schedule": "partial", "games_per_team": "4",
+                      **extra})
+    client.post(url, {"action": "games"})
+    g.refresh_from_db()
+    return g, url
+
+
+def test_partial_round_robin_skips_head_to_head(client, demo, admin):
+    from cup.services.state import group_tiebreakers
+
+    demo.tiebreakers = ["h2h_points", "gd", "h2h_gd", "gf", "seed"]
+    demo.save()
+    g, _url = _one_partial_group(client, demo, admin)
+    assert group_tiebreakers(g, demo.tiebreakers) == ["gd", "gf", "seed"]
+    r = client.get(reverse("standings", args=[demo.slug]))
+    assert r.context["tiebreakers"] == ["gd", "gf", "seed"]
+    g.schedule = "single"
+    assert group_tiebreakers(g, demo.tiebreakers) == demo.tiebreakers
+
+
+def test_pots_fill_draw_groups_and_balance_partial_round_robin(client, demo, admin):
+    from collections import Counter
+
+    from cup.models import Group, Stage
+
+    client.force_login(admin)
+    teams = list(demo.teams.order_by("seed"))
+    # Teams step saves pots (4-3-3) next to the seeds
+    data = {"club": [tm.club_id for tm in teams]}
+    for i, tm in enumerate(teams):
+        data[f"seed_{tm.club_id}"] = str(i + 1)
+        data[f"pot_{tm.club_id}"] = str(1 if i < 4 else 2 if i < 7 else 3)
+    client.post(reverse("manage_teams", args=[demo.slug]), data)
+    assert Counter(demo.teams.values_list("pot", flat=True)) == {1: 4, 2: 3, 3: 3}
+    r = client.get(reverse("manage_teams", args=[demo.slug]))
+    assert r.context["pot_sizes"] == "4 3 3" and 'data-pot-from="elo"' in r.content.decode()
+    # Groups step: two groups from the pots, group A gets 3 of pot 1
+    stage = Stage.objects.filter(tournament=demo, kind=Stage.GROUPS).first()
+    Game.objects.filter(tournament=demo).delete()
+    stage.groups.all().delete()
+    url = reverse("manage_groups", args=[demo.slug])
+    r = client.get(url)
+    assert [p["counts"] for p in r.context["pots"]] == ["2 2", "2 1", "1 2"]  # extra teams alternate
+    client.post(url, {"action": "draw_pots", "count": "2", "pot_1": "3 1", "pot_2": "1 2", "pot_3": "1 1"})
+    groups = list(stage.groups.order_by("order"))
+    assert len(groups) == 2
+    pots_in = [Counter(s.source.team.pot for s in g.slots.select_related("source__team")) for g in groups]
+    assert pots_in == [{1: 3, 2: 1, 3: 1}, {1: 1, 2: 2, 3: 1}]
+    # wrong numbers are refused and nothing changes
+    before = list(Group.objects.filter(stage=stage).values_list("id", flat=True))
+    client.post(url, {"action": "draw_pots", "count": "2", "pot_1": "4 1", "pot_2": "1 2", "pot_3": "1 1"})
+    assert list(Group.objects.filter(stage=stage).values_list("id", flat=True)) == before
+    # partial round robin balanced by pots: everyone meets the same mix as far as possible
+    g, url = _one_partial_group(client, demo, admin, balance_by="pots")
+    assert g.balance_by == "pots"
+    state = TournamentState(demo)
+    games = state.games_in_group(g.id)
+    assert len(games) == 20
+    r = client.get(url)
+    mix = r.context["blocks"][0]["groups"][0]["opponents"]
+    assert len(mix) == 10 and all(row["games"] == 4 for row in mix)
+    # a redraw gives new match-ups
+    old = {frozenset((x.home_team_id, x.away_team_id)) for x in games}
+    client.post(url, {"action": "redraw", "group": g.id})
+    g.refresh_from_db()
+    assert g.draw_number
+    new = {frozenset((x.home_team_id, x.away_team_id)) for x in TournamentState(demo).games_in_group(g.id)}
+    assert len(new) == 20 and new != old
+
+
+def test_custom_alltime_for_seeds_and_pots(client, demo, admin):
+    from devtools.simulate import simulate_next
+
+    simulate_next(demo, 60, random.Random(5))
+    nxt = Tournament.objects.create(name="Next cup", series="Demo", date=demo.date + timedelta(days=30))
+    for tm in demo.teams.all():
+        nxt.teams.create(club=tm.club)
+    client.force_login(admin)
+    url = reverse("manage_teams", args=[nxt.slug])
+    r = client.get(url)
+    assert 'data-seed-from="cus"' not in r.content.decode()
+    r = client.get(url, {"w": "60 40", "po": "1"})
+    hints = [h for _, team, h in r.context["clubs"] if team]
+    assert all(h["cus"] for h in hints)
+    html = r.content.decode()
+    assert 'data-seed-from="cus"' in html and 'data-pot-from="cus"' in html
+    r = client.get(url, {"w": "abc"})
+    assert r.context["weights_error"]
+
+
+def test_best_defense_list_counts_all_finished_games(client, demo):
+    from devtools.simulate import simulate_next
+
+    simulate_next(demo, 200, random.Random(8))
+    r = client.get(reverse("stats", args=[demo.slug]))
+    rows = r.context["defense"]
+    finished = [g for g in Game.objects.filter(tournament=demo, status=Game.FINISHED)]
+    assert any(g.matchup_id for g in finished)  # playoffs included
+    assert sum(x["gp"] for x in rows) == 2 * len(finished)
+    assert sum(x["ga"] for x in rows) == sum(g.home_score + g.away_score for g in finished)
+    assert [x["avg"] for x in rows] == sorted(x["avg"] for x in rows)
+    assert "Best defence" in r.content.decode()
+
+
+def test_player_cannot_join_two_teams_of_one_cup(client, demo, admin):
+    client.force_login(admin)
+    a, b = list(demo.teams.all()[:2])
+    person = TeamPlayer.objects.filter(team=a).first().person
+    client.post(reverse("team_players", args=[b.pk]), {"action": "add", "person": [person.pk]})
+    assert not TeamPlayer.objects.filter(team=b, person=person).exists()

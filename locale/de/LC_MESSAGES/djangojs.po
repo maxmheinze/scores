@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 02:46+0100\n"
+"POT-Creation-Date: 2026-12-27 16:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,13 +21,20 @@ msgstr ""
 msgid "Could not move the game"
 msgstr "Das Spiel konnte nicht verschoben werden"
 
-#: cup/static/cup/js/builder.js:100
+#: cup/static/cup/js/builder.js:54
+#, javascript-format
+msgid "The pot sizes add up to %s, but %s teams take part."
+msgstr "Die Topfgrößen ergeben zusammen %s, es spielen aber %s Teams mit."
+
+#: cup/static/cup/js/builder.js:117
 msgid ""
 "Another part of this page has changes that are not saved. Continue without "
 "saving them?"
-msgstr "Ein anderer Teil dieser Seite hat ungespeicherte Änderungen. Ohne Speichern weitermachen?"
+msgstr ""
+"Ein anderer Teil dieser Seite hat ungespeicherte Änderungen. Ohne Speichern "
+"weitermachen?"
 
-#: cup/static/cup/js/builder.js:113
+#: cup/static/cup/js/builder.js:130
 msgid "You have changes that are not saved. Leave this page without saving?"
 msgstr "Du hast ungespeicherte Änderungen. Seite ohne Speichern verlassen?"
 

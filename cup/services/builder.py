@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 
 from django.db import transaction
 
-from ..engine.scheduling import (DutyGame, PlannedGame, assign_duties, partial_round_robin, place_games,
+from ..engine.scheduling import (DutyGame, PlannedGame, assign_duties, balanced_partial_round_robin, place_games,
                                  round_robin, slot_times)
 from ..models import Bracket, Game, Group, GroupSlot, Matchup, Source, Stage, Team, Tournament
 from ..models.tournaments import cross_label, ordinal
@@ -132,6 +132,19 @@ def snake_draw(teams: list[Team], group_count: int) -> list[list[Team]]:
         row, col = divmod(i, group_count)
         groups[col if row % 2 == 0 else group_count - 1 - col].append(team)
     return groups
+
+
+def pot_draw(plan: dict, group_count: int, rng) -> list[list[Team]]:
+    """Draw groups from pots. plan = {pot: (teams, [how many to draw into each group])}.
+    Inside a group the teams are listed by pot, then seed."""
+    groups: list[list[Team]] = [[] for _ in range(group_count)]
+    for pot in sorted(plan):
+        teams, counts = plan[pot]
+        bag = list(teams)
+        rng.shuffle(bag)
+        for g, n in enumerate(counts):
+            groups[g] += [bag.pop() for _ in range(n)]
+    return [sorted(g, key=lambda tm: (tm.pot or 99, tm.seed or 999, tm.display_name)) for g in groups]
 
 
 # --- bracket templates -------------------------------------------------------------------------
@@ -312,7 +325,14 @@ def create_group_games(group: Group) -> int:
     t = group.stage.tournament
     positions = [s.position for s in group.slots.all()]
     if group.schedule == "partial":
-        rounds = partial_round_robin(seed_order(group), group.games_per_team or 0)
+        order = seed_order(group)
+        pots = None
+        if group.balance_by == "pots":
+            teams = {s.position: s.source.team for s in group.slots.select_related("source__team")
+                     if s.source.kind == Source.TEAM}
+            pots = {pos: (tm.pot if tm else None) for pos, tm in teams.items()}
+        rounds = balanced_partial_round_robin(order, group.games_per_team or 0, pots=pots,
+                                              draw=group.draw_number or 0)
     else:
         rounds = round_robin(positions, double=group.schedule == "double")
     wanted = sorted((h, a) for pairs in rounds for h, a in pairs)

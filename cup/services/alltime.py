@@ -74,21 +74,25 @@ def visible_tournaments(user, series: str | None = None):
 # --- seeds -------------------------------------------------------------------------------------
 
 
-def seed_suggestions(t: Tournament) -> dict:
+def seed_suggestions(t: Tournament, weights=None, playoffs: bool = False) -> dict:
     """For the Teams step: per club its Elo rating and all-time ranks before this cup.
 
-    Returns {club_id: {"elo": rating, "reg": rank or None, "all": rank or None}}. The all-time
-    ranks use earlier cups of the same series (all series if there are none)."""
+    Returns {club_id: {"elo": rating, "reg": rank or None, "all": rank or None, "cus": rank or None}}.
+    The all-time ranks use earlier cups of the same series (all series if there are none); "cus"
+    is the custom all-time table (weights for each club's most recent cups), if weights are given."""
     from .predictions import club_ratings
 
     ratings = club_ratings(t, before=True)
     earlier = Tournament.objects.filter(date__lt=t.date).exclude(pk=t.pk)
     same = earlier.filter(series=t.series)
     earlier = same if same.exists() else earlier
-    out: dict = defaultdict(lambda: {"elo": predict.START, "reg": None, "all": None})
+    out: dict = defaultdict(lambda: {"elo": predict.START, "reg": None, "all": None, "cus": None})
     for club, r in ratings.items():
         out[club]["elo"] = r
-    for key, playoffs in (("reg", False), ("all", True)):
-        for row, club in alltime_rows(earlier, playoffs):
+    tables = [("reg", False, None), ("all", True, None)]
+    if weights:
+        tables.append(("cus", playoffs, weights))
+    for key, po, w in tables:
+        for row, club in alltime_rows(earlier, po, w):
             out[club.id][key] = row.rank
     return out
