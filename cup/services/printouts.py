@@ -86,7 +86,7 @@ def schedule_pdf(t: Tournament) -> bytes:
         head = [_("Time"), _("Rink"), _("Game"), _("Home"), _("Away"), _("Match secretariat"), _("Referees"),
                 _("Result")]
         scorers = _("Scorer points")
-        scorers_hint = _("No.: goals/assists, e.g. 12: 2/1, 7: 0/1")
+        scorers_hint = _("No.: goals+assists, e.g. 12: 2+1, 7: 0+1")
         rows = [[_p(h, BOLD) for h in head] + [Paragraph(
             f"<b>{_esc(scorers)}</b><br/><font size=7 color='#8a96a3'>{_esc(scorers_hint)}</font>", BASE)]]
         style = [
@@ -126,7 +126,7 @@ def schedule_pdf(t: Tournament) -> bytes:
             _p(" · ".join(x for x in (day, t.venue) if x), SMALL),
             Spacer(1, 4 * mm), table,
         ]
-        doc.build(story, onFirstPage=_footer(_fallback_note()), onLaterPages=_footer(_fallback_note()))
+        doc.build(story, onFirstPage=_footer(""), onLaterPages=_footer(""))  # page numbers only
         return buf.getvalue()
 
 

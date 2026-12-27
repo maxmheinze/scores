@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 22:22+0100\n"
+"POT-Creation-Date: 2026-12-27 22:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -638,14 +638,12 @@ msgid "Result"
 msgstr "Ergebnis"
 
 #: cup/services/printouts.py:88
-#, fuzzy
-#| msgid "Scorers"
 msgid "Scorer points"
-msgstr "Scorer"
+msgstr "Scorerpunkte"
 
 #: cup/services/printouts.py:89
-msgid "No.: goals/assists, e.g. 12: 2/1, 7: 0/1"
-msgstr "Nr.: Tore/Assists, z. B. 12: 2/1, 7: 0/1"
+msgid "No.: goals+assists, e.g. 12: 2+1, 7: 0+1"
+msgstr "Nr.: Tore+Assists, z. B. 12: 2+1, 7: 0+1"
 
 #: cup/services/printouts.py:120 cup/services/printouts.py:184 cup/templates/cup/games.html:26 cup/templates/cup/team.html:13
 msgid "No games yet."
