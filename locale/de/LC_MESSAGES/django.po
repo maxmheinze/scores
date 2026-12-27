@@ -19,11 +19,11 @@ msgstr ""
 
 #: cup/engine/rules.py:32
 msgid "Periods"
-msgstr "Drittel"
+msgstr "Abschnitte"
 
 #: cup/engine/rules.py:33
 msgid "Period length (min)"
-msgstr "Drittellänge (min)"
+msgstr "Länge eines Abschnitts (min)"
 
 #: cup/engine/rules.py:34
 msgid "Effective (stopped) time"
@@ -31,7 +31,7 @@ msgstr "Effektive Spielzeit (Uhr wird gestoppt)"
 
 #: cup/engine/rules.py:35
 msgid "Break between periods (min)"
-msgstr "Pause zwischen Dritteln (min)"
+msgstr "Pause zwischen Abschnitten (min)"
 
 #: cup/engine/rules.py:36
 msgid "Overtime if tied"
@@ -799,7 +799,7 @@ msgstr "Die Teams stehen noch nicht fest"
 
 #: cup/services/secretariat.py:70
 msgid "No further period"
-msgstr "Kein weiteres Drittel"
+msgstr "Kein weiterer Abschnitt"
 
 #: cup/services/secretariat.py:75
 msgid "No overtime in this game"
@@ -1171,7 +1171,7 @@ msgstr "wartet, bis eine Strafe dieses Teams endet"
 #: cup/templates/cup/board.html:29
 #, python-format
 msgid "Period %(n)s"
-msgstr "%(n)s. Drittel"
+msgstr "%(n)s. Abschnitt"
 
 #: cup/templates/cup/board.html:31
 msgctxt "result"

@@ -97,7 +97,7 @@ msgstr "Unbekannt / Bankstrafe"
 
 #: cup/static/cup/js/secretariat.js:220
 msgid "Time in this period (mm:ss)"
-msgstr "Zeit in diesem Drittel (mm:ss)"
+msgstr "Zeit in diesem Abschnitt (mm:ss)"
 
 #: cup/static/cup/js/secretariat.js:229 cup/static/cup/js/secretariat.js:330
 msgid "Shootout"
@@ -109,7 +109,7 @@ msgstr "Verlängerung"
 
 #: cup/static/cup/js/secretariat.js:231
 msgid "Period %(n)s of %(total)s"
-msgstr "%(n)s. von %(total)s Dritteln"
+msgstr "%(n)s. von %(total)s Abschnitten"
 
 #: cup/static/cup/js/secretariat.js:231
 msgid "Regulation"
@@ -214,11 +214,11 @@ msgstr "Uhr starten"
 
 #: cup/static/cup/js/secretariat.js:322
 msgid "End period %(n)s?"
-msgstr "%(n)s. Drittel beenden?"
+msgstr "%(n)s. Abschnitt beenden?"
 
 #: cup/static/cup/js/secretariat.js:322
 msgid "End period"
-msgstr "Drittel beenden"
+msgstr "Abschnitt beenden"
 
 #: cup/static/cup/js/secretariat.js:326
 msgid "Tied: start overtime?"
