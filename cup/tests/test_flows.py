@@ -792,3 +792,32 @@ def test_player_cannot_join_two_teams_of_one_cup(client, demo, admin):
     person = TeamPlayer.objects.filter(team=a).first().person
     client.post(reverse("team_players", args=[b.pk]), {"action": "add", "person": [person.pk]})
     assert not TeamPlayer.objects.filter(team=b, person=person).exists()
+
+
+def test_changing_group_setup_rebuilds_games_and_schedule_warns(client, demo, admin):
+    g, url = _one_partial_group(client, demo, admin)
+    assert g.games.count() == 20
+    sched = reverse("manage_schedule", args=[demo.slug])
+    client.post(sched, {"action": "generate", "start": "09:00", "slot": "15", "duties": "1"})
+    assert g.games.filter(start__isnull=False).count() == 20
+    # saving the group with fewer games per team rebuilds its games at once
+    client.post(url, {"action": "settings", "group": g.id, "name": "A", "schedule": "partial", "games_per_team": "3"})
+    assert g.games.count() == 15 and not g.games.filter(start__isnull=False).exists()
+    assert client.get(sched).context["outdated"] == []
+    # a change elsewhere (here: the seeds) makes the schedule step warn, and one click fixes it
+    a, b = list(demo.teams.order_by("seed")[:2])
+    a.seed, b.seed = b.seed, a.seed
+    a.save(); b.save()
+    games_before = set(g.games.values_list("id", flat=True))
+    assert client.get(sched).context["outdated"]
+    assert "no longer match" in client.get(sched).content.decode()
+    client.post(sched, {"action": "rebuild_groups"})
+    assert client.get(sched).context["outdated"] == []
+    assert set(g.games.values_list("id", flat=True)) != games_before
+    # started games are never thrown away
+    first = g.games.first()
+    first.status = Game.LIVE
+    first.save()
+    client.post(url, {"action": "settings", "group": g.id, "name": "A", "schedule": "partial", "games_per_team": "4"})
+    g.refresh_from_db()
+    assert g.games_per_team == 3 and Game.objects.filter(pk=first.pk).exists()

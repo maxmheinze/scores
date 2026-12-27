@@ -1,6 +1,12 @@
 {% extends "cup/base.html" %}{% load i18n %}{% load cup static %}
 {% block content %}
 {% include "cup/manage/_steps.html" %}
+{% if outdated %}
+<form method="post" class="card-app mb-3 d-flex gap-2 flex-wrap align-items-center" style="border-color:var(--yellow)">{% csrf_token %}<input type="hidden" name="action" value="rebuild_groups">
+  <span class="grow"><i class="bi bi-exclamation-triangle"></i> {% blocktranslate with groups=outdated|join:", " %}The games of group {{ groups }} no longer match the group set-up (teams, schedule, games per team, seeds or pots).{% endblocktranslate %}</span>
+  <button class="btn btn-sm btn-yellow">{% translate "Create the group games again" %}</button>
+</form>
+{% endif %}
 <div class="row g-3 mb-3">
   <div class="col-lg-6"><form method="post" class="card-app h-100" data-confirm="{% translate 'Place all games that have not started? Times and rinks of these games are recalculated.' %}">{% csrf_token %}<input type="hidden" name="action" value="generate">
     <h3 class="mt-0">{% translate "Generate schedule" %}</h3>

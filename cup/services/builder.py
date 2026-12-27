@@ -318,11 +318,8 @@ def seed_order(group: Group) -> list[int]:
         (s.source.team.seed or 999) if s.source.kind == Source.TEAM and s.source.team else 999, s.position))]
 
 
-def create_group_games(group: Group) -> int:
-    """(Re)create the round-robin games of a group. Played games are kept."""
-    if group.schedule == "manual":
-        return 0
-    t = group.stage.tournament
+def _group_rounds(group: Group) -> list[list[tuple]]:
+    """The games a group's set-up asks for, as rounds of (home position, away position)."""
     positions = [s.position for s in group.slots.all()]
     if group.schedule == "partial":
         order = seed_order(group)
@@ -335,10 +332,29 @@ def create_group_games(group: Group) -> int:
                                               draw=group.draw_number or 0)
     else:
         rounds = round_robin(positions, double=group.schedule == "double")
+    return rounds
+
+
+def _group_up_to_date(group: Group, rounds) -> bool:
     wanted = sorted((h, a) for pairs in rounds for h, a in pairs)
     existing = sorted((g.home_source.rank, g.away_source.rank) for g in group.games.select_related(
         "home_source", "away_source") if g.home_source and g.away_source)
-    if existing == wanted and group.games.count() == len(wanted):
+    return existing == wanted and group.games.count() == len(wanted)
+
+
+def outdated_groups(t: Tournament) -> list[Group]:
+    """Groups whose games no longer match their set-up (teams, schedule, games per team, seeds or pots)."""
+    return [g for g in Group.objects.filter(stage__tournament=t, stage__kind=Stage.GROUPS).exclude(schedule="manual")
+            if g.slots.exists() and not _group_up_to_date(g, _group_rounds(g))]
+
+
+def create_group_games(group: Group) -> int:
+    """(Re)create the round-robin games of a group. Played games are kept."""
+    if group.schedule == "manual":
+        return 0
+    t = group.stage.tournament
+    rounds = _group_rounds(group)
+    if _group_up_to_date(group, rounds):
         return 0  # already up to date: keep the games and their times
     if group.games.exclude(status=Game.SCHEDULED).exists():
         raise ValueError(_("Group %(name)s has games that already started") % {"name": group.name})

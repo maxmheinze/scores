@@ -253,6 +253,17 @@ def _opponent_mix(state, group, members) -> list:
     return rows
 
 
+def _rebuild_games(request, groups) -> None:
+    """Bring the games of these groups in line with their set-up right away (new games have no time yet)."""
+    changed = []
+    for g in groups:
+        if g.stage.kind == Stage.GROUPS and builder.create_group_games(g):
+            changed.append(g.name)
+    if changed:
+        messages.warning(request, _("Games of %(groups)s created again to match the set-up. Set their times on "
+                                    "the Schedule step.") % {"groups": ", ".join(changed)})
+
+
 def _groups_action(request, t, first, action):
     P = request.POST
     if action == "draw":
@@ -265,6 +276,7 @@ def _groups_action(request, t, first, action):
             g = Group.objects.create(stage=first, name=chr(65 + i), order=i)
             builder.set_group_members(g, [tm.id for tm in members])
         messages.success(request, _("%(count)s groups created by seed. Drag teams to change.") % {"count": count})
+        _rebuild_games(request, first.groups.all())
     elif action == "draw_pots":
         count = max(1, min(8, int(P.get("count", 2)) if P.get("count", "").isdigit() else 2))
         if Game.objects.filter(group__stage=first).exclude(status=Game.SCHEDULED).exists():
@@ -289,6 +301,7 @@ def _groups_action(request, t, first, action):
             builder.set_group_members(g, [tm.id for tm in members])
         left = len(teams_) - sum(len(m) for m in groups_)
         messages.success(request, _("%(count)s groups drawn from the pots.") % {"count": count})
+        _rebuild_games(request, first.groups.all())
         if left:
             messages.warning(request, ngettext("%(n)s team is not in a group yet.", "%(n)s teams are not in a group yet.", left) % {"n": left})
     elif action == "redraw":
@@ -314,6 +327,7 @@ def _groups_action(request, t, first, action):
                 builder.set_group_members(g, ids)
                 g.games.all().delete()
         messages.success(request, _("Groups saved."))
+        _rebuild_games(request, first.groups.all())
     elif action == "settings":
         g = get_object_or_404(Group, pk=P.get("group"), stage__tournament=t)
         g.name = P.get("name", g.name).strip() or g.name
@@ -334,6 +348,7 @@ def _groups_action(request, t, first, action):
             g.rules = rules_form.rules()
         g.save()
         messages.success(request, _("%(name)s saved.") % {"name": g.name})
+        _rebuild_games(request, [g])
     elif action == "slots":
         # placement groups: positions filled from sources
         g = get_object_or_404(Group, pk=P.get("group"), stage__tournament=t)
@@ -545,6 +560,12 @@ def schedule(request, slug):
                 for w in warnings:
                     messages.warning(request, w)
                 messages.success(request, _("Schedule generated. Drag games to adjust."))
+            elif action == "rebuild_groups":
+                try:
+                    _rebuild_games(request, builder.outdated_groups(t))
+                except ValueError as exc:
+                    messages.error(request, str(exc))
+                refresh(t)
             elif action == "duties":
                 for w in builder.auto_duties(t, overwrite=P.get("overwrite") == "1"):
                     messages.warning(request, w)
@@ -568,6 +589,7 @@ def schedule(request, slug):
                 g = Game.objects.create(tournament=t, code=P.get("code") or "X")
                 return redirect("manage_game", g.pk)
         return redirect("manage_schedule", t.slug)
+    outdated = builder.outdated_groups(t)
     state = TournamentState(t)
     rinks, rows, unplaced = builder.grid(t, state)
     problems = builder.conflicts(t, state)
@@ -581,7 +603,7 @@ def schedule(request, slug):
         next_time = timezone.make_aware(datetime.combine(t.date, time(9, 0)))
     return render(request, "cup/manage/schedule.html", ctx_for(
         t, "schedule", rinks=rinks, rows=rows, unplaced=unplaced, problems=problems, cards=cards,
-        rules=rules, first_start=first_start, next_time=next_time,
+        rules=rules, first_start=first_start, next_time=next_time, outdated=outdated,
         problem_count=sum(len(v) for v in problems.values()),
         no_duty=sum(1 for g in state.games if g.status != Game.CANCELLED and not g.duty_source_id and not g.duty_team_id),
         no_time=len(unplaced)))
