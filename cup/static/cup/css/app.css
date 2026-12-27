@@ -142,7 +142,7 @@ h3 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
 .match { background: var(--surface); border-radius: 12px; border: 1px solid var(--line); padding: 6px 8px; position: relative; color: var(--text); display: block; }
 .match:hover { color: var(--text); border-color: rgba(243, 246, 17, .45); }
 .match .code { font-size: .64rem; color: var(--muted); display: flex; justify-content: space-between; }
-.match .row-team { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: .84rem; }
+.match .row-team { display: flex; align-items: center; gap: 7px; height: var(--bracket-row, 30px); padding: 0; font-size: .84rem; }
 .match .row-team .nm { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .match .row-team.win .nm { font-weight: 700; }
 .match .row-team.lose .nm { color: var(--muted); }
@@ -363,11 +363,10 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .match.series .series-teams { flex: 1; min-width: 0; }
 .match.series .gcol { display: flex; flex-direction: column; min-width: 22px; border-radius: 6px; color: var(--muted);
   font-family: "Bebas Neue"; font-size: 1.05rem; text-align: center; }
-.match.series .gcol span { height: 28px; line-height: 28px; }
+.match.series .gcol span { height: var(--bracket-row, 30px); line-height: var(--bracket-row, 30px); }
 .match.series a.gcol:hover { background: rgba(243, 246, 17, .14); color: var(--text); }
 .match.series .gcol .w { color: var(--text); }
 .match.series .gcol.todo { opacity: .5; }
 .match.series .gcol.live span { color: var(--yellow); }
 .match.series .gcol.total { color: var(--text); font-size: 1.15rem; min-width: 20px; margin-left: 4px;
   border-left: 1px solid var(--line); padding-left: 4px; border-radius: 0; }
-.match.series .row-team { height: 28px; padding: 0; }
