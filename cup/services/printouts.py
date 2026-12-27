@@ -126,7 +126,7 @@ def schedule_pdf(t: Tournament) -> bytes:
             _p(" · ".join(x for x in (day, t.venue) if x), SMALL),
             Spacer(1, 4 * mm), table,
         ]
-        doc.build(story, onFirstPage=_footer(""), onLaterPages=_footer(""))  # page numbers only
+        doc.build(story, onFirstPage=_footer(""), onLaterPages=_footer(""))
         return buf.getvalue()
 
 
@@ -158,10 +158,6 @@ def _team_cell(side):
     return Paragraph(f"<font color='#8a96a3'>{_esc(side.label)}</font>", BASE)
 
 
-def _fallback_note() -> str:
-    return _("Fallback for a system failure. Enter all results into Scores afterwards.")
-
-
 # --- game reports ----------------------------------------------------------------------------
 
 
@@ -182,7 +178,7 @@ def scoresheets_pdf(t: Tournament, base_url: str, game_ids: list[int] | None = N
             story += _scoresheet(t, g, c, width, base_url)
         if not story:
             story = [_p(_("No games yet."))]
-        doc.build(story, onFirstPage=_footer(_fallback_note()), onLaterPages=_footer(_fallback_note()))
+        doc.build(story, onFirstPage=_footer(""), onLaterPages=_footer(""))
         return buf.getvalue()
 
 
@@ -206,7 +202,7 @@ def _scoresheet(t: Tournament, g: Game, c, width: float, base_url: str) -> list:
         [Paragraph(f"{_esc(t.name)} · {_esc(_('Game report'))}", SMALL),
          Paragraph(f"<b>{_esc(g.code)}</b>  <font size=9>{_esc(c.label)}</font>", TITLE),
          _p(when, BASE)],
-        [_qr(url, qr_size), _p(_("Enter afterwards"), SMALL)],
+        [_qr(url, qr_size)],
     ]], colWidths=[width - qr_size - 2 * mm, qr_size + 2 * mm])
     head.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                               ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("ALIGN", (1, 0), (1, 0), "RIGHT")]))
@@ -276,7 +272,7 @@ def _scoresheet(t: Tournament, g: Game, c, width: float, base_url: str) -> list:
     signatures.setStyle(TableStyle([("LINEABOVE", (0, 0), (0, 0), 0.6, INK), ("LINEABOVE", (2, 0), (2, 0), 0.6, INK),
                                     ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
     return [head, Spacer(1, 3 * mm), teams, Spacer(1, 2 * mm), info, Spacer(1, 2 * mm), events,
-            Spacer(1, 1.5 * mm), _p(" · ".join(facts), SMALL), _p(_("Use the back if the table is full."), SMALL),
+            Spacer(1, 1.5 * mm), _p(" · ".join(facts), SMALL),
             Spacer(1, 5 * mm), signatures]
 
 
@@ -330,7 +326,7 @@ def rosters_pdf(t: Tournament) -> bytes:
             story.append(table)
         if not story:
             story = [_p(_("No teams yet."))]
-        doc.build(story, onFirstPage=_footer(_fallback_note()), onLaterPages=_footer(_fallback_note()))
+        doc.build(story, onFirstPage=_footer(""), onLaterPages=_footer(""))
         return buf.getvalue()
 
 
