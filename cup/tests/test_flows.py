@@ -505,3 +505,45 @@ def test_quick_add_player_with_login_for_admins(client, demo, admin):
                     {"action": "quick", "first_name": "Dora", "last_name": "Quick", "create_login": "on"})
     assert r.status_code == 200 and r.context["credentials"]["username"].startswith("dora")
     assert TeamPlayer.objects.filter(team=team, person__first_name="Dora", person__user__isnull=False).exists()
+
+
+def test_my_team_follows_chosen_cup_and_roster_editable_after_cup(client, demo):
+    from datetime import date
+
+    from cup.models import Team
+
+    user, team = _player_user(demo)
+    Official.objects.create(tournament=demo, team=team, user=user)
+    # a later cup where the user plays for the same club
+    later = Tournament.objects.create(name="Later Cup", slug="later-cup", date=date(2099, 1, 6), published=True,
+                                      series=demo.series)
+    later_team = Team.objects.create(tournament=later, club=team.club)
+    TeamPlayer.objects.create(team=later_team, person=user.person)
+    client.force_login(user)
+    html = client.get(reverse("my_team")).content.decode()
+    assert "Later Cup" in html and f"?t={demo.slug}" in html  # other cups listed for switching
+    r = client.get(reverse("my_team") + f"?t={demo.slug}")
+    assert r.context["team"] == team
+    html = r.content.decode()
+    assert reverse("club", args=[team.club.slug]) in html and reverse("team_players", args=[team.pk]) in html
+    # the nav keeps the chosen cup
+    assert f'{reverse("my_team")}?t={demo.slug}' in client.get(reverse("stats", args=[demo.slug])).content.decode()
+    # the old cup's roster can still be changed (e.g. a player was sick and is removed for the fees)
+    for g in demo.games.all():
+        g.status = Game.FINISHED
+        g.save()
+    sick = TeamPlayer.objects.filter(team=team).exclude(person=user.person).first()
+    r = client.post(reverse("team_players", args=[team.pk]), {"action": "remove", "entry": sick.pk})
+    assert r.status_code == 302 and not TeamPlayer.objects.filter(pk=sick.pk).exists()
+    assert client.get(reverse("my_team") + "?t=nope").status_code == 404
+
+
+def test_club_list_and_searchable_player_picker(client, demo, admin):
+    team = demo.teams.first()
+    html = client.get(reverse("club_list")).content.decode()
+    assert reverse("club", args=[team.club.slug]) in html
+    assert reverse("club_list") in client.get(reverse("more")).content.decode()
+    client.force_login(admin)
+    html = client.get(reverse("team_players", args=[team.pk])).content.decode()
+    assert 'data-filter="#pick-people"' in html and 'id="pick-people"' in html
+    assert "data-sortable" in client.get(reverse("team", args=[team.pk])).content.decode()

@@ -1,0 +1,9 @@
+{% extends "cup/base.html" %}{% load i18n cup %}
+{% block title %}{% translate "Clubs" %} · Spital Cup{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% translate "Clubs" %}</h1>{% if user|is_admin %}<div class="sub"><a href="{% url 'clubs' %}"><i class="bi bi-pencil"></i> {% translate "Manage clubs" %}</a></div>{% endif %}</div></div>
+<input type="text" enterkeyhint="search" class="form-control mb-2" data-filter="#club-list" placeholder="{% translate 'Search by name' %}" aria-label="{% translate 'Search by name' %}" autocomplete="off">
+<div class="card-app"><ul class="list" id="club-list">
+{% for club, s in rows %}<li data-name="{{ club.name }}">{% if club.logo %}{% logo url=club.logo.url name=club.name size='sm' %}{% else %}{% logo name=club.name size='sm' %}{% endif %}<span class="grow"><a class="text-reset fw-semibold" href="{% url 'club' club.slug %}">{{ club.name }}</a></span><span class="muted small">{% blocktranslate count n=s.n %}{{ n }} cup{% plural %}{{ n }} cups{% endblocktranslate %} · {{ s.last|date:"Y" }}</span></li>{% empty %}<li class="muted">{% translate "No clubs yet." %}</li>{% endfor %}
+</ul></div>
+{% endblock %}

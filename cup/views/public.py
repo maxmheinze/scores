@@ -41,6 +41,17 @@ def archive(request):
     return render(request, "cup/archive.html", {"tournaments": qs.order_by("-date"), "now": clock.now()})
 
 
+def clubs(request):
+    """All clubs that took part in a (visible) cup, with their number of cups and last cup."""
+    from django.db.models import Count, Max
+
+    teams = Team.objects.all() if policies.is_admin(request.user) else Team.objects.filter(tournament__published=True)
+    stats = {r["club"]: r for r in teams.values("club").annotate(n=Count("tournament", distinct=True),
+                                                                 last=Max("tournament__date"))}
+    rows = [(c, stats[c.pk]) for c in Club.objects.filter(pk__in=stats).order_by("name")]
+    return render(request, "cup/clubs.html", {"rows": rows, "now": clock.now(), "tab": "more"})
+
+
 def games(request, slug):
     t = get_tournament(request, slug)
     state = TournamentState(t)
@@ -179,7 +190,7 @@ def stats(request, slug):
     t = get_tournament(request, slug)
     lines = player_stats(Q(game__tournament=t), t.effective_rules)
     ctx = tournament_context(request, t, "stats")
-    ctx.update(lines=lines[:100], full_names=policies.can_see_full_names(request.user))
+    ctx.update(lines=lines, full_names=policies.can_see_full_names(request.user))
     return render(request, "cup/stats.html", ctx)
 
 

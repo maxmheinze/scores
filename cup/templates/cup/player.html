@@ -11,7 +11,7 @@
   <div class="kpi"><div class="small-caps">{% translate "PIM" %}</div><div class="v">{{ total.pim }}</div></div>
 </div>
 {% if rows %}
-<div class="table-wrap"><table class="table-app">
+<div class="table-wrap"><table class="table-app" data-sortable>
   <thead><tr><th class="team-cell">{% translate "Cup" %}</th><th class="team-cell">{% translate "Team" %}</th><th class="hide-sm">#</th><th title="{% translate 'Final place of the team' %}">{% translate "Place" %}</th><th title="{% translate 'Games played by the team' %}">{% translate "GP" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th class="hide-sm" title="{% translate 'Power-play goals' %}">PPG</th><th class="hide-sm" title="{% translate 'Short-handed goals' %}">SHG</th><th>{% translate "PIM" %}</th></tr></thead>
   <tbody>{% for r in rows %}<tr>
     <td class="team-cell"><a href="{% url 'games' r.t.slug %}">{{ r.t.name }}</a></td>

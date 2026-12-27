@@ -1,6 +1,6 @@
 {% extends "cup/base.html" %}{% load i18n cup %}
 {% block content %}
-<div class="back-row">{% if is_admin %}<a class="btn btn-ghost btn-back" href="{% url 'manage_teams' t.slug %}"><i class="bi bi-arrow-left"></i> {% translate "Back to tournament setup: teams" %}</a>{% else %}<a class="btn btn-ghost btn-back" href="{% url 'my_team' %}"><i class="bi bi-arrow-left"></i> {% translate "Back to My Team" %}</a>{% endif %}<a class="btn btn-ghost btn-back ms-auto" href="{% url 'team' team.pk %}"><i class="bi bi-eye"></i> {% translate "Team page" %}</a></div>
+<div class="back-row">{% if is_admin %}<a class="btn btn-ghost btn-back" href="{% url 'manage_teams' t.slug %}"><i class="bi bi-arrow-left"></i> {% translate "Back to tournament setup: teams" %}</a>{% else %}<a class="btn btn-ghost btn-back" href="{% url 'my_team' %}?t={{ t.slug }}"><i class="bi bi-arrow-left"></i> {% translate "Back to My Team" %}</a>{% endif %}<a class="btn btn-ghost btn-back ms-auto" href="{% url 'team' team.pk %}"><i class="bi bi-eye"></i> {% translate "Team page" %}</a></div>
 <div class="page-head">{% logo team size='md' %}<div><h1>{{ team.display_name }}: {% translate "players" %}</h1></div></div>
 {% if previous and not players %}<a class="btn btn-ghost mb-3" href="?copy=1"><i class="bi bi-files"></i> {% blocktranslate with name=previous.tournament.name %}Copy players from {{ name }}{% endblocktranslate %}</a>{% endif %}
 <form method="post" class="card-app mb-3">{% csrf_token %}<input type="hidden" name="action" value="save">
@@ -35,10 +35,14 @@
   <div class="col-md-6">
     <form method="post" class="card-app h-100">{% csrf_token %}<input type="hidden" name="action" value="add">
       <h3 class="mt-0">{% translate "Add existing players" %}</h3>
-      {% if members %}<div class="small-caps mb-1">{% translate "Club members" %}</div>
-      {% for p in members %}<div class="form-check"><input class="form-check-input" type="checkbox" name="person" value="{{ p.id }}" id="m{{ p.id }}"><label class="form-check-label text-reset" for="m{{ p.id }}">{{ p.full_name }}</label></div>{% endfor %}{% endif %}
+      <input type="text" enterkeyhint="search" class="form-control mb-2" data-filter="#pick-people" placeholder="{% translate 'Search by name' %}" aria-label="{% translate 'Search by name' %}" autocomplete="off">
+      <div class="pick-list" id="pick-people">
+      {% if members %}<div class="small-caps mt-1 mb-1">{% translate "Club members" %}</div>
+      {% for p in members %}<div class="form-check" data-name="{{ p.full_name }}"><input class="form-check-input" type="checkbox" name="person" value="{{ p.id }}" id="m{{ p.id }}"><label class="form-check-label text-reset" for="m{{ p.id }}">{{ p.full_name }}</label></div>{% endfor %}{% endif %}
       <div class="small-caps mt-2 mb-1">{% translate "Anyone else" %}</div>
-      <select class="form-select" name="person"><option value="">—</option>{% for p in others %}<option value="{{ p.id }}">{{ p.full_name }}</option>{% endfor %}</select>
+      {% for p in others %}<div class="form-check" data-name="{{ p.full_name }}"><input class="form-check-input" type="checkbox" name="person" value="{{ p.id }}" id="p{{ p.id }}"><label class="form-check-label text-reset" for="p{{ p.id }}">{{ p.full_name }}</label></div>{% endfor %}
+      <p class="muted small mb-1" data-filter-empty hidden>{% translate "Nobody found. Use “New player” on the left." %}</p>
+      </div>
       <button class="btn btn-yellow mt-2">{% translate "Add" %}</button>
     </form>
   </div>

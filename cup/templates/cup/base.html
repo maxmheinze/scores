@@ -25,7 +25,7 @@
       <a href="{% url 'standings' t.slug %}" class="{% if tab == 'standings' %}active{% endif %}">{% translate "Standings" %}</a>
       <a href="{% url 'stats' t.slug %}" class="{% if tab == 'stats' %}active{% endif %}">{% translate "Stats" %}</a>
       {% endif %}
-      {% if user.is_authenticated %}<a href="{% url 'my_team' %}" class="{% if tab == 'me' %}active{% endif %}">{% translate "My Team" %}</a>{% endif %}
+      {% if user.is_authenticated %}<a href="{% url 'my_team' %}{% if t %}?t={{ t.slug }}{% endif %}" class="{% if tab == 'me' %}active{% endif %}">{% translate "My Team" %}</a>{% endif %}
       {% if user|is_admin %}<a href="{% url 'manage' %}" class="{% if tab == 'manage' %}active{% endif %}">{% translate "Manage" %}</a>{% endif %}
     </nav>
     <div class="top-actions">
@@ -44,7 +44,7 @@
   {% if messages %}<div class="messages pt-3">{% for m in messages %}<div class="alert alert-{{ m.tags }} py-2 mb-2">{{ m }}</div>{% endfor %}</div>{% endif %}
   {% block content %}{% endblock %}
   <footer class="footer">
-    <a href="{% url 'archive' %}">{% translate "All cups" %}</a>
+    <a href="{% url 'archive' %}">{% translate "All cups" %}</a> · <a href="{% url 'club_list' %}">{% translate "Clubs" %}</a>
     {% if site.instagram_url %} · <a href="{{ site.instagram_url }}" rel="noopener">Instagram</a>{% endif %}
     {% if site.whatsapp_url and user.is_authenticated %} · <a href="{{ site.whatsapp_url }}" rel="noopener">WhatsApp</a>{% endif %}
   </footer>
@@ -58,7 +58,7 @@
   <a href="{% url 'archive' %}"><i class="bi bi-list-ol"></i>{% translate "Cups" %}</a>
   {% endif %}
   {% if user.is_authenticated %}
-  <a href="{% url 'my_team' %}" class="{% if tab == 'me' %}active{% endif %}"><i class="bi bi-shield-shaded"></i>{% translate "My Team" %}</a>
+  <a href="{% url 'my_team' %}{% if t %}?t={{ t.slug }}{% endif %}" class="{% if tab == 'me' %}active{% endif %}"><i class="bi bi-shield-shaded"></i>{% translate "My Team" %}</a>
   {% else %}
   <a href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right"></i>{% translate "Log in" %}</a>
   {% endif %}

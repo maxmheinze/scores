@@ -3,6 +3,5 @@
 <div class="page-head"><h1>{% translate "My Team" %}</h1></div>
 {% if t %}<p>{% blocktranslate with name=t.name %}You are not on a team for {{ name }}. Ask your team's official to add you.{% endblocktranslate %}</p>
 <a class="btn btn-ghost" href="{% url 'games' t.slug %}">{% translate "See all games" %}</a>{% endif %}
-{% if past %}<h2>{% translate "Your past teams" %}</h2>
-<div class="card-app"><ul class="list">{% for tp in past %}<li>{% logo tp.team size='sm' %}<span class="grow"><a class="text-reset" href="{% url 'team' tp.team.pk %}">{{ tp.team.display_name }}</a> <span class="muted small">{{ tp.team.tournament.name }}</span></span></li>{% endfor %}</ul></div>{% endif %}
+{% include "cup/_other_teams.html" %}
 {% endblock %}

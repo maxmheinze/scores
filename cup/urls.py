@@ -19,6 +19,7 @@ urlpatterns = [
     path("g/<int:pk>/secretariat/action/", secretariat.action, name="secretariat_action"),
     path("team/<int:pk>/", public.team_detail, name="team"),
     path("team/<int:pk>/players/", people.team_players, name="team_players"),
+    path("clubs/", public.clubs, name="club_list"),
     path("club/<slug:slug>/", public.club_detail, name="club"),
     path("player/<int:pk>/", public.player_detail, name="player"),
     path("me/", me.my_team, name="my_team"),

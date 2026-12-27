@@ -7,7 +7,7 @@
 </ul></div>
 {% if lines %}
 <h2>{% translate "All-time scorers" %}</h2>
-<div class="table-wrap"><table class="table-app"><thead><tr><th></th><th class="team-cell">{% translate "Player" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>{% translate "PIM" %}</th></tr></thead>
+<div class="table-wrap"><table class="table-app" data-sortable><thead><tr><th></th><th class="team-cell">{% translate "Player" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>{% translate "PIM" %}</th></tr></thead>
 <tbody>{% for line in lines %}<tr><td class="rank">{{ forloop.counter }}</td><td class="team-cell"><a href="{% url 'player' line.person.pk %}">{% if full_names %}{{ line.person.full_name }}{% else %}{{ line.person.public_name }}{% endif %}</a></td><td>{{ line.goals }}</td><td>{{ line.assists }}</td><td class="pts">{{ line.points }}</td><td>{{ line.pim }}</td></tr>{% endfor %}</tbody></table></div>
 {% endif %}
 {% if members and full_names %}

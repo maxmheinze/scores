@@ -140,3 +140,98 @@
     if (changes.some((c) => Array.from(c.addedNodes).some((n) => n.nodeType === 1 && (n.id === "live-region" || n.querySelector?.(".bracket"))))) draw();
   }).observe(document.body, { childList: true, subtree: true });
 })();
+
+// Sortable tables: click a column header of a <table data-sortable> to sort by it, click again to flip.
+// Numbers sort high to low first, text A to Z. The choice survives live refreshes of the page content.
+(function () {
+  "use strict";
+  const chosen = {};  // table key -> {col, dir}
+  const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  function value(td) {
+    const raw = (td.dataset.sort ?? td.textContent).trim();
+    const m = raw.replace(",", ".").match(/^[+−-]?\d+(\.\d+)?/);
+    return m ? { n: parseFloat(m[0].replace("−", "-")) } : { s: fold(raw) };
+  }
+  function key(table) {
+    return table.dataset.sortable || Array.from(document.querySelectorAll("table[data-sortable]")).indexOf(table);
+  }
+  function sort(table, col, dir) {
+    const body = table.tBodies[0];
+    if (!body) return;
+    const rows = Array.from(body.rows).filter((r) => r.cells.length > col);
+    const keyed = rows.map((r, i) => ({ r, i, v: value(r.cells[col]) }));
+    keyed.sort((a, b) => {
+      let c;
+      if (a.v.n !== undefined && b.v.n !== undefined) c = a.v.n - b.v.n;
+      else if (a.v.n !== undefined) c = -1;
+      else if (b.v.n !== undefined) c = 1;
+      else c = a.v.s.localeCompare(b.v.s, undefined, { numeric: true });
+      return c * dir || a.i - b.i;
+    });
+    keyed.forEach((k) => body.appendChild(k.r));
+    table.querySelectorAll("thead th").forEach((th, i) => {
+      if (i === col) th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
+    });
+  }
+  function prepare(root) {
+    root.querySelectorAll("table[data-sortable]").forEach((table) => {
+      const head = table.tHead && table.tHead.rows[0];
+      if (!head) return;
+      Array.from(head.cells).forEach((th, col) => {
+        if (th.hasAttribute("data-nosort") || !th.textContent.trim()) return;
+        th.classList.add("sortable");
+        th.tabIndex = 0;
+      });
+      const c = chosen[key(table)];
+      if (c) sort(table, c.col, c.dir);
+    });
+  }
+  function onHead(e) {
+    const th = e.target.closest("table[data-sortable] thead th.sortable");
+    if (!th) return;
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    const table = th.closest("table");
+    const col = th.cellIndex;
+    const k = key(table);
+    const was = chosen[k];
+    let dir;
+    if (was && was.col === col) dir = -was.dir;
+    else {
+      const first = table.tBodies[0] && table.tBodies[0].rows[0];
+      dir = first && first.cells[col] && value(first.cells[col]).n !== undefined ? -1 : 1;
+    }
+    chosen[k] = { col, dir };
+    sort(table, col, dir);
+  }
+  document.addEventListener("click", onHead);
+  document.addEventListener("keydown", onHead);
+  prepare(document);
+  new MutationObserver((changes) => {
+    changes.forEach((c) => c.addedNodes.forEach((n) => { if (n.nodeType === 1) prepare(n); }));
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+
+// Filter a list while typing: <input data-filter="#list-id">; items carry data-name (or use their text).
+(function () {
+  "use strict";
+  const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  document.addEventListener("input", (e) => {
+    const input = e.target.closest("[data-filter]");
+    if (!input) return;
+    const list = document.querySelector(input.dataset.filter);
+    if (!list) return;
+    const words = fold(input.value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    list.querySelectorAll("[data-name]").forEach((el) => {
+      const name = fold(el.dataset.name);
+      const hit = words.every((w) => name.includes(w));
+      const keep = hit || (el.querySelector("input:checked") !== null);
+      el.hidden = !keep;
+      if (keep) shown++;
+    });
+    const none = list.querySelector("[data-filter-empty]");
+    if (none) none.hidden = shown > 0;
+  });
+})();

@@ -1,0 +1,4 @@
+{% load i18n cup %}{% if other_teams %}
+<h2>{% translate "Your other cups" %}</h2>
+<div class="card-app"><ul class="list">{% for tm in other_teams %}<li>{% logo tm size='sm' %}<span class="grow"><a class="text-reset fw-semibold" href="{% url 'my_team' %}?t={{ tm.tournament.slug }}">{{ tm.display_name }}</a> <span class="muted small">{{ tm.tournament.name }}</span></span><a class="small" href="{% url 'club' tm.club.slug %}">{% translate "Club page" %}</a></li>{% endfor %}</ul></div>
+{% endif %}

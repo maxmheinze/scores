@@ -12,7 +12,7 @@
   {% endif %}
 </div>
 {% if rows %}
-<div class="table-wrap"><table class="table-app">
+<div class="table-wrap"><table class="table-app" data-sortable>
   <thead><tr><th></th><th class="team-cell">{% translate "Club" %}</th><th class="hide-sm">{% translate "Cups" %}</th><th>{% translate "GP" %}</th><th class="hide-sm">W</th><th class="hide-sm">T</th><th class="hide-sm">L</th><th class="hide-sm">{% translate "Goals" %}</th><th class="hide-sm">+/-</th><th class="hide-sm">{% translate "Pts" %}</th><th>{% translate "Pts/game" %}</th><th>{% translate "GF/game" %}</th><th>{% translate "GA/game" %}</th></tr></thead>
   <tbody>{% for row, club in rows %}<tr>
     <td class="rank">{{ row.rank }}{% if row.shared %}={% endif %}</td>

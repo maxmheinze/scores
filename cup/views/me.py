@@ -2,10 +2,11 @@
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.shortcuts import render
+from django.http import Http404
+from django.shortcuts import get_object_or_404, render
 
 from .. import clock, policies
-from ..models import Source, TeamPlayer
+from ..models import Source, TeamPlayer, Tournament
 from ..services.predictions import game_odds, group_odds
 from ..services.present import current_tournament, game_card, next_games, player_stats
 from ..services.state import TournamentState
@@ -13,13 +14,18 @@ from ..services.state import TournamentState
 
 @login_required
 def my_team(request):
-    t = current_tournament(request.user)
+    # The cup chosen elsewhere on the site (?t=slug) wins over the current one.
+    if request.GET.get("t"):
+        t = get_object_or_404(Tournament, slug=request.GET["t"])
+        if not policies.can_view_tournament(request.user, t):
+            raise Http404
+    else:
+        t = current_tournament(request.user)
     team = policies.my_team(request.user, t) if t else None
     person = getattr(request.user, "person", None)
-    ctx = {"t": t, "tab": "me", "team": team, "now": clock.now(), "my_team": team}
+    ctx = {"t": t, "tab": "me", "team": team, "now": clock.now(), "my_team": team,
+           "other_teams": my_other_teams(request.user, person, t)}
     if not team:
-        ctx["past"] = (TeamPlayer.objects.filter(person=person).select_related("team__tournament", "team__club")
-                       .order_by("-team__tournament__date")[:10] if person else [])
         return render(request, "cup/me_none.html", ctx)
 
     state = TournamentState(t)
@@ -71,3 +77,18 @@ def my_team(request):
         final=[x for x in state.final_ranking if x[1] == team],
     )
     return render(request, "cup/me.html", ctx)
+
+
+def my_other_teams(user, person, current):
+    """The user's teams in other cups (as player or official), newest first, for switching cups."""
+    from ..models import Official, Team
+
+    ids = set(Official.objects.filter(user=user).values_list("team_id", flat=True))
+    if person:
+        ids |= set(TeamPlayer.objects.filter(person=person).values_list("team_id", flat=True))
+    qs = Team.objects.filter(pk__in=ids).select_related("tournament", "club").order_by("-tournament__date")
+    if not policies.is_admin(user):
+        qs = qs.filter(tournament__published=True)
+    if current:
+        qs = qs.exclude(tournament=current)
+    return list(qs[:20])
