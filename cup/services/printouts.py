@@ -85,18 +85,23 @@ def schedule_pdf(t: Tournament) -> bytes:
                                 topMargin=12 * mm, bottomMargin=12 * mm, title=f"{_('Schedule')} {t.name}")
         head = [_("Time"), _("Rink"), _("Game"), _("Home"), _("Away"), _("Match secretariat"), _("Referees"),
                 _("Result")]
-        rows = [[_p(h, BOLD) for h in head]]
+        scorers = _("Scorer points")
+        scorers_hint = _("No.: goals/assists, e.g. 12: 2/1, 7: 0/1")
+        rows = [[_p(h, BOLD) for h in head] + [Paragraph(
+            f"<b>{_esc(scorers)}</b><br/><font size=7 color='#8a96a3'>{_esc(scorers_hint)}</font>", BASE)]]
         style = [
             ("BACKGROUND", (0, 0), (-1, 0), LIGHT),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LINEBELOW", (0, 0), (-1, 0), 0.8, INK),
             ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-            ("BOX", (-1, 1), (-1, -1), 0.4, LINE),
+            ("BOX", (-2, 1), (-2, -1), 0.4, LINE),
         ]
+        widths = [14, 16, 30, 40, 40, 30, 28, 18, 0]
+        widths[-1] = (landscape(A4)[0] - 24 * mm) / mm - sum(widths)
         last_start = "first"
         for g, c in cards:
             if g.start != last_start and len(rows) > 1:
-                style.append(("LINEABOVE", (0, len(rows)), (-2, len(rows)), 0.8, INK))
+                style.append(("LINEABOVE", (0, len(rows)), (-3, len(rows)), 0.8, INK))
             style.append(("LINEBELOW", (0, len(rows)), (-1, len(rows)), 0.3, LINE))
             last_start = g.start
             start = _local(g.start)
@@ -109,11 +114,10 @@ def schedule_pdf(t: Tournament) -> bytes:
                 _p(c.duty or ""),
                 _p(g.referee or ""),
                 _p(":", CENTER),
+                _scorer_lines(c, (widths[-1] - 4) * mm),
             ])
         if len(rows) == 1:
-            rows.append([_p(_("No games yet."))] + [""] * 7)
-        widths = [15, 18, 38, 47, 47, 40, 38, 0]
-        widths[-1] = (landscape(A4)[0] - 24 * mm) / mm - sum(widths)
+            rows.append([_p(_("No games yet."))] + [""] * 8)
         table = Table(rows, colWidths=[w * mm for w in widths], repeatRows=1)
         table.setStyle(TableStyle(style))
         day = date_format(t.date, "l, j. F Y") if t.date else ""
@@ -130,6 +134,21 @@ def _esc(text) -> str:
     from django.utils.html import escape
 
     return escape(str(text or ""))
+
+
+def _scorer_lines(c, width: float) -> Table:
+    """One write-in line per team for a simple tally of scorer points (no full event data)."""
+    def short(side, fallback):
+        return side.team.short if side.team else fallback
+
+    lines = Table([[_p(short(c.home, _("H")), SMALL), ""], [_p(short(c.away, _("A")), SMALL), ""]],
+                  colWidths=[11 * mm, width - 11 * mm], rowHeights=[6 * mm, 6 * mm])
+    lines.setStyle(TableStyle([
+        ("LINEBELOW", (1, 0), (1, -1), 0.4, LINE), ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+    ]))
+    return lines
 
 
 def _team_cell(side):
