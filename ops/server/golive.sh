@@ -51,10 +51,11 @@ cat > "$BK/UNDO.sh" <<EOF
 #!/usr/bin/env bash
 # Puts everything back as it was before golive.sh. Run: sudo bash $BK/UNDO.sh
 set -e
+rm -f /etc/nginx/sites-enabled/$NEW /etc/nginx/sites-enabled/$OLD
 cp -a "$BK/zuluru-nginx.conf" "$ZCONF"
+[ -e "/etc/nginx/sites-enabled/\$(basename "$ZCONF")" ] || ln -s "$ZCONF" /etc/nginx/sites-enabled/
 cp -a "$BK/beta-nginx.conf" "$BCONF"
 [ -f "$BK/scores-beta.htpasswd" ] && cp -a "$BK/scores-beta.htpasswd" /etc/nginx/
-rm -f /etc/nginx/sites-enabled/$NEW
 cp -a "$BK/scores.env" "$R/.env"
 cp -a "$BK/zuluru.env" "$ZULURU/config/.env"
 crontab -u www-data "$BK/crontab-www-data.txt"
@@ -70,7 +71,12 @@ TLS=""
 [ -f /etc/letsencrypt/ssl-dhparams.pem ] && TLS+="    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;"$'\n'
 
 say "Zuluru → $OLD"
-sed -i "s/server_name $NEW;/server_name $OLD;/g" "$ZCONF"
+# Zuluru gets its own site file under the old address. Its config may be a plain file in
+# sites-enabled named after $NEW, which the new site's link below would otherwise replace.
+ZNEW=/etc/nginx/sites-available/$OLD
+sed "s/server_name $NEW;/server_name $OLD;/g" "$ZCONF" > "$ZNEW"
+rm -f "$(grep -ls "root $ZULURU/webroot" /etc/nginx/sites-enabled/* | head -1)"
+ln -sf "$ZNEW" "/etc/nginx/sites-enabled/$OLD"
 sed -i "s|^export SITE_BASE_URL=.*|export SITE_BASE_URL=\"https://$OLD\"|" "$ZULURU/config/.env"
 crontab -u www-data -l 2>/dev/null | sed 's|^\([^#].*bin/cake scheduler.*\)$|# off since the switch to the new platform: \1|' \
   | crontab -u www-data -
