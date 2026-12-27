@@ -547,3 +547,15 @@ def test_club_list_and_searchable_player_picker(client, demo, admin):
     html = client.get(reverse("team_players", args=[team.pk])).content.decode()
     assert 'data-filter="#pick-people"' in html and 'id="pick-people"' in html
     assert "data-sortable" in client.get(reverse("team", args=[team.pk])).content.decode()
+
+
+def test_header_cup_buttons_and_clubs_in_menu(client, demo):
+    from datetime import date
+
+    Tournament.objects.create(name="Old Cup", slug="old-cup", date=date(2001, 1, 1), published=True)
+    Tournament.objects.create(name="Hidden Future", slug="hidden", date=date(2099, 1, 1), published=False)
+    html = client.get(reverse("stats", args=["old-cup"])).content.decode()
+    assert reverse("current_cup") in html and reverse("archive") in html
+    assert f'href="{reverse("club_list")}"' in html.split('<nav class="topnav">', 1)[1].split("</nav>", 1)[0]
+    r = client.get(reverse("current_cup"))
+    assert r.status_code == 302 and r.url == reverse("games", args=[demo.slug])  # newest visible cup

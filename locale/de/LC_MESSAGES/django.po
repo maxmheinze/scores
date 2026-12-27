@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 01:00+0100\n"
+"POT-Creation-Date: 2026-12-27 01:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -831,23 +831,23 @@ msgid "not published"
 msgstr "nicht veröffentlicht"
 
 #: cup/templates/cup/_cup_tabs.html:8 cup/templates/cup/alltime.html:6
-#: cup/templates/cup/base.html:24 cup/templates/cup/base.html:54
-#: cup/templates/cup/base.html:57 cup/templates/cup/manage/_exports.html:8
+#: cup/templates/cup/base.html:27 cup/templates/cup/base.html:57
+#: cup/templates/cup/base.html:60 cup/templates/cup/manage/_exports.html:8
 #: cup/templates/cup/manage/playoffs.html:61 cup/templates/cup/team.html:12
 msgid "Games"
 msgstr "Spiele"
 
 #: cup/templates/cup/_cup_tabs.html:9 cup/templates/cup/archive.html:5
-#: cup/templates/cup/base.html:25 cup/templates/cup/base.html:55
+#: cup/templates/cup/base.html:28 cup/templates/cup/base.html:58
 #: cup/templates/cup/standings.html:6
 msgid "Standings"
 msgstr "Tabellen"
 
-#: cup/templates/cup/_cup_tabs.html:10 cup/templates/cup/base.html:26
+#: cup/templates/cup/_cup_tabs.html:10 cup/templates/cup/base.html:29
 msgid "Stats"
 msgstr "Statistik"
 
-#: cup/templates/cup/_cup_tabs.html:11 cup/templates/cup/base.html:29
+#: cup/templates/cup/_cup_tabs.html:11 cup/templates/cup/base.html:33
 #: cup/templates/cup/manage/dashboard.html:3
 msgid "Manage"
 msgstr "Verwalten"
@@ -991,7 +991,7 @@ msgstr "Alle Serien"
 msgid "Club"
 msgstr "Club"
 
-#: cup/templates/cup/alltime.html:16 cup/templates/cup/base.html:58
+#: cup/templates/cup/alltime.html:16 cup/templates/cup/base.html:61
 #: cup/templates/cup/player.html:7
 msgid "Cups"
 msgstr "Cups"
@@ -1027,28 +1027,32 @@ msgstr "Nur Gruppenphase; Platzierungsrunden zählen zu den Playoffs."
 msgid "No finished games yet."
 msgstr "Noch keine beendeten Spiele."
 
-#: cup/templates/cup/archive.html:3 cup/templates/cup/base.html:47
+#: cup/templates/cup/archive.html:3 cup/templates/cup/base.html:22
 #: cup/templates/cup/more.html:8
 msgid "All cups"
 msgstr "Alle Cups"
 
-#: cup/templates/cup/archive.html:3 cup/templates/cup/base.html:47
+#: cup/templates/cup/archive.html:3 cup/templates/cup/base.html:31
 #: cup/templates/cup/clubs.html:2 cup/templates/cup/clubs.html:4
 #: cup/templates/cup/manage/clubs.html:4 cup/templates/cup/more.html:7
 msgid "Clubs"
 msgstr "Clubs"
 
-#: cup/templates/cup/base.html:28 cup/templates/cup/base.html:61
+#: cup/templates/cup/base.html:22
+msgid "Current cup"
+msgstr "Aktueller Cup"
+
+#: cup/templates/cup/base.html:32 cup/templates/cup/base.html:64
 #: cup/templates/cup/me_none.html:3
 msgid "My Team"
 msgstr "Mein Team"
 
-#: cup/templates/cup/base.html:33
+#: cup/templates/cup/base.html:37
 msgid "Menu"
 msgstr "Menü"
 
-#: cup/templates/cup/base.html:35 cup/templates/cup/base.html:41
-#: cup/templates/cup/base.html:63 cup/templates/cup/more.html:29
+#: cup/templates/cup/base.html:39 cup/templates/cup/base.html:45
+#: cup/templates/cup/base.html:66 cup/templates/cup/more.html:29
 #: cup/templates/cup/secretariat_denied.html:11
 #: cup/templates/registration/login.html:3
 #: cup/templates/registration/login.html:9
@@ -1061,15 +1065,15 @@ msgstr "Menü"
 msgid "Log in"
 msgstr "Anmelden"
 
-#: cup/templates/cup/base.html:41
+#: cup/templates/cup/base.html:45
 msgid "Playing at the Spital Cup?"
 msgstr "Du spielst beim Spital Cup?"
 
-#: cup/templates/cup/base.html:41
+#: cup/templates/cup/base.html:45
 msgid "to see your team, countdowns and full names."
 msgstr "um dein Team, Countdowns und volle Namen zu sehen."
 
-#: cup/templates/cup/base.html:65 cup/templates/cup/more.html:3
+#: cup/templates/cup/base.html:68 cup/templates/cup/more.html:3
 msgid "More"
 msgstr "Mehr"
 

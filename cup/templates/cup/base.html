@@ -15,16 +15,20 @@
 {% if DEV_TOOLS %}{% include "devtools/_bar.html" %}{% endif %}
 <header class="topbar">
   <div class="container-app inner">
-    <a class="brand" href="{% url 'home' %}">
-      <img src="{% static 'cup/img/icon-192x192.png' %}" alt="">
-      <span><span class="name">Spital Cup <span class="scores">Scores</span></span>{% if t %}<span class="cup d-block">{{ t.name }}</span>{% endif %}</span>
-    </a>
+    <div class="brand">
+      <a href="{% url 'home' %}" aria-label="Spital Cup Scores"><img src="{% static 'cup/img/icon-192x192.png' %}" alt=""></a>
+      <span class="brand-text">
+        <a class="name" href="{% url 'home' %}">Spital Cup <span class="scores">Scores</span></a>
+        <span class="cup-line">{% if t %}<span class="cup">{{ t.name }}</span>{% endif %}<a class="cup-btn" href="{% url 'archive' %}">{% translate "All cups" %}</a><a class="cup-btn" href="{% url 'current_cup' %}">{% translate "Current cup" %}</a></span>
+      </span>
+    </div>
     <nav class="topnav">
       {% if t %}
       <a href="{% url 'games' t.slug %}" class="{% if tab == 'games' %}active{% endif %}">{% translate "Games" %}</a>
       <a href="{% url 'standings' t.slug %}" class="{% if tab == 'standings' %}active{% endif %}">{% translate "Standings" %}</a>
       <a href="{% url 'stats' t.slug %}" class="{% if tab == 'stats' %}active{% endif %}">{% translate "Stats" %}</a>
       {% endif %}
+      <a href="{% url 'club_list' %}" class="{% if tab == 'clubs' %}active{% endif %}">{% translate "Clubs" %}</a>
       {% if user.is_authenticated %}<a href="{% url 'my_team' %}{% if t %}?t={{ t.slug }}{% endif %}" class="{% if tab == 'me' %}active{% endif %}">{% translate "My Team" %}</a>{% endif %}
       {% if user|is_admin %}<a href="{% url 'manage' %}" class="{% if tab == 'manage' %}active{% endif %}">{% translate "Manage" %}</a>{% endif %}
     </nav>
@@ -44,9 +48,8 @@
   {% if messages %}<div class="messages pt-3">{% for m in messages %}<div class="alert alert-{{ m.tags }} py-2 mb-2">{{ m }}</div>{% endfor %}</div>{% endif %}
   {% block content %}{% endblock %}
   <footer class="footer">
-    <a href="{% url 'archive' %}">{% translate "All cups" %}</a> · <a href="{% url 'club_list' %}">{% translate "Clubs" %}</a>
-    {% if site.instagram_url %} · <a href="{{ site.instagram_url }}" rel="noopener">Instagram</a>{% endif %}
-    {% if site.whatsapp_url and user.is_authenticated %} · <a href="{{ site.whatsapp_url }}" rel="noopener">WhatsApp</a>{% endif %}
+    {% if site.instagram_url %}<a href="{{ site.instagram_url }}" rel="noopener">Instagram</a>{% endif %}
+    {% if site.whatsapp_url and user.is_authenticated %}{% if site.instagram_url %} · {% endif %}<a href="{{ site.whatsapp_url }}" rel="noopener">WhatsApp</a>{% endif %}
   </footer>
 </main>
 <nav class="bottomnav">
@@ -62,7 +65,7 @@
   {% else %}
   <a href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right"></i>{% translate "Log in" %}</a>
   {% endif %}
-  <a href="{% url 'more' %}" class="{% if tab == 'more' or tab == 'stats' or tab == 'manage' %}active{% endif %}"><i class="bi bi-three-dots"></i>{% translate "More" %}</a>
+  <a href="{% url 'more' %}" class="{% if tab == 'more' or tab == 'stats' or tab == 'manage' or tab == 'clubs' %}active{% endif %}"><i class="bi bi-three-dots"></i>{% translate "More" %}</a>
 </nav>
 <script src="{% static 'cup/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% url 'javascript-catalog' %}"></script>

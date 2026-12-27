@@ -49,7 +49,14 @@ def clubs(request):
     stats = {r["club"]: r for r in teams.values("club").annotate(n=Count("tournament", distinct=True),
                                                                  last=Max("tournament__date"))}
     rows = [(c, stats[c.pk]) for c in Club.objects.filter(pk__in=stats).order_by("name")]
-    return render(request, "cup/clubs.html", {"rows": rows, "now": clock.now(), "tab": "more"})
+    return render(request, "cup/clubs.html", {"rows": rows, "now": clock.now(), "tab": "clubs"})
+
+
+def current_cup(request):
+    """The newest cup by date (that the visitor may see)."""
+    qs = Tournament.objects.all() if policies.is_admin(request.user) else Tournament.objects.filter(published=True)
+    t = qs.order_by("-date", "-pk").first()
+    return redirect("games", t.slug) if t else redirect("archive")
 
 
 def games(request, slug):
@@ -268,7 +275,7 @@ def club_detail(request, slug):
     members = club.memberships.filter(until__isnull=True).select_related("person")
     return render(request, "cup/club.html", {
         "club": club, "history": history, "lines": lines[:30], "members": members, "now": clock.now(),
-        "full_names": policies.can_see_full_names(request.user),
+        "full_names": policies.can_see_full_names(request.user), "tab": "clubs",
     })
 
 

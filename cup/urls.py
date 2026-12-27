@@ -6,6 +6,7 @@ from .views import manage, me, people, public, secretariat
 urlpatterns = [
     path("", public.home, name="home"),
     path("cups/", public.archive, name="archive"),
+    path("cups/current/", public.current_cup, name="current_cup"),
     path("more/", public.more, name="more"),
     path("alltime/", public.alltime, name="alltime"),
     path("t/<slug:slug>/", public.games, name="games"),
