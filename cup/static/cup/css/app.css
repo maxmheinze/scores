@@ -370,3 +370,6 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .match.series .gcol.live span { color: var(--yellow); }
 .match.series .gcol.total { color: var(--text); font-size: 1.15rem; min-width: 20px; margin-left: 4px;
   border-left: 1px solid var(--line); padding-left: 4px; border-radius: 0; }
+
+/* game page: win chance before the start, kept quiet */
+.hero .win-chance { text-align: center; font-size: .75rem; color: var(--muted); margin-top: .5rem; letter-spacing: .02em; }

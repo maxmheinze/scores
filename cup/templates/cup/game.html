@@ -24,6 +24,7 @@
       <span class="tname fs-6">{{ card.away.name }}{% if card.power_play == 'away' %}<span class="tag-pp" title="{% translate "Power play" %}">PP</span>{% endif %}</span>{% if card.away.provisional and card.away.team %}<span class="prov">{{ card.away.label }}</span>{% endif %}
     </div>
   </div>
+  {% if chances %}<div class="win-chance" title="{% translate 'Simulated from the ratings of earlier games, just for fun' %}">{% translate "Win chance" %}: {{ card.home.team.short }} {{ chances.0|chance }}{% if chances.1 %} · {% translate "Tie" %} {{ chances.1|chance }}{% endif %} · {{ card.away.team.short }} {{ chances.2|chance }}</div>{% endif %}
   <div class="tile-foot mt-3">
     <span>{% if card.duty %}<i class="bi bi-clipboard"></i> {% translate "Match secretariat" %}: {{ card.duty }}{% endif %}</span>
     <span>{% if game.referee %}{% translate "Referees" %}: {{ game.referee }}{% endif %}</span>

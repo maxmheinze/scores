@@ -8,6 +8,7 @@ from django.utils.translation import gettext as _
 from .. import clock, policies
 from ..models import Club, Game, Person, Team, TeamPlayer, Tournament
 from ..services.present import current_tournament, game_card, player_stats, schedule
+from ..services.predictions import game_chances, playoff_chances
 from ..services.state import TournamentState, group_tiebreakers
 
 
@@ -123,6 +124,7 @@ def group_tables(state: TournamentState) -> list:
             "complete": state.group_complete(group.id),
             "pending": [(slot, res) for slot, res in state.group_teams(group.id) if res.team is None],
             "first": group.first_place,
+            "playoff": {} if group.first_place else playoff_chances(state, group.id),
             "last": (group.first_place or 1) + len(state.slots.get(group.id, [])) - 1,
         })
     return tables
@@ -266,8 +268,14 @@ def game_detail(request, pk):
     for side in (card.home, card.away):
         if side.team:
             lineups.append((side.team, TeamPlayer.objects.filter(team=side.team).select_related("person")))
+    chances = None
+    if (game.status == Game.SCHEDULED and card.home.team and card.away.team
+            and not card.home.provisional and not card.away.provisional):
+        rules = game.rules
+        chances = game_chances(card.home.team, card.away.team,
+                               ties=not game.matchup_id and not (rules.overtime or rules.shootout))
     ctx = tournament_context(request, t, "games")
-    ctx.update(card=card, game=game, timed=timed, untimed=untimed, lineups=lineups,
+    ctx.update(card=card, game=game, timed=timed, untimed=untimed, lineups=lineups, chances=chances,
                full_names=policies.can_see_full_names(request.user),
                can_secretariat=policies.can_run_secretariat(request.user, game),
                rules=game.rules)

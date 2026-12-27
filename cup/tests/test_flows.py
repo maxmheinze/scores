@@ -821,3 +821,36 @@ def test_changing_group_setup_rebuilds_games_and_schedule_warns(client, demo, ad
     client.post(url, {"action": "settings", "group": g.id, "name": "A", "schedule": "partial", "games_per_team": "4"})
     g.refresh_from_db()
     assert g.games_per_team == 3 and Game.objects.filter(pk=first.pk).exists()
+
+
+def test_playoff_chance_column_and_win_chance_on_game_page(client, demo):
+    from devtools.simulate import simulate_next
+
+    r = client.get(reverse("standings", args=[demo.slug]))
+    tables = [x for x in r.context["tables"] if x["playoff"]]
+    assert tables, "the demo groups feed the playoffs"
+    for x in tables:
+        assert all(0 <= p <= 1 for p in x["playoff"].values())
+    html = r.content.decode()
+    assert "Chance to reach the playoffs" in html
+    # a group's chances add up to its number of playoff spots
+    from cup.services.predictions import playoff_spots
+    from cup.services.state import TournamentState
+
+    state = TournamentState(demo)
+    x = tables[0]
+    assert abs(sum(x["playoff"].values()) - sum(playoff_spots(state, x["group"].id).values())) < 1e-6
+    # game page: chances before the start only
+    g = Game.objects.filter(tournament=demo, group__isnull=False, status=Game.SCHEDULED).order_by("start").first()
+    r = client.get(reverse("game", args=[g.pk]))
+    home, tie, away = r.context["chances"]
+    assert abs(home + tie + away - 1) < 1e-6
+    assert 'class="win-chance"' in r.content.decode()
+    simulate_next(demo, 1, random.Random(1))
+    g.refresh_from_db()
+    if g.status != Game.SCHEDULED:
+        assert client.get(reverse("game", args=[g.pk])).context["chances"] is None
+    # finished group: no more chances
+    simulate_next(demo, 200, random.Random(2))
+    r = client.get(reverse("standings", args=[demo.slug]))
+    assert not any(x["playoff"] for x in r.context["tables"])

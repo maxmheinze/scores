@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:49+0100\n"
+"POT-Creation-Date: 2026-12-27 17:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -166,7 +166,7 @@ msgstr "Weniger Niederlagen"
 msgid "Fewer penalty minutes"
 msgstr "Weniger Strafminuten"
 
-#: cup/engine/standings.py:40 cup/templatetags/cup.py:69
+#: cup/engine/standings.py:40 cup/templatetags/cup.py:81
 msgid "Seed"
 msgstr "Setzung"
 
@@ -326,8 +326,8 @@ msgstr "Optional: sendet eine Einladung zum Einrichten eines Logins"
 
 #: cup/forms.py:107
 msgid ""
-"Without email: create a login (user name and password are shown once, to pass"
-" on)"
+"Without email: create a login (user name and password are shown once, to "
+"pass on)"
 msgstr ""
 "Ohne E-Mail: Login anlegen (Benutzername und Passwort werden einmal "
 "angezeigt, zum Weitergeben)"
@@ -350,7 +350,7 @@ msgstr "Feld"
 
 #: cup/forms.py:117 cup/services/printouts.py:86 cup/services/printouts.py:219
 #: cup/services/printouts.py:332 cup/templates/cup/_tile.html:34
-#: cup/templates/cup/game.html:29
+#: cup/templates/cup/game.html:30
 msgid "Referees"
 msgstr "Schiedsrichter:innen"
 
@@ -523,17 +523,20 @@ msgid ""
 "User name: %(username)s\n"
 "Password: %(password)s\n"
 "\n"
-"Log in here (with the user name or this email) and choose your own password:\n"
+"Log in here (with the user name or this email) and choose your own "
+"password:\n"
 "%(url)s"
 msgstr ""
 "Hallo %(name)s,\n"
 "\n"
-"jemand aus dem Orga-Team hat ein neues Passwort für deinen Spital-Cup-Login gesetzt.\n"
+"jemand aus dem Orga-Team hat ein neues Passwort für deinen Spital-Cup-Login "
+"gesetzt.\n"
 "\n"
 "Benutzername: %(username)s\n"
 "Passwort: %(password)s\n"
 "\n"
-"Melde dich hier an (mit dem Benutzernamen oder dieser E-Mail) und wähle dein eigenes Passwort:\n"
+"Melde dich hier an (mit dem Benutzernamen oder dieser E-Mail) und wähle dein "
+"eigenes Passwort:\n"
 "%(url)s"
 
 #: cup/services/builder.py:26 cup/templates/cup/manage/person.html:39
@@ -642,8 +645,8 @@ msgid "Game"
 msgstr "Spiel"
 
 #: cup/services/printouts.py:86 cup/services/printouts.py:219
-#: cup/services/printouts.py:332 cup/templates/cup/game.html:28
-#: cup/templates/cup/game.html:33 cup/templates/cup/secretariat.html:2
+#: cup/services/printouts.py:332 cup/templates/cup/game.html:29
+#: cup/templates/cup/game.html:34 cup/templates/cup/secretariat.html:2
 #: cup/templates/cup/secretariat_denied.html:2
 #: cup/templates/cup/secretariat_denied.html:6
 msgid "Match secretariat"
@@ -928,8 +931,13 @@ msgid "Pts"
 msgstr "Pkt"
 
 #: cup/templates/cup/_table.html:3
-msgid "Chance 1st"
-msgstr "Chance Platz 1"
+msgid "Chance to reach the playoffs (simulated from the ratings)"
+msgstr "Chance auf einen Playoff-Platz (aus den Elo-Wertungen simuliert)"
+
+#: cup/templates/cup/_table.html:3
+msgctxt "playoff chance, short"
+msgid "PO"
+msgstr "PO"
 
 #: cup/templates/cup/_table.html:8
 msgid "playing now"
@@ -1037,15 +1045,15 @@ msgstr "Anwenden"
 msgid ""
 "Separate with spaces, e.g. 50 30 20: the most recent cup of each club weighs "
 "50, the one before 30, the one before that 20; older cups do not count. The "
-"numbers are scaled to 100 percent, so they need not add up to 100. Clubs with"
-" fewer cups get the weights of the cups they have, scaled up to 100 percent. "
-"Empty: all cups, per game."
+"numbers are scaled to 100 percent, so they need not add up to 100. Clubs "
+"with fewer cups get the weights of the cups they have, scaled up to 100 "
+"percent. Empty: all cups, per game."
 msgstr ""
 "Mit Leerzeichen getrennt, z. B. 50 30 20: Der letzte Cup jedes Clubs zählt "
 "50, der davor 30, der davor 20; ältere Cups zählen nicht. Die Zahlen werden "
 "auf 100 Prozent umgerechnet und müssen also nicht 100 ergeben. Clubs mit "
-"weniger Cups bekommen die Gewichte ihrer Cups, hochgerechnet auf 100 Prozent."
-" Leer: alle Cups, pro Spiel."
+"weniger Cups bekommen die Gewichte ihrer Cups, hochgerechnet auf 100 "
+"Prozent. Leer: alle Cups, pro Spiel."
 
 #: cup/templates/cup/alltime.html:31 cup/templates/cup/manage/teams.html:46
 msgid "Weights"
@@ -1208,7 +1216,7 @@ msgstr "Ewige Scorerliste"
 
 #: cup/templates/cup/club.html:10 cup/templates/cup/player.html:11
 #: cup/templates/cup/player.html:15 cup/templates/cup/stats.html:9
-#: cup/templates/cup/team.html:16 cup/templatetags/cup.py:69
+#: cup/templates/cup/team.html:16 cup/templatetags/cup.py:81
 msgid "PIM"
 msgstr "Strafmin."
 
@@ -1248,23 +1256,35 @@ msgstr "nach Penaltyschießen"
 msgid "forfeit"
 msgstr "strafverifiziert"
 
-#: cup/templates/cup/game.html:33 cup/templates/cup/me.html:30
+#: cup/templates/cup/game.html:27
+msgid "Simulated from the ratings of earlier games, just for fun"
+msgstr "Aus den Elo-Wertungen bisheriger Spiele simuliert, nur zum Spaß"
+
+#: cup/templates/cup/game.html:27
+msgid "Win chance"
+msgstr "Siegchance"
+
+#: cup/templates/cup/game.html:27
+msgid "Tie"
+msgstr "Unentschieden"
+
+#: cup/templates/cup/game.html:34 cup/templates/cup/me.html:30
 msgid "Open match secretariat"
 msgstr "Spielsekretariat öffnen"
 
-#: cup/templates/cup/game.html:35
+#: cup/templates/cup/game.html:36
 msgid "Edit game"
 msgstr "Spiel bearbeiten"
 
-#: cup/templates/cup/game.html:38 cup/templates/cup/manage/game.html:32
+#: cup/templates/cup/game.html:39 cup/templates/cup/manage/game.html:32
 msgid "Events"
 msgstr "Ereignisse"
 
-#: cup/templates/cup/game.html:45
+#: cup/templates/cup/game.html:46
 msgid "Line-ups"
 msgstr "Aufstellungen"
 
-#: cup/templates/cup/game.html:50
+#: cup/templates/cup/game.html:51
 msgid "No players listed."
 msgstr "Keine Spieler:innen eingetragen."
 
@@ -1360,8 +1380,8 @@ msgstr "Zuerst zählen immer die Punkte. Danach in dieser Reihenfolge:"
 
 #: cup/templates/cup/manage/basics.html:20
 msgid ""
-"Head-to-head criteria use only the games among the teams still level, and the"
-" list starts again whenever some teams are separated (IFF style)."
+"Head-to-head criteria use only the games among the teams still level, and "
+"the list starts again whenever some teams are separated (IFF style)."
 msgstr ""
 "Direkte Vergleiche zählen nur die Spiele der noch gleichauf liegenden Teams "
 "untereinander, und die Liste beginnt von vorne, sobald Teams getrennt sind "
@@ -1588,7 +1608,8 @@ msgstr "Spielsekretariat (Team)"
 
 #: cup/templates/cup/manage/game.html:19
 msgid "Can be a team or a result, e.g. \"Loser QF3\" or \"A1\"."
-msgstr "Kann ein Team oder ein Ergebnis sein, z. B. \"Verlierer VF3\" oder \"A1\"."
+msgstr ""
+"Kann ein Team oder ein Ergebnis sein, z. B. \"Verlierer VF3\" oder \"A1\"."
 
 #: cup/templates/cup/manage/game.html:26
 msgid ""
@@ -1676,8 +1697,8 @@ msgstr "Gruppen aus Töpfen auslosen"
 #: cup/templates/cup/manage/groups.html:14
 msgid ""
 "Random draw. For every pot, enter how many of its teams go into each group, "
-"separated by spaces (A B C …). Example for one group of 5 and one of 6 with a"
-" top pot of 5: 3 2 puts three top teams in group A."
+"separated by spaces (A B C …). Example for one group of 5 and one of 6 with "
+"a top pot of 5: 3 2 puts three top teams in group A."
 msgstr ""
 "Zufällige Auslosung. Gib für jeden Topf an, wie viele seiner Teams in jede "
 "Gruppe kommen, getrennt durch Leerzeichen (A B C …). Beispiel für eine "
@@ -1817,8 +1838,8 @@ msgid ""
 "Draw new match-ups for this group? Its games are created again and need new "
 "times."
 msgstr ""
-"Neue Paarungen für diese Gruppe auslosen? Ihre Spiele werden neu angelegt und"
-" brauchen neue Zeiten."
+"Neue Paarungen für diese Gruppe auslosen? Ihre Spiele werden neu angelegt "
+"und brauchen neue Zeiten."
 
 #: cup/templates/cup/manage/groups.html:66
 msgid "Draw new match-ups"
@@ -1858,8 +1879,8 @@ msgid ""
 "Creates the round-robin games of every group, or updates them if groups "
 "changed. Games that are still right keep their times."
 msgstr ""
-"Legt die Spiele jeder Gruppe an oder passt sie an, wenn sich Gruppen geändert"
-" haben. Spiele, die noch stimmen, behalten ihre Zeit."
+"Legt die Spiele jeder Gruppe an oder passt sie an, wenn sich Gruppen "
+"geändert haben. Spiele, die noch stimmen, behalten ihre Zeit."
 
 #: cup/templates/cup/manage/people.html:4
 #, python-format
@@ -1980,8 +2001,8 @@ msgstr "Das neue Passwort wird hier einmal angezeigt, zum Weitergeben."
 
 #: cup/templates/cup/manage/person.html:30
 msgid ""
-"No login yet. With an email the person sets the password; without one you get"
-" a user name and password to pass on (e.g. in the team chat)."
+"No login yet. With an email the person sets the password; without one you "
+"get a user name and password to pass on (e.g. in the team chat)."
 msgstr ""
 "Noch kein Login. Mit E-Mail setzt die Person das Passwort selbst; ohne "
 "bekommst du Benutzername und Passwort zum Weitergeben (z. B. im Team-Chat)."
@@ -2030,8 +2051,8 @@ msgid ""
 "Moves teams, goals, penalties and the login of the duplicate to this person, "
 "then deletes the duplicate."
 msgstr ""
-"Überträgt Teams, Tore, Strafen und den Login des doppelten Eintrags auf diese"
-" Person und löscht ihn danach."
+"Überträgt Teams, Tore, Strafen und den Login des doppelten Eintrags auf "
+"diese Person und löscht ihn danach."
 
 #: cup/templates/cup/manage/person.html:43
 msgid "choose…"
@@ -2057,8 +2078,8 @@ msgid ""
 "Challengers Playoff for the teams that miss the quarterfinals."
 msgstr ""
 "Lege die Playoffs von oben nach unten an. Jedes neue wird mit den besten "
-"Teams gefüllt, die noch in keinem Playoff sind (%(n)s übrig, ab Platz %(p)s),"
-" z. B. ein Challengers Playoff für die Teams, die das Viertelfinale "
+"Teams gefüllt, die noch in keinem Playoff sind (%(n)s übrig, ab Platz "
+"%(p)s), z. B. ein Challengers Playoff für die Teams, die das Viertelfinale "
 "verpassen."
 
 #: cup/templates/cup/manage/playoffs.html:6
@@ -2173,15 +2194,14 @@ msgstr "Leeren Turnierbaum hinzufügen"
 #: cup/templates/cup/manage/playoffs.html:26
 #, python-format
 msgid ""
-"These game codes are used in more than one bracket: "
-"<strong>%(codes)s</strong>. Then \"Loser F\" could mean either final, also "
-"for the match secretariat. Rename them in one bracket (e.g. CH-F, CH-SF1) and"
-" save."
+"These game codes are used in more than one bracket: <strong>%(codes)s</"
+"strong>. Then \"Loser F\" could mean either final, also for the match "
+"secretariat. Rename them in one bracket (e.g. CH-F, CH-SF1) and save."
 msgstr ""
-"Diese Spielcodes kommen in mehr als einem Turnierbaum vor: "
-"<strong>%(codes)s</strong>. Dann könnte \"Verlierer F\" jedes der Finali "
-"meinen, auch beim Spielsekretariat. Benenne sie in einem Turnierbaum um (z. "
-"B. CH-F, CH-SF1) und speichere."
+"Diese Spielcodes kommen in mehr als einem Turnierbaum vor: <strong>"
+"%(codes)s</strong>. Dann könnte \"Verlierer F\" jedes der Finali meinen, "
+"auch beim Spielsekretariat. Benenne sie in einem Turnierbaum um (z. B. CH-F, "
+"CH-SF1) und speichere."
 
 #: cup/templates/cup/manage/playoffs.html:32
 msgid "Delete bracket"
@@ -2465,8 +2485,8 @@ msgstr "Elo-Wertung"
 #: cup/templates/cup/manage/teams.html:7
 msgid ""
 "a strength number from all earlier games. Every club starts at 1500. A win "
-"raises it and a loss lowers it: more for a surprise (beating a stronger team)"
-" and a bit more for clear wins. Older cups count less and less."
+"raises it and a loss lowers it: more for a surprise (beating a stronger "
+"team) and a bit more for clear wins. Older cups count less and less."
 msgstr ""
 "eine Stärkezahl aus allen bisherigen Spielen. Jeder Club startet mit 1500. "
 "Ein Sieg erhöht sie, eine Niederlage senkt sie: stärker bei Überraschungen "
@@ -2496,8 +2516,8 @@ msgstr "Ewige Tabelle (individuell)"
 msgid ""
 "Only earlier cups count. Clubs without games go last (by Elo). Then save."
 msgstr ""
-"Nur frühere Cups zählen. Clubs ohne Spiele kommen ans Ende (nach Elo). Danach"
-" speichern."
+"Nur frühere Cups zählen. Clubs ohne Spiele kommen ans Ende (nach Elo). "
+"Danach speichern."
 
 #: cup/templates/cup/manage/teams.html:14
 msgid "Fill in pots from"
@@ -2662,8 +2682,8 @@ msgstr "Noch keine Spieler:innen eingetragen."
 msgid ""
 "You are not on a team for %(name)s. Ask your team's official to add you."
 msgstr ""
-"Du bist bei %(name)s in keinem Team. Bitte die Offiziellen deines Teams, dich"
-" einzutragen."
+"Du bist bei %(name)s in keinem Team. Bitte die Offiziellen deines Teams, "
+"dich einzutragen."
 
 #: cup/templates/cup/me_none.html:5
 msgid "See all games"
@@ -2731,8 +2751,8 @@ msgid ""
 "GP: games of the team (single line-ups are not recorded). PPG/SHG: goals in "
 "power play / short-handed."
 msgstr ""
-"SP: Spiele des Teams (Aufstellungen pro Spiel werden nicht erfasst). PPG/SHG:"
-" Tore im Powerplay / in Unterzahl."
+"SP: Spiele des Teams (Aufstellungen pro Spiel werden nicht erfasst). PPG/"
+"SHG: Tore im Powerplay / in Unterzahl."
 
 #: cup/templates/cup/player.html:28
 msgid "No cups yet."
@@ -2778,8 +2798,8 @@ msgid ""
 "No team is assigned to the match secretariat of this game yet, so only the "
 "organisers can open it."
 msgstr ""
-"Diesem Spiel ist noch kein Sekretariats-Team zugeteilt, daher kann es nur die"
-" Turnierleitung öffnen."
+"Diesem Spiel ist noch kein Sekretariats-Team zugeteilt, daher kann es nur "
+"die Turnierleitung öffnen."
 
 #: cup/templates/cup/secretariat_denied.html:18
 msgid "Back to the game"
@@ -3000,31 +3020,31 @@ msgstr ""
 "Keine E-Mail beim Login hinterlegt? Frag das Orga-Team oder dein Team nach "
 "einem neuen Passwort."
 
-#: cup/templatetags/cup.py:67
+#: cup/templatetags/cup.py:79
 msgid "H2H Pts"
 msgstr "DV Pkt"
 
-#: cup/templatetags/cup.py:67
+#: cup/templatetags/cup.py:79
 msgid "H2H GD"
 msgstr "DV TD"
 
-#: cup/templatetags/cup.py:67
+#: cup/templatetags/cup.py:79
 msgid "H2H GF"
 msgstr "DV Tore"
 
-#: cup/templatetags/cup.py:68
+#: cup/templatetags/cup.py:80
 msgid "GD"
 msgstr "TD"
 
-#: cup/templatetags/cup.py:68
+#: cup/templatetags/cup.py:80
 msgid "GF"
 msgstr "Tore"
 
-#: cup/templatetags/cup.py:68
+#: cup/templatetags/cup.py:80
 msgid "W"
 msgstr "S"
 
-#: cup/templatetags/cup.py:69
+#: cup/templatetags/cup.py:81
 msgid "L"
 msgstr "N"
 
@@ -3052,18 +3072,18 @@ msgid "%(team)s is still used in groups or games and was kept."
 msgstr ""
 "%(team)s wird noch in Gruppen oder Spielen verwendet und wurde behalten."
 
-#: cup/views/manage.py:177 cup/views/public.py:396
+#: cup/views/manage.py:177 cup/views/public.py:404
 msgid "Enter numbers separated by spaces, e.g. 50 30 20."
 msgstr "Gib Zahlen mit Leerzeichen getrennt ein, z. B. 50 30 20."
 
 #: cup/views/manage.py:263
 #, python-format
 msgid ""
-"Games of %(groups)s created again to match the set-up. Set their times on the"
-" Schedule step."
+"Games of %(groups)s created again to match the set-up. Set their times on "
+"the Schedule step."
 msgstr ""
-"Spiele von %(groups)s neu angelegt, passend zur Einstellung. Setz ihre Zeiten"
-" im Schritt Spielplan."
+"Spiele von %(groups)s neu angelegt, passend zur Einstellung. Setz ihre "
+"Zeiten im Schritt Spielplan."
 
 #: cup/views/manage.py:272 cup/views/manage.py:283
 msgid "Games have already been played"
@@ -3106,8 +3126,8 @@ msgstr "Diese Gruppe hat schon Ergebnisse"
 msgid ""
 "New match-ups drawn for %(name)s. Times are set again on the Schedule step."
 msgstr ""
-"Neue Paarungen für %(name)s ausgelost. Die Zeiten werden im Schritt Spielplan"
-" neu gesetzt."
+"Neue Paarungen für %(name)s ausgelost. Die Zeiten werden im Schritt "
+"Spielplan neu gesetzt."
 
 #: cup/views/manage.py:326
 #, python-format
@@ -3167,13 +3187,13 @@ msgstr ""
 #: cup/views/manage.py:502
 #, python-format
 msgid ""
-"Each game code may only be used once in the tournament, otherwise "
-"\"Winner/Loser of …\" is ambiguous. Used more than once: %(codes)s. Give one "
-"of the brackets a prefix, e.g. CH-F."
+"Each game code may only be used once in the tournament, otherwise \"Winner/"
+"Loser of …\" is ambiguous. Used more than once: %(codes)s. Give one of the "
+"brackets a prefix, e.g. CH-F."
 msgstr ""
-"Jeder Spielcode darf im Turnier nur einmal vorkommen, sonst ist "
-"\"Sieger/Verlierer von …\" mehrdeutig. Mehrfach verwendet: %(codes)s. Gib "
-"einem der Turnierbäume ein Präfix, z. B. CH-F."
+"Jeder Spielcode darf im Turnier nur einmal vorkommen, sonst ist \"Sieger/"
+"Verlierer von …\" mehrdeutig. Mehrfach verwendet: %(codes)s. Gib einem der "
+"Turnierbäume ein Präfix, z. B. CH-F."
 
 #: cup/views/manage.py:509
 msgid "Playoffs saved."

@@ -1,14 +1,14 @@
 {% load cup i18n %}<div class="table-wrap">
 <table class="table-app">
-  <thead><tr><th></th><th class="team-cell">{% translate "Team" %}</th><th>{% translate "GP" %}</th><th class="hide-sm">W</th><th class="hide-sm">{% translate "OTW" %}</th><th class="hide-sm">T</th><th class="hide-sm">{% translate "OTL" %}</th><th class="hide-sm">L</th><th>{% translate "Goals" %}</th><th>+/-</th><th>{% translate "Pts" %}</th>{% if odds %}<th>{% translate "Chance 1st" %}</th>{% endif %}</tr></thead>
+  <thead><tr><th></th><th class="team-cell">{% translate "Team" %}</th><th>{% translate "GP" %}</th><th class="hide-sm">W</th><th class="hide-sm">{% translate "OTW" %}</th><th class="hide-sm">T</th><th class="hide-sm">{% translate "OTL" %}</th><th class="hide-sm">L</th><th>{% translate "Goals" %}</th><th{% if playoff %} class="hide-sm"{% endif %}>+/-</th><th>{% translate "Pts" %}</th>{% if playoff %}<th><abbr title="{% translate 'Chance to reach the playoffs (simulated from the ratings)' %}">{% translate "PO" context "playoff chance, short" %}</abbr></th>{% endif %}</tr></thead>
   <tbody>
   {% for row, team in rows %}
     <tr class="{% if my_team and team.id == my_team.id %}mine{% endif %}">
       <td class="rank">{% if row.gp or complete %}{{ row.rank }}{% if row.shared %}={% endif %}{% else %}–{% endif %}</td>
       <td class="team-cell"><a href="{% url 'team' team.pk %}">{% logo team size='sm' %}<span>{{ team.display_name }}</span>{% if team.id in playing %} <span class="live-dot" title="{% translate 'playing now' %}"></span>{% endif %}</a></td>
       <td>{{ row.gp }}</td><td class="hide-sm">{{ row.w }}</td><td class="hide-sm">{{ row.otw }}</td><td class="hide-sm">{{ row.t }}</td><td class="hide-sm">{{ row.otl }}</td><td class="hide-sm">{{ row.l }}</td>
-      <td>{{ row.gf }}:{{ row.ga }}</td><td>{% if row.gd > 0 %}+{% endif %}{{ row.gd }}</td><td class="pts">{{ row.pts }}</td>
-      {% if odds %}<td>{% with p=odds|get:team.id %}{% if p %}{{ p.0|pct }}{% endif %}{% endwith %}</td>{% endif %}
+      <td>{{ row.gf }}:{{ row.ga }}</td><td{% if playoff %} class="hide-sm"{% endif %}>{% if row.gd > 0 %}+{% endif %}{{ row.gd }}</td><td class="pts">{{ row.pts }}</td>
+      {% if playoff %}<td class="muted">{{ playoff|get:team.id|chance }}</td>{% endif %}
     </tr>
   {% endfor %}
   </tbody>

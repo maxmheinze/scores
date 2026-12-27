@@ -18,7 +18,7 @@
   {% for x in tables %}
     <h2>{% if x.group.name|length <= 2 %}{% translate "Group" %} {% endif %}{{ x.group.name }} {% if x.complete %}<span class="small-caps ms-1">{% translate "final" %}</span>{% endif %}</h2>
     {% if x.rows %}
-      {% include "cup/_table.html" with rows=x.rows notes=x.notes complete=x.complete %}
+      {% include "cup/_table.html" with rows=x.rows notes=x.notes complete=x.complete playoff=x.playoff %}
     {% else %}
       <p class="muted small">{% translate "Teams:" %} {% for slot, res in x.pending %}{{ res.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
     {% endif %}

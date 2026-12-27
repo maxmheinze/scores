@@ -38,6 +38,18 @@ def pct(value):
 
 
 @register.filter
+def chance(value):
+    """A simulated chance: never a hard 0 % or 100 %, as the simulation can't be sure."""
+    if value is None:
+        return ""
+    if value >= 0.995:
+        return ">99%"
+    if value <= 0.005:
+        return "<1%"
+    return f"{round(value * 100)}%"
+
+
+@register.filter
 def get(mapping, key):
     try:
         return mapping.get(key)

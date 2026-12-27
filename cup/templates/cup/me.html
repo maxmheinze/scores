@@ -35,7 +35,7 @@
 
 {% if table %}
 <h2>{% if table.group.name|length <= 2 %}{% translate "Group" %} {% endif %}{{ table.group.name }}</h2>
-{% include "cup/_table.html" with rows=table.rows notes=table.notes complete=table.complete %}
+{% include "cup/_table.html" with rows=table.rows notes=table.notes complete=table.complete playoff=table.playoff %}
 {% if my_odds %}
 <div class="card-app mt-2">
   <div class="small-caps mb-2">{% translate "Where you might finish" %}</div>

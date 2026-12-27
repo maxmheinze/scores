@@ -72,3 +72,51 @@ def game_odds(home: Team | None, away: Team | None, best_of: int = 1) -> tuple[f
         p_home = predict.series_probability(p_home, best_of)
         p_away = 1 - p_home
     return p_home, p_away
+
+
+def playoff_spots(state: TournamentState, group_id: int) -> dict:
+    """{rank in this group: share of a spot in the main playoffs} (the bracket or playoff round robin
+    that decides 1st place). A rank taken directly counts fully; "the n best k-th placed teams
+    across the groups" counts as n / number of groups (an estimate)."""
+    from ..models import Source
+
+    group = state.groups[group_id]
+    main = [m for m in state.matchups.values() if m.winner_place == 1]
+    sources = []
+    if main:
+        bracket_id = main[0].bracket_id
+        for m in state.matchups.values():
+            if m.bracket_id == bracket_id:
+                sources += [m.home_source, m.away_source]
+    for g in state.groups.values():
+        if g.first_place == 1:
+            sources += [slot.source for slot in state.slots.get(g.id, [])]
+    spots: dict = {}
+    stage_groups = sum(1 for g in state.groups.values() if g.stage_id == group.stage_id and not g.first_place)
+    for s in sources:
+        if s is None:
+            continue
+        if s.kind == Source.GROUP_RANK and s.group_id == group_id and s.rank:
+            spots[s.rank] = 1.0
+        elif s.kind == Source.CROSS_RANK and s.stage_id == group.stage_id and s.rank and stage_groups:
+            spots[s.rank] = min(1.0, spots.get(s.rank, 0.0) + 1.0 / stage_groups)
+    return spots
+
+
+def playoff_chances(state: TournamentState, group_id: int) -> dict:
+    """{team_id: chance to reach the main playoffs} while the group is still being played, else {}."""
+    spots = playoff_spots(state, group_id)
+    if not spots:
+        return {}
+    odds = group_odds(state, group_id)
+    return {team: sum(p * spots.get(rank, 0.0) for rank, p in enumerate(probs, start=1))
+            for team, probs in odds.items()}
+
+
+def game_chances(home: Team | None, away: Team | None, ties: bool = False) -> tuple[float, float, float] | None:
+    """(home wins, tie, away wins) for one game; tie is 0 unless the game can end level."""
+    if not home or not away:
+        return None
+    ratings = club_ratings(home.tournament)
+    rh, ra = ratings.get(home.club_id, predict.START), ratings.get(away.club_id, predict.START)
+    return predict.win_probability(rh, ra, decided=not ties)

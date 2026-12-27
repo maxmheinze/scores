@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, render
 
 from .. import clock, policies
 from ..models import Source, TeamPlayer, Tournament
-from ..services.predictions import game_odds, group_odds
+from ..services.predictions import game_odds, group_odds, playoff_chances
 from ..services.present import current_tournament, game_card, next_games, player_stats
 from ..services.state import TournamentState
 
@@ -44,7 +44,8 @@ def my_team(request):
     if group_id:
         tb = state.table(group_id)
         table = {"group": state.groups[group_id], "rows": [(r, state.teams[r.team]) for r in tb.rows],
-                 "notes": tb.notes, "complete": state.group_complete(group_id)}
+                 "notes": tb.notes, "complete": state.group_complete(group_id),
+                 "playoff": playoff_chances(state, group_id)}
         odds = group_odds(state, group_id)
 
     # Playoff path: matchups the team is in, or could reach from its group.
