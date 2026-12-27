@@ -301,3 +301,37 @@ def test_alltime_ranking_per_game_and_head_to_head():
     assert (r1.gd, r2.gd, r3.gd) == (1, 0, -1)
     # 4 and 5 equal in everything incl. head-to-head: fewer PIM decides (5 has none)
     assert order[3:] == [5, 4] and rows[3].rank == 4 and rows[4].rank == 5
+
+
+def test_alltime_weighted_recent_cups():
+    from fractions import Fraction as F
+
+    import pytest as _pytest
+
+    from cup.engine.alltime import AllTimeGame as G, alltime_table, parse_weights
+
+    assert parse_weights("50 30 20") == [F(1, 2), F(3, 10), F(1, 5)]
+    assert parse_weights("5, 3;2%") == [F(1, 2), F(3, 10), F(1, 5)]
+    assert parse_weights("  ") == []
+    for bad in ("abc", "0 1", "-1 2"):
+        with _pytest.raises(ValueError):
+            parse_weights(bad)
+    # club 1 in cups 10 (old), 20, 30 (newest); club 2 only in cups 20 and 30; club 9 is the opponent
+    games = [
+        G(1, 9, 5, 0, "reg", "3-1-0", 10),   # old cup: 3 pts, ignored with 2 weights
+        G(1, 9, 0, 1, "reg", "3-1-0", 20),   # 0 pts
+        G(1, 9, 1, 0, "reg", "3-1-0", 30),   # 3 pts
+        G(2, 9, 1, 0, "reg", "3-1-0", 20),   # 3 pts
+        G(2, 9, 0, 0, "reg", "3-1-0", 30),   # 1 pt
+    ]
+    order = {10: (1,), 20: (2,), 30: (3,)}
+    rows = {r.club: r for r in alltime_table(games, weights=[F(3, 4), F(1, 4)], cup_order=order)}
+    assert rows[1].pts_pg == F(3, 4) * 3 + F(1, 4) * 0
+    assert rows[2].pts_pg == F(3, 4) * 1 + F(1, 4) * 3
+    assert rows[1].cups == {20, 30} and rows[1].gp == 2  # totals over the counted cups only
+    # three weights, club 2 has only two cups: 50/30 scaled up to 62.5/37.5
+    rows = {r.club: r for r in alltime_table(games, weights=parse_weights("50 30 20"), cup_order=order)}
+    assert rows[2].weights == [F(5, 8), F(3, 8)]
+    assert rows[1].pts_pg == F(1, 2) * 3 + F(3, 10) * 0 + F(1, 5) * 3
+    # club 9's most recent cup is 30, where it played twice
+    assert rows[9].parts[0][1] == 30

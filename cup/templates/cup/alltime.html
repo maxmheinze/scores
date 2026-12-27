@@ -2,28 +2,49 @@
 {% block title %}{% translate "All-time standings" %} · Spital Cup{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>{% translate "All-time standings" %}</h1><div class="sub">{% blocktranslate count n=cups %}{{ n }} cup{% plural %}{{ n }} cups{% endblocktranslate %}</div></div></div>
-<div class="d-flex gap-2 flex-wrap mb-3 align-items-center">
+<div class="d-flex gap-2 flex-wrap mb-2 align-items-center">
   <div class="seg" role="group" aria-label="{% translate 'Games' %}">
-    <a class="{% if not playoffs %}active{% endif %}" href="?series={{ series|urlencode }}">{% translate "Group stage" %}</a>
-    <a class="{% if playoffs %}active{% endif %}" href="?series={{ series|urlencode }}&amp;scope=all">{% translate "With playoffs" %}</a>
+    <a class="{% if not playoffs and not custom %}active{% endif %}" href="?{{ base }}">{% translate "Group stage" %}</a>
+    <a class="{% if playoffs and not custom %}active{% endif %}" href="?{{ base }}&amp;scope=all">{% translate "With playoffs" %}</a>
+    <a class="{% if custom %}active{% endif %}" href="?{{ base }}&amp;scope=custom">{% translate "Custom" %}</a>
   </div>
   {% if all_series|length > 1 %}
-  <div class="chips">{% for s in all_series %}<a class="chip {% if s == series %}active{% endif %}" href="?series={{ s|urlencode }}{% if playoffs %}&amp;scope=all{% endif %}">{{ s }}</a>{% endfor %}<a class="chip {% if series == 'all' %}active{% endif %}" href="?series=all{% if playoffs %}&amp;scope=all{% endif %}">{% translate "All series" %}</a></div>
+  <div class="chips">{% for s in all_series %}<a class="chip {% if s == series %}active{% endif %}" href="?series={{ s|urlencode }}{% if keep %}&amp;{{ keep }}{% endif %}">{{ s }}</a>{% endfor %}<a class="chip {% if series == 'all' %}active{% endif %}" href="?series=all{% if keep %}&amp;{{ keep }}{% endif %}">{% translate "All series" %}</a></div>
   {% endif %}
 </div>
+<form method="get" class="{% if custom %}card-app {% endif %}mb-3 alltime-options">
+  <input type="hidden" name="series" value="{{ series }}">
+  {% if custom %}<input type="hidden" name="scope" value="custom">{% elif playoffs %}<input type="hidden" name="scope" value="all">{% endif %}
+  {% if custom %}
+  <div class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label" for="w">{% translate "Weights for each club's most recent cups" %}</label>
+      <input class="form-control" id="w" name="w" value="{{ weights_text }}" placeholder="50 30 20" inputmode="decimal" autocomplete="off">
+    </div>
+    <div class="col-md-4">
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="po" value="1" id="po" {% if playoffs %}checked{% endif %}><label class="form-check-label text-reset" for="po">{% translate "Count playoff games" %}</label></div>
+    </div>
+    <div class="col-md-2 d-grid"><button class="btn btn-yellow">{% translate "Apply" %}</button></div>
+  </div>
+  {% if weights_error %}<p class="text-danger small mt-2 mb-0">{{ weights_error }}</p>{% endif %}
+  <p class="helptext mt-2 mb-2">{% translate "Separate with spaces, e.g. 50 30 20: the most recent cup of each club weighs 50, the one before 30, the one before that 20; older cups do not count. The numbers are scaled to 100 percent, so they need not add up to 100. Clubs with fewer cups get the weights of the cups they have, scaled up to 100 percent. Empty: all cups, per game." %}</p>
+  {% if weights %}<p class="small mb-2">{% translate "Weights" %}: {% for w in weights %}<strong>{{ w|pct }}</strong>{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+  {% endif %}
+  {% if newest %}<div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" name="recent" value="1" id="recent" {% if recent %}checked{% endif %} data-autosubmit><label class="form-check-label text-reset" for="recent">{% blocktranslate with name=newest.name %}Only clubs taking part in {{ name }}{% endblocktranslate %}</label></div>{% endif %}
+</form>
 {% if rows %}
 <div class="table-wrap"><table class="table-app" data-sortable>
   <thead><tr><th></th><th class="team-cell">{% translate "Club" %}</th><th class="hide-sm">{% translate "Cups" %}</th><th>{% translate "GP" %}</th><th class="hide-sm">W</th><th class="hide-sm">T</th><th class="hide-sm">L</th><th class="hide-sm">{% translate "Goals" %}</th><th class="hide-sm">+/-</th><th class="hide-sm">{% translate "Pts" %}</th><th>{% translate "Pts/game" %}</th><th>{% translate "GF/game" %}</th><th>{% translate "GA/game" %}</th></tr></thead>
   <tbody>{% for row, club in rows %}<tr>
     <td class="rank">{{ row.rank }}{% if row.shared %}={% endif %}</td>
     <td class="team-cell"><a href="{% url 'club' club.slug %}">{% if club.logo %}{% logo url=club.logo.url name=club.name size='sm' %}{% else %}{% logo name=club.name size='sm' %}{% endif %}<span>{{ club.name }}</span></a></td>
-    <td class="hide-sm">{{ row.cups|length }}</td><td>{{ row.gp }}</td>
+    <td class="hide-sm"{% if row.weights %} title="{% for w in row.weights %}{{ w|pct }}{% if not forloop.last %} · {% endif %}{% endfor %}"{% endif %}>{{ row.cups|length }}</td><td>{{ row.gp }}</td>
     <td class="hide-sm">{{ row.wins }}</td><td class="hide-sm">{{ row.t }}</td><td class="hide-sm">{{ row.losses }}</td>
     <td class="hide-sm">{{ row.gf }}:{{ row.ga }}</td><td class="hide-sm">{% if row.gd > 0 %}+{% endif %}{{ row.gd }}</td><td class="hide-sm">{{ row.pts }}</td>
     <td class="pts">{{ row.pts_pg|floatformat:2 }}</td><td>{{ row.gf_pg|floatformat:2 }}</td><td>{{ row.ga_pg|floatformat:2 }}</td>
   </tr>{% endfor %}</tbody>
 </table></div>
-<p class="notes">{% translate "Ranked by points per game (each cup with its own points system), then per game: +/-, goals scored, head-to-head (points, +/-, goals), fewer penalty minutes. Wins and losses include overtime and shootouts." %}{% if not playoffs %} {% translate "Group stage only; placement round robins count as playoffs." %}{% endif %}</p>
+<p class="notes">{% translate "Ranked by points per game (each cup with its own points system), then per game: +/-, goals scored, head-to-head (points, +/-, goals), fewer penalty minutes. Wins and losses include overtime and shootouts." %}{% if not playoffs %} {% translate "Group stage only; placement round robins count as playoffs." %}{% endif %}{% if weights %} {% translate "With weights, the per-game values are the weighted mean of each counted cup; games, goals and points are the totals of the counted cups." %}{% endif %}{% if recent %} {% translate "Ranked on all games, including those against clubs not shown." %}{% endif %}</p>
 {% else %}
 <p class="muted">{% translate "No finished games yet." %}</p>
 {% endif %}

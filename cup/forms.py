@@ -4,7 +4,7 @@ from django.utils.translation import gettext_lazy
 
 from .engine.rules import DEFAULT_RULES, RULE_CHOICES, RULE_LABELS, clean_overrides
 from .engine.standings import POINT_SYSTEM_LABELS, TIEBREAKERS
-from .models import Club, Game, Person, Tournament
+from .models import Club, Game, Person, SiteSettings, Tournament
 
 
 class TournamentForm(forms.ModelForm):
@@ -120,3 +120,18 @@ class GameEditForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["rink"].queryset = self.instance.tournament.rinks.all()
+
+
+class SiteLinksForm(forms.ModelForm):
+    instagram_url = forms.URLField(
+        required=False, assume_scheme="https", label=gettext_lazy("Instagram link"),
+        help_text=gettext_lazy("Shown to everyone in the footer and under More."),
+        widget=forms.URLInput(attrs={"class": "form-control", "placeholder": "https://www.instagram.com/…"}))
+    whatsapp_url = forms.URLField(
+        required=False, assume_scheme="https", label=gettext_lazy("WhatsApp group link"),
+        help_text=gettext_lazy("Shown only to logged-in users."),
+        widget=forms.URLInput(attrs={"class": "form-control", "placeholder": "https://chat.whatsapp.com/…"}))
+
+    class Meta:
+        model = SiteSettings
+        fields = ["instagram_url", "whatsapp_url"]

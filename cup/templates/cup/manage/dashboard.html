@@ -22,6 +22,11 @@
       <li><i class="bi bi-shield"></i><a class="grow text-reset" href="{% url 'clubs' %}">{% translate "Clubs &amp; logos" %}</a></li>
       <li><i class="bi bi-database"></i><a class="grow text-reset" href="/django-admin/">{% translate "Raw data (Django admin)" %}</a></li>
     </ul></div>
+    <form method="post" class="card-app mt-3">{% csrf_token %}<input type="hidden" name="action" value="links">
+      <h3 class="mt-0">{% translate "Social links" %}</h3>
+      {% for f in links %}<div class="mb-2"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}<span class="helptext">{{ f.help_text }}</span>{{ f.errors }}</div>{% endfor %}
+      <button class="btn btn-yellow">{% translate "Save" %}</button>
+    </form>
   </div>
 </div>
 {% endblock %}

@@ -559,3 +559,44 @@ def test_header_cup_buttons_and_clubs_in_menu(client, demo):
     assert f'href="{reverse("club_list")}"' in html.split('<nav class="topnav">', 1)[1].split("</nav>", 1)[0]
     r = client.get(reverse("current_cup"))
     assert r.status_code == 302 and r.url == reverse("games", args=[demo.slug])  # newest visible cup
+
+
+def test_alltime_custom_weights_and_newest_cup_filter(client, demo, admin):
+    from datetime import date
+
+    from devtools.simulate import simulate_next
+
+    from cup.models import Team
+
+    simulate_next(demo, 60, random.Random(3))
+    url = reverse("alltime")
+    r = client.get(url + "?series=Demo&scope=custom&w=50+30+20&po=1")
+    assert r.status_code == 200 and r.context["custom"] and r.context["playoffs"]
+    assert len(r.context["weights"]) == 3 and len(r.context["rows"]) == 10
+    assert client.get(url + "?series=Demo&scope=custom&w=abc").context["weights_error"]
+    # newer cup with only two of the clubs (also an unpublished one, invisible to visitors)
+    newest = Tournament.objects.create(name="Next Cup", slug="next-cup", date=date(2099, 1, 6), published=True,
+                                       series="Demo")
+    clubs = [t.club for t in demo.teams.all()[:2]]
+    for c in clubs:
+        Team.objects.create(tournament=newest, club=c)
+    Tournament.objects.create(name="Secret", slug="secret", date=date(2100, 1, 1), published=False)
+    assert client.get(url + "?series=Demo").context["recent"] is False  # off by default
+    r = client.get(url + "?series=Demo&recent=1")
+    rows = r.context["rows"]
+    assert {c.id for _r, c in rows} == {c.id for c in clubs} and [x.rank for x, _ in rows] in ([1, 2], [1, 1])
+    assert "Next Cup" in r.content.decode()
+    r = client.get(url + "?series=Demo&recent=1&scope=custom&w=1")
+    assert len(r.context["rows"]) == 2
+
+
+def test_social_links_set_by_admin_shown_as_buttons(client, admin, demo):
+    client.force_login(admin)
+    r = client.post(reverse("manage"), {"action": "links", "instagram_url": "https://www.instagram.com/example/",
+                                        "whatsapp_url": "https://chat.whatsapp.com/EXAMPLE"})
+    assert r.status_code == 302
+    html = client.get(reverse("more")).content.decode()
+    assert "bi-instagram" in html.split('<footer', 1)[1] and "chat.whatsapp.com/EXAMPLE" in html.split('<footer', 1)[1]
+    client.logout()
+    footer = client.get(reverse("archive")).content.decode().split('<footer', 1)[1]
+    assert "instagram.com/example" in footer and "whatsapp" not in footer  # WhatsApp only when logged in

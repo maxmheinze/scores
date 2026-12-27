@@ -16,7 +16,7 @@ from .. import clock, policies
 from ..engine.penalties import PENALTY_REASONS, penalty_types
 from ..engine.rules import merge_rules
 from ..engine.standings import TIEBREAKERS
-from ..forms import GameEditForm, RulesForm, TournamentForm, tiebreaker_choices
+from ..forms import GameEditForm, RulesForm, SiteLinksForm, TournamentForm, tiebreaker_choices
 from ..models import (AuditLog, Bracket, Club, Game, GameEvent, Group, GroupSlot, Matchup, Rink, Source, Stage, Team,
                       TeamPlayer, Tournament)
 from ..services import builder
@@ -55,7 +55,16 @@ def ctx_for(t, step, **extra):
 
 @admin_required
 def dashboard(request):
-    if request.method == "POST":
+    from ..models import SiteSettings
+
+    links = SiteLinksForm(request.POST if request.POST.get("action") == "links" else None,
+                          instance=SiteSettings.load())
+    if request.method == "POST" and request.POST.get("action") == "links":
+        if links.is_valid():
+            links.save()
+            messages.success(request, _("Saved."))
+            return redirect("manage")
+    elif request.method == "POST":
         name = request.POST.get("name", "").strip()
         date = request.POST.get("date")
         if name and date:
@@ -78,7 +87,7 @@ def dashboard(request):
             messages.success(request, _("Tournament created. Start with the basics."))
             return redirect("manage_basics", t.slug)
     return render(request, "cup/manage/dashboard.html", {
-        "tournaments": Tournament.objects.order_by("-date"), "now": clock.now(), "tab": "manage"})
+        "tournaments": Tournament.objects.order_by("-date"), "now": clock.now(), "tab": "manage", "links": links})
 
 
 @admin_required

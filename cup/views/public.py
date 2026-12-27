@@ -3,6 +3,7 @@
 from django.db.models import Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 
 from .. import clock, policies
 from ..models import Club, Game, Person, Team, TeamPlayer, Tournament
@@ -323,7 +324,10 @@ def player_detail(request, pk):
 
 
 def alltime(request):
-    """All-time standings of all clubs, group stage only or with playoffs."""
+    """All-time standings of all clubs: group stage only, with playoffs, or custom (weighted recent cups)."""
+    from urllib.parse import urlencode
+
+    from ..engine.alltime import parse_weights
     from ..services.alltime import alltime_rows, visible_tournaments
 
     all_series = list(visible_tournaments(request.user).exclude(series="").values_list("series", flat=True)
@@ -332,12 +336,52 @@ def alltime(request):
     series = request.GET.get("series", default)
     if series not in all_series and series != "all":
         series = default
-    playoffs = request.GET.get("scope") == "all"
+    scope = request.GET.get("scope")
+    custom = scope == "custom"
+    weights, weights_text, weights_error = None, "", None
+    if custom:
+        playoffs = request.GET.get("po") == "1"
+        weights_text = request.GET.get("w", "").strip()[:200]
+        try:
+            weights = parse_weights(weights_text) or None
+        except ValueError:
+            weights_error = _("Enter numbers separated by spaces, e.g. 50 30 20.")
+    else:
+        playoffs = scope == "all"
+    # optional: only clubs taking part in the newest cup (usually the upcoming one)
+    newest = visible_tournaments(request.user).order_by("-date", "-pk").first()
+    recent = request.GET.get("recent") == "1" and newest is not None
+    scope_params = ({"scope": "custom", "po": "1" if playoffs else "", "w": weights_text} if custom
+                    else ({"scope": "all"} if playoffs else {}))
+    recent_params = {"recent": "1"} if recent else {}
+    clean = lambda d: urlencode({k: v for k, v in d.items() if v})  # noqa: E731
     tournaments = visible_tournaments(request.user, None if series == "all" else series)
+    rows = alltime_rows(tournaments, playoffs, weights)
+    if recent:
+        rows = only_clubs_of(rows, set(newest.teams.values_list("club_id", flat=True)))
     return render(request, "cup/alltime.html", {
-        "rows": alltime_rows(tournaments, playoffs), "playoffs": playoffs, "series": series,
+        "rows": rows, "playoffs": playoffs, "series": series,
         "all_series": all_series, "cups": tournaments.count(), "tab": "more", "now": clock.now(),
+        "custom": custom, "weights": weights, "weights_text": weights_text, "weights_error": weights_error,
+        "recent": recent, "newest": newest,
+        "keep": clean({**scope_params, **recent_params}),  # for the series chips
+        "base": clean({"series": series, **recent_params}),  # for the view switch
     })
+
+
+def only_clubs_of(rows, club_ids):
+    """Keep the given clubs (ranked on all games) and number them 1..n again; ties stay shared."""
+    from copy import copy
+
+    kept = [(copy(r), c) for r, c in rows if c.id in club_ids]
+    for i, (r, _c) in enumerate(kept):
+        prev = kept[i - 1][0] if i else None
+        old_rank = r.rank
+        r.rank = prev.rank if prev is not None and prev._old_rank == old_rank else i + 1
+        r._old_rank = old_rank
+    for i, (r, _c) in enumerate(kept):
+        r.shared = any(x._old_rank == r._old_rank for j, (x, _) in enumerate(kept) if j != i)
+    return kept
 
 
 def live_version(request, slug):

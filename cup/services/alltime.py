@@ -45,14 +45,18 @@ def _cache_key(prefix, tournaments) -> str:
     return f"{prefix}:{len(ids)}:{agg['v']}:{agg['m']}:{games['n']}:{games['m']}"
 
 
-def alltime_rows(tournaments, playoffs: bool) -> list[tuple]:
-    """[(row, club)] ranked, cached until any of the cups changes."""
+def alltime_rows(tournaments, playoffs: bool, weights=None) -> list[tuple]:
+    """[(row, club)] ranked, cached until any of the cups changes.
+
+    weights: normalized weights for each club's most recent cups (see engine.alltime)."""
     tournaments = list(tournaments)
-    key = _cache_key(f"alltime:{int(playoffs)}", tournaments)
+    wkey = ",".join(f"{w.numerator}/{w.denominator}" for w in weights) if weights else "-"
+    key = _cache_key(f"alltime:{int(playoffs)}:{wkey}", tournaments)
     rows = cache.get(key)
     if rows is None:
         clubs = {c.id: c for c in Club.objects.all()}
-        rows = alltime_table(alltime_games(tournaments, playoffs), {i: c.name for i, c in clubs.items()})
+        rows = alltime_table(alltime_games(tournaments, playoffs), {i: c.name for i, c in clubs.items()},
+                             weights=weights, cup_order={t.pk: (t.date, t.pk) for t in tournaments})
         cache.set(key, rows, 3600)
     clubs = Club.objects.in_bulk([r.club for r in rows])
     return [(r, clubs[r.club]) for r in rows if r.club in clubs]
