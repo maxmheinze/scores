@@ -2466,7 +2466,7 @@ msgstr "Wege durch die Playoffs"
 #: cup/templates/cup/me.html:55
 #, python-format
 msgid "If you finish %(r)s."
-msgstr "Wenn ihr %(r)s werdet."
+msgstr "Wenn ihr %(r)s. werdet."
 
 #: cup/templates/cup/me.html:59
 msgid "Your games"
