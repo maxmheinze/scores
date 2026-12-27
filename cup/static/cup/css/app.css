@@ -358,3 +358,16 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .cup-line { flex-wrap: wrap; row-gap: 4px; }
 .footer .social { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .footer .social .btn { font-weight: 600; }
+/* best-of series in the bracket: one clickable column per game, games won on the right */
+.match.series .series-body { display: flex; align-items: stretch; gap: 2px; }
+.match.series .series-teams { flex: 1; min-width: 0; }
+.match.series .gcol { display: flex; flex-direction: column; min-width: 22px; border-radius: 6px; color: var(--muted);
+  font-family: "Bebas Neue"; font-size: 1.05rem; text-align: center; }
+.match.series .gcol span { height: 28px; line-height: 28px; }
+.match.series a.gcol:hover { background: rgba(243, 246, 17, .14); color: var(--text); }
+.match.series .gcol .w { color: var(--text); }
+.match.series .gcol.todo { opacity: .5; }
+.match.series .gcol.live span { color: var(--yellow); }
+.match.series .gcol.total { color: var(--text); font-size: 1.15rem; min-width: 20px; margin-left: 4px;
+  border-left: 1px solid var(--line); padding-left: 4px; border-radius: 0; }
+.match.series .row-team { height: 28px; padding: 0; }

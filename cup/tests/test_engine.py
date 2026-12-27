@@ -335,3 +335,19 @@ def test_alltime_weighted_recent_cups():
     assert rows[1].pts_pg == F(1, 2) * 3 + F(3, 10) * 0 + F(1, 5) * 3
     # club 9's most recent cup is 30, where it played twice
     assert rows[9].parts[0][1] == 30
+
+
+def test_series_columns_keep_tile_order_when_home_and_away_swap():
+    from types import SimpleNamespace as N
+
+    from cup.views.public import _series_columns
+
+    a, b = object(), object()
+
+    def card(home, hs, away, as_, final=True):
+        return N(is_final=final, is_live=False, home=N(team=home, score=hs, winner=final and hs > as_),
+                 away=N(team=away, score=as_, winner=final and as_ > hs), game=N(pk=1, start=None))
+
+    cols = _series_columns([card(a, 3, b, 1), card(b, 4, a, 2), card(a, None, b, None, final=False)], a)
+    assert [(c["top"], c["bottom"]) for c in cols] == [(3, 1), (2, 4), (None, None)]
+    assert cols[0]["top_won"] and cols[1]["bottom_won"] and not cols[2]["played"]

@@ -6,9 +6,30 @@
     <div class="round-title">{% if round.0.m.round_name %}{% translate round.0.m.round_name %}{% endif %}</div>
     {% for x in round %}
     {% with m=x.m s=x.s %}
+    {% if m.best_of > 1 %}
+    <div class="match series" data-m="{{ m.id }}" data-from="{{ x.from|join:' ' }}">
+      {% if m.winner_place %}<span class="place">{{ m.winner_place }}{% if m.loser_place %}/{{ m.loser_place }}{% endif %}</span>{% endif %}
+      <div class="code"><span>{{ m.code }} · {% blocktranslate with n=m.best_of %}best of {{ n }}{% endblocktranslate %}</span></div>
+      <div class="series-body">
+        <div class="series-teams">
+          <div class="row-team {% if s.decided %}{% if s.winner == x.home %}win{% else %}lose{% endif %}{% endif %}">
+            {% if x.home %}{% logo x.home size='xs' %}<span class="nm{% if x.home_prov %} prov-team{% endif %}">{{ x.home.display_name }}</span>{% else %}<span class="logo logo-xs logo-empty"></span><span class="nm ph">{{ s.home.label }}</span>{% endif %}
+          </div>
+          <div class="row-team {% if s.decided %}{% if s.winner == x.away %}win{% else %}lose{% endif %}{% endif %}">
+            {% if x.away %}{% logo x.away size='xs' %}<span class="nm{% if x.away_prov %} prov-team{% endif %}">{{ x.away.display_name }}</span>{% else %}<span class="logo logo-xs logo-empty"></span><span class="nm ph">{{ s.away.label }}</span>{% endif %}
+          </div>
+        </div>
+        {% for c in x.cols %}<a class="gcol{% if c.live %} live{% endif %}{% if not c.played %} todo{% endif %}" href="{% url 'game' c.card.game.pk %}" title="{% blocktranslate with n=forloop.counter %}Game {{ n }}{% endblocktranslate %}{% if c.card.game.start %} · {{ c.card.game.start|time:'H:i' }}{% endif %}">
+          <span class="{% if c.top_won %}w{% endif %}">{% if c.played %}{{ c.top }}{% else %}–{% endif %}</span>
+          <span class="{% if c.bottom_won %}w{% endif %}">{% if c.played %}{{ c.bottom }}{% else %}–{% endif %}</span>
+        </a>{% endfor %}
+        <div class="gcol total" title="{% translate 'Games won' %}"><span>{% if s.home_wins or s.away_wins %}{{ s.home_wins }}{% endif %}</span><span>{% if s.home_wins or s.away_wins %}{{ s.away_wins }}{% endif %}</span></div>
+      </div>
+    </div>
+    {% else %}
     <a class="match" data-m="{{ m.id }}" data-from="{{ x.from|join:' ' }}" href="{% if x.games %}{% url 'game' x.games.0.game.pk %}{% else %}#{% endif %}">
       {% if m.winner_place %}<span class="place">{{ m.winner_place }}{% if m.loser_place %}/{{ m.loser_place }}{% endif %}</span>{% endif %}
-      <div class="code"><span>{{ m.code }}{% if m.best_of > 1 %} · {% blocktranslate with n=m.best_of %}best of {{ n }}{% endblocktranslate %}{% endif %}</span>
+      <div class="code"><span>{{ m.code }}</span>
         <span>{% if x.games and not s.decided %}{% with g=x.games.0.game %}{% if g.start %}{{ g.start|time:"H:i" }}{% endif %}{% endwith %}{% endif %}</span></div>
       <div class="row-team {% if s.decided %}{% if s.winner == x.home %}win{% else %}lose{% endif %}{% endif %}">
         {% if x.home %}{% logo x.home size='xs' %}<span class="nm{% if x.home_prov %} prov-team{% endif %}">{{ x.home.display_name }}</span>{% else %}<span class="logo logo-xs logo-empty"></span><span class="nm ph">{{ s.home.label }}</span>{% endif %}
@@ -19,6 +40,7 @@
         <span class="sc">{% if m.best_of > 1 %}{% if s.home_wins or s.away_wins %}{{ s.away_wins }}{% endif %}{% else %}{% with g=x.games.0 %}{% if g.is_final or g.is_live %}{% if g.away.team == x.away %}{{ g.away.score }}{% else %}{{ g.home.score }}{% endif %}{% endif %}{% endwith %}{% endif %}</span>
       </div>
     </a>
+    {% endif %}
     {% endwith %}
     {% endfor %}
   </div>

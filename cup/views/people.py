@@ -45,6 +45,11 @@ def invite(request, token):
                                                     "text": "Please ask an organiser for a new link.",
                                                     "now": clock.now()})
     user = inv.person.user or User.objects.filter(email=inv.email).first() or User(email=inv.email)
+    if user.pk and getattr(user, "person", None) not in (None, inv.person):
+        # the address belongs to someone else's login: never take it over through an invitation
+        return render(request, "cup/message.html", {"title": _("Link not valid"),
+                                                    "text": _("Please ask an organiser for a new link."),
+                                                    "now": clock.now()})
     if not user.username:
         user.username = make_username(inv.person.first_name, inv.person.last_name)
     form = SetPasswordForm(user, request.POST or None)
@@ -189,7 +194,12 @@ def person_edit(request, pk=None):
             user, password = create_login(person, request.user)
             credentials = {"username": user.username, "password": password, "new": True}
         if action == "invite" and request.POST.get("email"):
-            send_invitation(request, person, request.POST["email"])
+            email = request.POST["email"].strip().lower()
+            owner = User.objects.filter(email=email).first()
+            if owner and owner != person.user:
+                messages.error(request, _("This email belongs to another login."))
+                return redirect("person_edit", person.pk)
+            send_invitation(request, person, email)
             messages.info(request, _("Invitation sent."))
             return redirect("person_edit", person.pk)
         other_id = next((x for x in request.POST.getlist("other") if x.strip().isdigit()), None)

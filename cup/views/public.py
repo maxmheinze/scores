@@ -152,8 +152,10 @@ def bracket_view(state: TournamentState) -> list:
         # Official view: a team only appears once its place is certain (e.g. its group is over).
         # Live view: the current tables (running games included) fill the bracket provisionally.
         show = lambda res: res.team if (res.final or state.live) else None  # noqa: E731
+        home, away = show(st.home), show(st.away)
         entry["rounds"].setdefault(m.round, []).append({
-            "m": m, "s": st, "games": games, "home": show(st.home), "away": show(st.away),
+            "m": m, "s": st, "games": games, "home": home, "away": away,
+            "cols": _series_columns(games, home) if m.best_of > 1 else [],
             "home_prov": bool(st.home.team and not st.home.final and state.live),
             "away_prov": bool(st.away.team and not st.away.final and state.live)})
     out = []
@@ -161,6 +163,22 @@ def bracket_view(state: TournamentState) -> list:
         rounds = [b["rounds"][r] for r in sorted(b["rounds"])]
         out.append({"bracket": b["bracket"], "rounds": _tree_order(rounds)})
     return out
+
+
+def _series_columns(cards, home) -> list[dict]:
+    """Best-of series in the bracket: one column per game, scores from the tile's point of view
+    (home row on top), even when the teams swap home and away between games."""
+    cols = []
+    for c in cards:
+        played = c.is_final or c.is_live
+        flip = home is not None and c.away.team == home
+        top, bottom = (c.away, c.home) if flip else (c.home, c.away)
+        cols.append({
+            "card": c, "played": played, "live": c.is_live,
+            "top": top.score if played else None, "bottom": bottom.score if played else None,
+            "top_won": c.is_final and top.winner, "bottom_won": c.is_final and bottom.winner,
+        })
+    return cols
 
 
 def _tree_order(rounds: list[list[dict]]) -> list[list[dict]]:

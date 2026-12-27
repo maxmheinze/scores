@@ -640,3 +640,23 @@ def test_old_zuluru_links_redirect(client, demo, settings):
     r = client.get("/teams/view?team=12345")  # unknown team: the archive
     assert r.status_code == 302 and r.url.startswith("https://old.example.invalid/teams/view")
     assert client.get(reverse("team", args=[team.pk])).status_code == 200  # own pages untouched
+
+
+def test_invitation_never_takes_over_someone_elses_login(client, admin, db):
+    from cup.models import Invitation, Person
+
+    owner = Person.objects.create(first_name="Olga", last_name="Owner")
+    owner.user = User.objects.create_user(email="olga@example.invalid", password="x-pass-123")
+    owner.save()
+    other = Person.objects.create(first_name="Otto", last_name="Other")
+    client.force_login(admin)
+    r = client.post(reverse("person_edit", args=[other.pk]), {"action": "invite", "email": "OLGA@example.invalid"})
+    assert r.status_code == 302 and not Invitation.objects.filter(person=other).exists()
+    # an old invitation to that address can't be used to take the login over either
+    inv = Invitation.objects.create(person=other, email="olga@example.invalid", token="t" * 40)
+    client.logout()
+    r = client.post(reverse("invite", args=[inv.token]), {"new_password1": "Zz-long-pass-9", "new_password2": "Zz-long-pass-9"})
+    assert r.status_code == 200
+    owner.user.refresh_from_db()
+    other.refresh_from_db()
+    assert owner.user.check_password("x-pass-123") and other.user is None
