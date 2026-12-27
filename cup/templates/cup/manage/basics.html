@@ -17,7 +17,7 @@
       <div class="d-flex gap-2 align-items-center mb-1"><span class="num">{{ forloop.counter }}.</span>
         <select class="form-select form-select-sm" name="tb{{ i }}">{% for k, label in tb_choices %}<option value="{{ k }}" {% if k == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
     {% endfor %}
-    <p class="helptext">{% translate "Head-to-head criteria use only the games among the teams still level, and the list starts again whenever some teams are separated (IFF style)." %} {% translate "In a partial round robin (not everyone plays everyone) head-to-head is skipped." %}</p>
+    <p class="helptext">{% translate "Head-to-head criteria use only the games among the teams still level, and the list starts again whenever some teams are separated (IFF style)." %} {% translate "In a partial round robin (not everyone plays everyone) head-to-head is skipped." %} {% translate "Strength of schedule and the other opponents' criteria are made for partial round robins: they compare the points, +/- and goals of the teams each team has played, per game." %} {% translate "A coin toss always comes last. It is only decided once the group is over; until then the teams share their rank." %}</p>
   </div></div>
   <div class="col-lg-6"><div class="card-app">
     <h3 class="mt-0">{% translate "Rules (default for all games)" %}</h3>

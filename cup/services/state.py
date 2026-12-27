@@ -12,7 +12,7 @@ from functools import cached_property
 from django.db import transaction
 
 from ..engine.rules import merge_rules
-from ..engine.standings import Result, Table, compute_table, cross_group_order
+from ..engine.standings import Result, Table, coin_lots, compute_table, cross_group_order
 from ..models import Game, GameEvent, Group, GroupSlot, Matchup, Source, Team, Tournament
 
 
@@ -117,7 +117,9 @@ class TournamentState:
             names = {tm.id: tm.display_name for tm in members}
             self._tables[group_id] = compute_table(ids, results, self.t.points_system,
                                                    group_tiebreakers(group, self.t.tiebreakers),
-                                                   seeds, names, group.manual_order or None)
+                                                   seeds, names, group.manual_order or None,
+                                                   coin_lots(group.coin_key or str(group.id), ids),
+                                                   toss=self.group_complete(group_id))
         return self._tables[group_id]
 
     # --- sources -------------------------------------------------------------------

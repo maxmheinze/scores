@@ -32,7 +32,7 @@
   {% endfor %}
   {% if brackets or playoff_tables %}<h2>{% translate "Playoffs" %}</h2>{% include "cup/_bracket.html" %}{% include "cup/_playoff_tables.html" %}{% endif %}
   {% if tiebreakers %}
-  <p class="notes mt-4 tb-line"><strong>{% translate "Tie-breakers" context "short" %}:</strong> {% translate "Pts" %}{% for k in tiebreakers %} › <abbr title="{{ k|tiebreaker }}">{{ k|tiebreaker_short }}</abbr>{% endfor %}{% if partial_note %} · {% translate "Head-to-head doesn't count in groups where not everyone plays everyone." %}{% endif %}</p>
+  <p class="notes mt-4 tb-line"><strong>{% translate "Tie-breakers" context "short" %}:</strong> {% translate "Pts" %}{% for k in tiebreakers %} › <abbr title="{{ k|tiebreaker }}">{{ k|tiebreaker_short }}</abbr>{% endfor %} › <abbr title="{{ 'coin'|tiebreaker }}">{{ 'coin'|tiebreaker_short }}</abbr>{% if partial_note %} · {% translate "Head-to-head doesn't count in groups where not everyone plays everyone." %}{% endif %}</p>
   {% endif %}
 </div>
 {% endblock %}

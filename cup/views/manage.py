@@ -108,7 +108,7 @@ def basics(request, slug):
             t.bump()
         messages.success(request, _("Saved."))
         return redirect(_next_step(request, "manage_basics"), t.slug)
-    tb_rows = [(i, (t.tiebreakers + [""] * 10)[i]) for i in range(len(TIEBREAKERS))]
+    tb_rows = [(i, (t.tiebreakers + [""] * len(TIEBREAKERS))[i]) for i in range(len(TIEBREAKERS))]
     return render(request, "cup/manage/basics.html", ctx_for(
         t, "basics", form=form, rules_form=rules_form, tb_rows=tb_rows, tb_choices=tiebreaker_choices()))
 

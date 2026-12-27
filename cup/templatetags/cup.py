@@ -5,7 +5,7 @@ from .. import policies
 from django.utils.translation import get_language, gettext_lazy
 
 from ..engine.penalties import PENALTY_REASONS, penalty_label
-from ..engine.standings import TIEBREAKERS
+from ..engine.standings import COIN_TOSS, TIEBREAKERS
 
 register = template.Library()
 
@@ -79,6 +79,8 @@ TIEBREAKER_SHORT = {
     "h2h_points": gettext_lazy("H2H Pts"), "h2h_gd": gettext_lazy("H2H GD"), "h2h_gf": gettext_lazy("H2H GF"),
     "gd": gettext_lazy("GD"), "gf": gettext_lazy("GF"), "wins": gettext_lazy("W"),
     "fewer_losses": gettext_lazy("L"), "pim": gettext_lazy("PIM"), "seed": gettext_lazy("Seed"),
+    "opp_pts": gettext_lazy("SOS"), "opp_gd": gettext_lazy("Opp. GD"), "opp_gf": gettext_lazy("Opp. GF"),
+    "coin": gettext_lazy("Coin"),
 }
 
 
@@ -89,6 +91,8 @@ def tiebreaker_short(key):
 
 @register.filter
 def tiebreaker(key):
+    if key == "coin":
+        return COIN_TOSS
     return TIEBREAKERS.get(key, key)
 
 

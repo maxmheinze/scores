@@ -854,3 +854,27 @@ def test_playoff_chance_column_and_win_chance_on_game_page(client, demo):
     simulate_next(demo, 200, random.Random(2))
     r = client.get(reverse("standings", args=[demo.slug]))
     assert not any(x["playoff"] for x in r.context["tables"])
+
+
+def test_coin_toss_marks_the_standings_once_the_group_is_over(client, demo, admin):
+    demo.tiebreakers = ["gd", "opp_pts", "seed"]
+    demo.save()
+    g, _url = _one_partial_group(client, demo, admin)
+    assert g.coin_key
+    demo.teams.update(seed=None)
+    games = list(Game.objects.filter(group=g).order_by("pk"))
+    for game in games[:-1]:
+        Game.objects.filter(pk=game.pk).update(status=Game.FINISHED, home_score=1, away_score=1, result_type="reg")
+    r = client.get(reverse("standings", args=[demo.slug]))
+    level = [row for x in r.context["tables"] for row, _ in x["rows"] if row.shared]
+    assert level and not any(row.coin for row in level)  # still open: they share the rank
+    assert "🪙" not in r.content.decode()
+    Game.objects.filter(pk=games[-1].pk).update(status=Game.FINISHED, home_score=2, away_score=2, result_type="reg")
+    demo.bump()
+    r = client.get(reverse("standings", args=[demo.slug]))
+    rows = [row for x in r.context["tables"] for row, _ in x["rows"]]
+    assert all(row.coin and not row.shared for row in rows)
+    assert sorted(row.rank for row in rows) == list(range(1, len(rows) + 1))
+    html = r.content.decode()
+    assert "Placed by coin toss" in html and "🪙" in html
+    assert r.context["tiebreakers"] == ["gd", "opp_pts", "seed"]

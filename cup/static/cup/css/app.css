@@ -124,7 +124,8 @@ h3 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
 .table-app tr:last-child td { border-bottom: 0; }
 .table-app .team-cell { text-align: left; }
 .table-app .team-cell a { color: var(--text); display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.table-app .rank { color: var(--muted); width: 26px; }
+.table-app .rank { color: var(--muted); width: 26px; white-space: nowrap; }
+.table-app .rank .coin { font-size: .65em; margin-left: 1px; vertical-align: super; }
 .table-app .pts { font-weight: 700; color: var(--yellow); }
 .table-app tr.mine td { background: rgba(243, 246, 17, .07); }
 .table-app .hide-sm { display: none; }

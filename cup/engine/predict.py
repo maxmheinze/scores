@@ -130,7 +130,8 @@ def simulate_group(
                     ga += 1
                 rtype = "ot"
             sim.append(Result(home, away, gh, ga, rtype))
-        table = compute_table(teams, sim, system, tiebreakers, seeds)
+        table = compute_table(teams, sim, system, tiebreakers, seeds,
+                              lots={t: rng.random() for t in teams}, toss=True)
         for pos, row in enumerate(table.rows):
             counts[row.team][pos] += 1
     return {t: [c / runs for c in cs] for t, cs in counts.items()}

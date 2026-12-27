@@ -381,3 +381,35 @@ def test_balanced_partial_round_robin_by_seeds_and_pots():
     for t in range(12):
         mix = Counter(pots[b if a == t else a] for a, b in games if t in (a, b))
         assert mix == {1: 2, 2: 2, 3: 2}, (t, mix)
+
+
+def test_strength_of_schedule_criteria():
+    from cup.engine.standings import Fraction
+
+    # 1, 2 and 3 have 3 points; 1 played the 3-point team 3, 3 played 1 and 4, 2 only 4
+    results = [Result(1, 3, 1, 0), Result(2, 4, 1, 0), Result(3, 4, 5, 0)]
+    t = compute_table([1, 2, 3, 4], results, "3-1-0", ["opp_pts"])
+    assert [r.team for r in t.rows] == [1, 3, 2, 4] and not any(r.shared for r in t.rows)
+    assert t.row_for(3).opp_pts == Fraction(3, 2)
+    assert t.row_for(1).opp_pts == Fraction(3) and t.row_for(2).opp_pts == 0
+    t = compute_table([1, 2, 3, 4], results, "3-1-0", ["opp_gd"])
+    assert t.row_for(1).opp_gd == 4 and t.row_for(2).opp_gd == -6
+    t = compute_table([1, 2, 3, 4], results, "3-1-0", ["opp_gf"])
+    assert t.row_for(1).opp_gf == 5 and t.row_for(2).opp_gf == 0
+
+
+def test_coin_toss_only_once_the_group_is_over():
+    from cup.engine.standings import coin_lots
+
+    results = [Result(1, 2, 0, 0)]
+    lots = coin_lots("secret", [1, 2])
+    open_ = compute_table([1, 2], results, "3-1-0", ["gd", "seed"], lots=lots)
+    assert all(r.shared and not r.coin for r in open_.rows) and {r.rank for r in open_.rows} == {1}
+    done = compute_table([1, 2], results, "3-1-0", ["gd", "seed"], lots=lots, toss=True)
+    assert [r.rank for r in done.rows] == [1, 2] and all(r.coin and not r.shared for r in done.rows)
+    assert done.rows[0].team == max(lots, key=lots.get)
+    assert "coin toss" in done.notes[-1]
+    # unique seeds settle it first: no coin
+    seeded = compute_table([1, 2], results, "3-1-0", ["gd", "seed"], seeds={1: 2, 2: 1}, lots=lots, toss=True)
+    assert seeded.rows[0].team == 2 and not any(r.coin for r in seeded.rows)
+    assert coin_lots("secret", [1, 2]) == lots  # fixed, never changes once shown

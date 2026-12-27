@@ -169,6 +169,8 @@ class Group(models.Model):
     rules = models.JSONField(default=dict, blank=True)
     manual_order = models.JSONField(default=list, blank=True,
                                     help_text="Team ids in order, only to settle a tie nothing else separates")
+    coin_key = models.CharField(max_length=32, blank=True, default="",
+                                help_text="Secret for the coin toss, the last tie-breaker (set automatically)")
     first_place = models.PositiveSmallIntegerField(
         null=True, blank=True, help_text="Playoff round robin: the winner gets this place, the others the next ones")
     legacy_id = models.IntegerField(null=True, blank=True)
@@ -178,6 +180,15 @@ class Group(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.coin_key:
+            import secrets
+
+            self.coin_key = secrets.token_hex(16)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "coin_key"}
+        super().save(*args, **kwargs)
 
     @property
     def tournament(self):

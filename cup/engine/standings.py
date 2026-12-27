@@ -5,10 +5,15 @@ configured criteria in order. Head-to-head criteria only use the games among the
 teams that are still tied. Whenever a criterion separates some teams but others
 remain level, the remaining teams are ranked again from the first criterion, using
 only the games among themselves.
+
+The strength-of-schedule criteria (opponents' points, +/- and goals, per game played, like
+the Buchholz score of Swiss chess tournaments) are meant for partial round robins. A coin toss
+always comes last; it is only decided once the group is over, until then the teams share a rank.
 """
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 from fractions import Fraction
 from django.utils.translation import get_language, gettext as _
@@ -37,8 +42,13 @@ TIEBREAKERS = {
     "wins": gettext_lazy("Wins"),
     "fewer_losses": gettext_lazy("Fewer losses"),
     "pim": gettext_lazy("Fewer penalty minutes"),
+    "opp_pts": gettext_lazy("Strength of schedule: opponents' points"),
+    "opp_gd": gettext_lazy("Opponents' goal difference"),
+    "opp_gf": gettext_lazy("Opponents' goals scored"),
     "seed": gettext_lazy("Seed"),
 }
+STRENGTH_OF_SCHEDULE = {"opp_pts", "opp_gd", "opp_gf"}
+COIN_TOSS = gettext_lazy("Coin toss")
 DEFAULT_TIEBREAKERS = ["h2h_points", "h2h_gd", "h2h_gf", "gd", "gf", "seed"]
 HEAD_TO_HEAD = {"h2h_points", "h2h_gd", "h2h_gf"}
 
@@ -72,6 +82,12 @@ class Row:
     pim: int = 0
     rank: int = 0
     shared: bool = False  # rank shared with another team (nothing separated them)
+    coin: bool = False  # placed by the coin toss
+    lot: float = 0.0  # the team's coin toss value (higher wins)
+    # strength of schedule, per game played: opponents' points, goal difference, goals scored
+    opp_pts: Fraction = Fraction(0)
+    opp_gd: Fraction = Fraction(0)
+    opp_gf: Fraction = Fraction(0)
 
     @property
     def gd(self) -> int:
@@ -153,6 +169,8 @@ def _criterion_value(key: str, row: Row, mini: dict[int, Row]):
         return -row.losses
     if key == "pim":
         return -row.pim
+    if key in STRENGTH_OF_SCHEDULE:
+        return getattr(row, key)
     if key == "seed":
         return -row.seed
     raise ValueError(_("unknown tie-breaker %(key)s") % {"key": key})
@@ -162,7 +180,29 @@ def _names(teams, names):
     return ", ".join(names.get(t, str(t)) for t in teams)
 
 
-def _break_tie(tied: list[Row], results, system, tiebreakers, names, notes, manual_order) -> list[list[Row]]:
+def coin_lots(key: str, teams) -> dict[int, float]:
+    """A fixed random value per team from the group's secret key: the coin toss, made in advance
+    but unknown to anyone, so it never changes once it is shown."""
+    return {t: int.from_bytes(hashlib.sha256(f"{key}:{t}".encode()).digest()[:8], "big") / 2**64 for t in teams}
+
+
+def _strength_of_schedule(rows: dict[int, Row], results: list[Result]) -> None:
+    totals = {t: [0, 0, 0] for t in rows}
+    for r in results:
+        if r.home not in rows or r.away not in rows:
+            continue
+        for team, opp in ((r.home, r.away), (r.away, r.home)):
+            o = rows[opp]
+            totals[team][0] += o.pts
+            totals[team][1] += o.gd
+            totals[team][2] += o.gf
+    for t, row in rows.items():
+        if row.gp:
+            row.opp_pts, row.opp_gd, row.opp_gf = (Fraction(v, row.gp) for v in totals[t])
+
+
+def _break_tie(tied: list[Row], results, system, tiebreakers, names, notes, manual_order,
+               toss: bool = False) -> list[list[Row]]:
     """Order a list of teams that are level on points. Returns blocks of still-tied teams."""
     if len(tied) == 1:
         return [tied]
@@ -184,10 +224,16 @@ def _break_tie(tied: list[Row], results, system, tiebreakers, names, notes, manu
             sub = [r for r in tied if values[r.team] == v]
             if len(sub) > 1:
                 # IFF: start again from the first criterion with only these teams.
-                blocks.extend(_break_tie(sub, results, system, tiebreakers, names, notes, manual_order))
+                blocks.extend(_break_tie(sub, results, system, tiebreakers, names, notes, manual_order, toss))
             else:
                 blocks.append(sub)
         return blocks
+    if toss and len({r.lot for r in tied}) == len(tied):
+        ordered = sorted(tied, key=lambda r: r.lot, reverse=True)
+        notes.append(_("%(teams)s level: decided by coin toss") % {"teams": _names([r.team for r in ordered], names)})
+        for r in ordered:
+            r.coin = True
+        return [[r] for r in ordered]
     return [tied]
 
 
@@ -199,12 +245,18 @@ def compute_table(
     seeds: dict[int, int] | None = None,
     names: dict[int, str] | None = None,
     manual_order: list[int] | None = None,
+    lots: dict[int, float] | None = None,
+    toss: bool = False,
 ) -> Table:
+    """lots: coin toss values per team; toss: decide remaining ties with them (only once the
+    group is over; until then such teams share their rank)."""
     tiebreakers = tiebreakers if tiebreakers is not None else DEFAULT_TIEBREAKERS
     seeds = seeds or {}
     names = names or {}
-    rows = {t: Row(team=t, seed=seeds.get(t, 999)) for t in teams}
+    lots = lots or {}
+    rows = {t: Row(team=t, seed=seeds.get(t, 999), lot=lots.get(t, 0.0)) for t in teams}
     _accumulate(rows, results, system)
+    _strength_of_schedule(rows, results)
 
     notes: list[str] = []
     ordered: list[Row] = []
@@ -218,7 +270,7 @@ def compute_table(
             for block in [[r] for r in group]:
                 ordered.extend(block)
             continue
-        for block in _break_tie(group, results, system, tiebreakers, names, notes, manual_order):
+        for block in _break_tie(group, results, system, tiebreakers, names, notes, manual_order, toss and bool(lots)):
             rank = len(ordered) + 1
             for r in block:
                 r.rank = rank
@@ -256,6 +308,9 @@ def cross_group_order(rows: list[Row], tiebreakers: list[str] | None = None) -> 
                 parts.append(-per_game(row.losses, row))
             elif k == "pim":
                 parts.append(-per_game(row.pim, row))
+            elif k in STRENGTH_OF_SCHEDULE:
+                parts.append(getattr(row, k))
+        parts.append(row.lot)
         return tuple(parts)
 
     return sorted(rows, key=key, reverse=True)

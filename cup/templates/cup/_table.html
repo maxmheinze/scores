@@ -4,7 +4,7 @@
   <tbody>
   {% for row, team in rows %}
     <tr class="{% if my_team and team.id == my_team.id %}mine{% endif %}">
-      <td class="rank">{% if row.gp or complete %}{{ row.rank }}{% if row.shared %}={% endif %}{% else %}–{% endif %}</td>
+      <td class="rank">{% if row.gp or complete %}{{ row.rank }}{% if row.shared %}={% endif %}{% if row.coin %}<span class="coin" title="{% translate 'Placed by coin toss' %}">🪙</span>{% endif %}{% else %}–{% endif %}</td>
       <td class="team-cell"><a href="{% url 'team' team.pk %}">{% logo team size='sm' %}<span>{{ team.display_name }}</span>{% if team.id in playing %} <span class="live-dot" title="{% translate 'playing now' %}"></span>{% endif %}</a></td>
       <td>{{ row.gp }}</td><td class="hide-sm">{{ row.w }}</td><td class="hide-sm">{{ row.otw }}</td><td class="hide-sm">{{ row.t }}</td><td class="hide-sm">{{ row.otl }}</td><td class="hide-sm">{{ row.l }}</td>
       <td>{{ row.gf }}:{{ row.ga }}</td><td{% if playoff %} class="hide-sm"{% endif %}>{% if row.gd > 0 %}+{% endif %}{{ row.gd }}</td><td class="pts">{{ row.pts }}</td>
@@ -14,4 +14,4 @@
   </tbody>
 </table>
 </div>
-
+{% for row, team in rows %}{% if row.coin %}{% ifchanged %}<p class="notes mt-1">🪙 {% translate "Level after all tie-breakers: placed by coin toss." %}</p>{% endifchanged %}{% endif %}{% endfor %}
