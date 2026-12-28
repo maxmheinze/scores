@@ -11,7 +11,7 @@
   {% for line in lines %}
     <tr class="{% if my_team and line.team.id == my_team.id %}mine{% endif %}">
       <td class="rank">{{ forloop.counter }}</td>
-      <td class="team-cell"><a href="{% url 'player' line.person.pk %}">{% logo line.team size='xs' %}{% if full_names %}{{ line.person.full_name }}{% else %}{{ line.person.public_name }}{% endif %}</a></td>
+      <td class="team-cell"><a href="{% url 'player' line.person.pk %}">{% logo line.team size='xs' %}{% avatar line.person %}{% if full_names %}{{ line.person.full_name }}{% else %}{{ line.person.public_name }}{% endif %}</a></td>
       <td class="team-cell hide-sm muted">{{ line.team.short }}</td>
       <td>{{ line.goals }}</td><td>{{ line.assists }}</td><td class="pts">{{ line.points }}</td><td>{{ line.pim }}</td>
     </tr>

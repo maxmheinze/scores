@@ -91,6 +91,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     def is_admin(self) -> bool:
         return self.is_active and self.is_staff
 
+    @property
+    def display_name(self) -> str:
+        """Full name for logged-in people, the user name for a login without a person."""
+        person = getattr(self, "person", None)
+        return person.full_name if person else self.username
+
 
 class Person(models.Model):
     """Anyone who plays or officiates. May exist without a login."""
@@ -98,7 +104,11 @@ class Person(models.Model):
     first_name = models.CharField(max_length=80)
     last_name = models.CharField(max_length=80, blank=True)
     user = models.OneToOneField(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="person")
+    # both files are made by services/photos.py from the upload (scaled down, no metadata)
     photo = models.ImageField(upload_to="people/", blank=True)
+    photo_small = models.ImageField(upload_to="people/", blank=True, help_text="Square version for lists")
+    has_dogs = models.BooleanField(default=False)
+    has_cats = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)
     legacy_id = models.IntegerField(null=True, blank=True, unique=True)
 

@@ -34,4 +34,5 @@
     <span>{% if c.game.referee %}{% translate "Referees" %}: {{ c.game.referee }}{% endif %}</span>
   </div>
   {% endif %}
+  {% if finalizers %}{% with who=finalizers|get:c.game.pk %}{% if who %}<div class="tile-final"><i class="bi bi-check-circle-fill"></i> {% blocktranslate with name=who %}Confirmed by {{ name }}{% endblocktranslate %}</div>{% endif %}{% endwith %}{% endif %}
 </a>

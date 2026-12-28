@@ -1,4 +1,5 @@
 from django import template
+from django.templatetags.static import static
 from django.utils.html import format_html
 
 from .. import policies
@@ -20,6 +21,19 @@ def logo(team=None, url="", name="", size="md"):
         return format_html('<img class="logo logo-{}" src="{}" alt="" loading="lazy">', size, url)
     initials = "".join(w[0] for w in (name or "?").split()[:2]).upper() if name else ""
     return format_html('<span class="logo logo-{} logo-empty" aria-hidden="true">{}</span>', size, initials)
+
+
+@register.simple_tag(takes_context=True)
+def avatar(context, person, size="sm"):
+    """Profile picture, or a grey floorball for people without one (visitors always see the ball)."""
+    request = context.get("request")
+    user = request.user if request else None
+    photo = None
+    if person is not None and policies.can_see_photos(user):
+        photo = person.photo if size == "lg" else (person.photo_small or person.photo)
+    url = photo.url if photo else static("cup/img/floorball.svg")
+    return format_html('<img class="avatar avatar-{}{}" src="{}" alt="" loading="lazy">', size,
+                       "" if photo else " avatar-none", url)
 
 
 @register.filter
@@ -107,3 +121,8 @@ def person_name(context, person):
 @register.filter
 def is_admin(user):
     return policies.is_admin(user)
+
+
+@register.filter
+def is_cup_admin(user, tournament):
+    return policies.is_cup_admin(user, tournament)

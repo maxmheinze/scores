@@ -24,6 +24,16 @@
     <p class="helptext">{% translate "Groups, playoffs and single matchups can override any of these." %}</p>
     <div class="row g-2">{% for f in rules_form %}<div class="col-6"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
   </div></div>
+  <div class="col-12"><div class="card-app">
+    <h3 class="mt-0">{% translate "Cup admins" %}</h3>
+    <p class="helptext">{% translate "For this cup they can open every match secretariat and its log, reopen finished games, edit all player lists and see the cup before it is published. They can't change the cup itself or manage logins." %} {% translate "Only people with a login can be chosen." %}</p>
+    <input type="hidden" name="cup_admins" value="1">
+    <input type="text" enterkeyhint="search" class="form-control mb-2" data-filter="#pick-cup-admins" placeholder="{% translate 'Search by name' %}" aria-label="{% translate 'Search by name' %}" autocomplete="off">
+    <div class="pick-list" id="pick-cup-admins" style="max-height:220px">
+      {% for u in cup_admin_users %}<div class="form-check" data-name="{{ u.person.full_name }} {{ u.username }}"><input class="form-check-input" type="checkbox" name="cup_admin" value="{{ u.pk }}" id="ca{{ u.pk }}" {% if u.pk in cup_admin_ids %}checked{% endif %}><label class="form-check-label text-reset" for="ca{{ u.pk }}">{{ u.person.full_name }} <span class="muted small">{{ u.username }}</span></label></div>{% endfor %}
+      <p class="muted small mb-1" data-filter-empty hidden>{% translate "Nobody found." %}</p>
+    </div>
+  </div></div>
   <div class="col-12 d-flex gap-2 flex-wrap">{% include "cup/manage/_step_back.html" %}<button class="btn btn-ghost">{% translate "Save" %}</button><button class="btn btn-yellow" name="go" value="teams">{% translate "Save and continue: teams" %} <i class="bi bi-arrow-right"></i></button>
   <a class="btn btn-danger-soft ms-auto" href="{% url 'manage_delete' t.slug %}">{% translate "Delete tournament" %}</a></div>
 </form>

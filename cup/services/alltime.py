@@ -65,7 +65,7 @@ def alltime_rows(tournaments, playoffs: bool, weights=None) -> list[tuple]:
 def visible_tournaments(user, series: str | None = None):
     from .. import policies
 
-    qs = Tournament.objects.all() if policies.is_admin(user) else Tournament.objects.filter(published=True)
+    qs = policies.visible_tournaments(user)
     if series:
         qs = qs.filter(series=series)
     return qs

@@ -1,8 +1,20 @@
-{% extends "cup/base.html" %}{% load i18n %}
+{% extends "cup/base.html" %}{% load i18n cup %}
 {% block content %}
 <div class="page-head"><h1>{% translate "My account" %}</h1><div class="sub">{% translate "user name" %} <strong>{{ user.username }}</strong>{% if user.email %} · {{ user.email }}{% endif %}</div></div>
 <form method="post" enctype="multipart/form-data" class="card-app" style="max-width:520px">{% csrf_token %}
-  {% for f in form %}<div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}
+  {% for f in form %}
+    {% if f.name == 'photo' %}
+      <div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+        <div class="d-flex align-items-center gap-3">{% if person %}{% avatar person size="lg" %}{% endif %}
+          <div class="flex-grow-1" style="min-width:0">{{ f }}{{ f.errors }}
+          {% if person.photo %}<div class="form-check mt-2">{{ form.remove_photo }}<label class="form-check-label text-reset" for="{{ form.remove_photo.id_for_label }}">{{ form.remove_photo.label }}</label></div>{% endif %}</div></div></div>
+    {% elif f.name == 'remove_photo' %}
+    {% elif f.name == 'has_dogs' or f.name == 'has_cats' %}
+      <div class="form-check mb-2">{{ f }}<label class="form-check-label text-reset" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+    {% else %}
+      <div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>
+    {% endif %}
+  {% endfor %}
   <button class="btn btn-yellow">{% translate "Save" %}</button>
 </form>
 {% endblock %}

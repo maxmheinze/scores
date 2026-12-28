@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{% static 'cup/vendor/icons/bootstrap-icons.min.css' %}">
   <link rel="stylesheet" href="{% static 'cup/css/app.css' %}">
 </head>
-<body data-now="{{ now.isoformat }}"{% if dev and dev.fake %} data-speed="{{ dev.speed }}"{% endif %}{% if t and t.published or t and request.user|is_admin %} data-live-url="{% url 'live_version' t.slug %}" data-version="{{ t.version }}"{% endif %}>
+<body data-now="{{ now.isoformat }}"{% if dev and dev.fake %} data-speed="{{ dev.speed }}"{% endif %}{% if t and t.published or t and request.user|is_cup_admin:t %} data-live-url="{% url 'live_version' t.slug %}" data-version="{{ t.version }}"{% endif %}>
 {% if DEV_TOOLS %}{% include "devtools/_bar.html" %}{% endif %}
 <header class="topbar">
   <div class="container-app inner">

@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 from django.db.models import Q
 
-from .. import clock
+from .. import clock, policies
 from ..engine.penalties import penalty_minutes
 from ..engine.rules import merge_rules
 from ..models import Game, GameEvent, Team, Tournament
@@ -17,8 +17,7 @@ from .state import Resolution, TournamentState
 
 def current_tournament(user=None) -> Tournament | None:
     """Next upcoming published cup, otherwise the most recent one."""
-    qs = Tournament.objects.all() if (user and user.is_authenticated and user.is_staff) else \
-        Tournament.objects.filter(published=True)
+    qs = policies.visible_tournaments(user)
     today = clock.now().date()
     upcoming = qs.filter(date__gte=today).order_by("date").first()
     return upcoming or qs.order_by("-date").first()

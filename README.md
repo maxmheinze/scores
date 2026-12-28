@@ -9,6 +9,9 @@ in Vienna, running at [scores.spitalcup.at](https://scores.spitalcup.at). It rep
   several rinks with drag & drop, dependent match-secretariat (duty) teams.
 - Match secretariat on the phone: goals, assists, penalties, overtime, shootout, undo, reopen;
   works with bad reception (offline queue).
+- Log of every match secretariat change with time and user, also as PDF;
+- Cup admins: rights for a single cup (all match secretariats, reopening, rosters), chosen in its basics;
+- Profile pictures, scaled down on upload and shown to logged-in users only;
 - Live schedule, standings with explained tie-breakers, bracket tree, final ranking, scorers.
 - "My Team" page with countdowns, duties, playoff path and predictions from Elo ratings.
 - Clubs persist across tournaments; each tournament has teams with their own player lists.

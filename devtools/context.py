@@ -37,6 +37,8 @@ def devbar(request):
         for o in sorted(officials, key=lambda o: o.team.display_name):
             name = o.user.person.full_name if hasattr(o.user, "person") else o.user.username
             personas.append((str(o.user_id), f"Official · {o.team.short} · {name}"))
+        for u in t.cup_admins.select_related("person"):
+            personas.append((str(u.pk), f"Cup admin · {u.display_name}"))
         official_ids = {o.user_id for o in officials}
         seen = set()
         for tp in TeamPlayer.objects.filter(team__tournament=t, person__user__isnull=False).select_related(

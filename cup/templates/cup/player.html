@@ -1,8 +1,9 @@
 {% extends "cup/base.html" %}{% load i18n cup %}
 {% block title %}{{ name }} · Spital Cup{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ name }}</h1>
-  <div class="sub">{% for club in clubs %}<a href="{% url 'club' club.slug %}">{{ club.name }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}{% if user|is_admin %}{% if clubs %} · {% endif %}<a href="{% url 'person_edit' person.pk %}"><i class="bi bi-pencil"></i> {% translate "Edit" %}</a>{% endif %}</div></div></div>
+<div class="page-head player-head">{% avatar person size="lg" %}<div><h1>{{ name }}</h1>
+  <div class="sub">{% for club in clubs %}<a href="{% url 'club' club.slug %}">{{ club.name }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}{% if user|is_admin %}{% if clubs %} · {% endif %}<a href="{% url 'person_edit' person.pk %}"><i class="bi bi-pencil"></i> {% translate "Edit" %}</a>{% endif %}</div>
+  {% include "cup/_pets.html" %}</div></div>
 <div class="kpis mb-3">
   <div class="kpi"><div class="small-caps">{% translate "Cups" %}</div><div class="v">{{ rows|length }}</div></div>
   <div class="kpi"><div class="small-caps">{% translate "Goals" %}</div><div class="v">{{ total.goals }}</div></div>

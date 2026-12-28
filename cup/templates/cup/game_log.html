@@ -1,0 +1,28 @@
+{% extends "cup/base.html" %}{% load i18n cup %}
+{% block title %}{{ game.code }} · {% translate "Match secretariat log" %}{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <div class="sub"><a href="{% url 'game' game.pk %}"><i class="bi bi-chevron-left"></i> {{ card.label }}{% if game.code %} · {{ game.code }}{% endif %}</a></div>
+  <h1>{% translate "Match secretariat log" %}</h1>
+  <div class="sub">{{ card.home.name }} – {{ card.away.name }}</div>
+</div><a class="btn btn-ghost btn-sm ms-auto" href="{% url 'game_log_pdf' game.pk %}"><i class="bi bi-file-earmark-pdf"></i> {% translate "Download PDF" %}</a></div>
+<div id="live-region">
+<div class="card-app mb-3"><dl class="facts">
+  <div><dt>{% translate "Result" %}</dt><dd>{% if card.is_final or card.is_live %}{{ card.home.score|default:0 }}:{{ card.away.score|default:0 }}{% if card.is_final and game.result_type != 'reg' %} ({{ game.get_result_type_display }}){% endif %}{% else %}–{% endif %}</dd></div>
+  <div><dt>{% translate "Status" %}</dt><dd>{{ game.get_status_display }}</dd></div>
+  <div><dt>{% translate "Scheduled start" %}</dt><dd>{{ game.start|date:"d.m.Y H:i"|default:"–" }}</dd></div>
+  <div><dt>{% translate "Actual start" %}</dt><dd>{{ game.started_at|date:"H:i:s"|default:"–" }}</dd></div>
+  <div><dt>{% translate "End" %}</dt><dd>{{ game.ended_at|date:"H:i:s"|default:"–" }}</dd></div>
+  <div><dt>{% translate "Rink" %}</dt><dd>{{ game.rink.name|default:"–" }}</dd></div>
+  <div><dt>{% translate "Match secretariat" %}</dt><dd>{{ card.duty|default:"–" }}</dd></div>
+  <div><dt>{% translate "Referees" %}</dt><dd>{{ game.referee|default:"–" }}</dd></div>
+  <div><dt>{% translate "Result confirmed by" %}</dt><dd>{% if card.is_final and game.finalized_by %}{{ game.finalized_by.display_name }}{% else %}–{% endif %}</dd></div>
+</dl></div>
+{% if lines %}
+<div class="table-wrap"><table class="table-app log-table">
+  <thead><tr><th class="team-cell">{% translate "Time" %}</th><th>{% translate "Game time" %}</th><th class="team-cell">{% translate "Change" %}</th><th>{% translate "Score" %}</th><th class="team-cell hide-sm">{% translate "User" %}</th></tr></thead>
+  <tbody>{% for l in lines %}<tr{% if l.minor %} class="minor"{% endif %}><td class="team-cell text-nowrap">{% if l.other_day %}{{ l.at|date:"d.m. H:i:s" }}{% else %}{{ l.at|date:"H:i:s" }}{% endif %}</td><td>{{ l.clock }}</td><td class="team-cell">{% if l.removed %}<s>{{ l.text }}</s>{% else %}{{ l.text }}{% endif %}<div class="only-sm muted small">{{ l.user }}</div></td><td>{{ l.score }}</td><td class="team-cell hide-sm">{{ l.user }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="empty">{% translate "No changes recorded." %}</p>{% endif %}
+</div>
+{% endblock %}

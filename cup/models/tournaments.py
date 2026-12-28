@@ -16,6 +16,8 @@ class Tournament(models.Model):
                               help_text="Event series, e.g. Spital Cup or USI-Turnier")
     date = models.DateField()
     venue = models.CharField(max_length=150, blank=True)
+    locker_men = models.CharField(max_length=20, blank=True)
+    locker_women = models.CharField(max_length=20, blank=True)
     published = models.BooleanField(default=False, help_text="Visible to everyone, not only admins")
     points_system = models.CharField(max_length=10, default="3-1-0",
                                      choices=list(POINT_SYSTEM_LABELS.items()))
@@ -26,6 +28,9 @@ class Tournament(models.Model):
         default=False, help_text="Players of the duty team may also run the match secretariat")
     reopen_minutes = models.PositiveSmallIntegerField(default=2)
     info = models.TextField(blank=True, help_text="Short note shown on the tournament page")
+    cup_admins = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="cup_admin_of",
+        help_text="Game day helpers: every match secretariat, all player lists, sees the cup before it is published")
     version = models.PositiveIntegerField(default=0, help_text="Increases with every change (live updates)")
     legacy_id = models.IntegerField(null=True, blank=True)
 

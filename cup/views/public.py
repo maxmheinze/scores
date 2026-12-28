@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
 from .. import clock, policies
-from ..models import Club, Game, Person, Team, TeamPlayer, Tournament
+from ..models import Club, Game, Person, Team, TeamPlayer, Tournament, User
 from ..services.present import current_tournament, game_card, player_stats, schedule
 from ..services.predictions import game_chances, playoff_chances
 from ..services.state import TournamentState, group_tiebreakers
@@ -39,7 +39,7 @@ def home(request):
 
 
 def archive(request):
-    qs = Tournament.objects.all() if policies.is_admin(request.user) else Tournament.objects.filter(published=True)
+    qs = policies.visible_tournaments(request.user)
     return render(request, "cup/archive.html", {"tournaments": qs.order_by("-date"), "now": clock.now()})
 
 
@@ -47,7 +47,7 @@ def clubs(request):
     """All clubs that took part in a (visible) cup, with their number of cups and last cup."""
     from django.db.models import Count, Max
 
-    teams = Team.objects.all() if policies.is_admin(request.user) else Team.objects.filter(tournament__published=True)
+    teams = Team.objects.filter(tournament__in=policies.visible_tournaments(request.user))
     stats = {r["club"]: r for r in teams.values("club").annotate(n=Count("tournament", distinct=True),
                                                                  last=Max("tournament__date"))}
     rows = [(c, stats[c.pk]) for c in Club.objects.filter(pk__in=stats).order_by("name")]
@@ -56,7 +56,7 @@ def clubs(request):
 
 def current_cup(request):
     """The newest cup by date (that the visitor may see)."""
-    qs = Tournament.objects.all() if policies.is_admin(request.user) else Tournament.objects.filter(published=True)
+    qs = policies.visible_tournaments(request.user)
     t = qs.order_by("-date", "-pk").first()
     return redirect("games", t.slug) if t else redirect("archive")
 
@@ -86,8 +86,15 @@ def games(request, slug):
         groups=[g for g in state.groups.values()],
         brackets=sorted({m.bracket for m in state.matchups.values()}, key=lambda b: (b.stage.order, b.order)),
         teams=sorted(state.teams.values(), key=lambda tm: tm.display_name),
+        finalizers=finalizer_names(state.games) if policies.is_cup_admin(request.user, t) else {},
     )
     return render(request, "cup/games.html", ctx)
+
+
+def finalizer_names(games) -> dict:
+    """{game id: who confirmed the result}, for finished games."""
+    users = User.objects.select_related("person").in_bulk({g.finalized_by_id for g in games if g.finalized_by_id})
+    return {g.id: users[g.finalized_by_id].display_name for g in games if g.is_final and g.finalized_by_id in users}
 
 
 def standings(request, slug):
@@ -278,6 +285,8 @@ def game_detail(request, pk):
     ctx.update(card=card, game=game, timed=timed, untimed=untimed, lineups=lineups, chances=chances,
                full_names=policies.can_see_full_names(request.user),
                can_secretariat=policies.can_run_secretariat(request.user, game),
+               can_log=policies.can_see_log(request.user, game),
+               finalizer=finalizer_names([game]).get(game.pk) if request.user.is_authenticated else None,
                rules=game.rules)
     return render(request, "cup/game.html", ctx)
 
@@ -322,7 +331,7 @@ def team_detail(request, pk):
 
 def club_detail(request, slug):
     club = get_object_or_404(Club, slug=slug)
-    teams = (club.teams.filter(tournament__published=True) if not policies.is_admin(request.user) else club.teams.all())
+    teams = club.teams.filter(tournament__in=policies.visible_tournaments(request.user))
     history = []
     for team in teams.select_related("tournament").order_by("-tournament__date"):
         state = TournamentState(team.tournament)
@@ -342,7 +351,7 @@ def player_detail(request, pk):
     from ..models import GameEvent
 
     person = get_object_or_404(Person, pk=pk)
-    visible = Tournament.objects.all() if policies.is_admin(request.user) else Tournament.objects.filter(published=True)
+    visible = policies.visible_tournaments(request.user)
     entries = {e.team_id: e for e in person.team_entries.filter(team__tournament__in=visible)}
     events = list(GameEvent.objects.filter(Q(player=person) | Q(assist=person), deleted_at__isnull=True,
                                            game__tournament__in=visible).select_related("game__tournament"))

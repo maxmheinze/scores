@@ -1,4 +1,4 @@
-{% extends "cup/base.html" %}{% load i18n %}
+{% extends "cup/base.html" %}{% load i18n cup %}
 {% block content %}
 <div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'people' %}"><i class="bi bi-arrow-left"></i> {% translate "Back to people" %}</a></div>
 <div class="page-head"><div><h1>{{ person.full_name|default:"New person" }}</h1></div></div>
@@ -9,7 +9,8 @@
 </div>{% endif %}
 <div class="row g-3">
   <div class="col-lg-6"><form method="post" enctype="multipart/form-data" class="card-app">{% csrf_token %}<input type="hidden" name="action" value="save">
-    {% for f in form %}<div class="mb-2"><label class="form-label">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endfor %}
+    {% if person.photo %}<div class="mb-2">{% avatar person size="lg" %}</div>{% endif %}
+    {% for f in form %}{% if f.name == 'remove_photo' %}{% if person.photo %}<div class="form-check mb-2">{{ f }}<label class="form-check-label text-reset" for="{{ f.id_for_label }}">{{ f.label }}</label></div>{% endif %}{% else %}<div class="mb-2"><label class="form-label">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endif %}{% endfor %}
     {% if person.user %}
       <input type="hidden" name="is_admin" value="0"><input type="hidden" name="is_active" value="0">
       <div class="form-check"><input class="form-check-input" type="checkbox" name="is_admin" value="1" id="adm" {% if person.user.is_staff %}checked{% endif %}><label class="form-check-label text-reset" for="adm">{% translate "Admin (organiser, all rights)" %}</label></div>

@@ -1,13 +1,19 @@
 import json
 
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from .. import clock, policies
 from ..engine.penalties import PENALTY_REASONS, penalty_types
 from ..models import Game
+from ..services.gamelog import game_log
+from ..services.present import game_card
 from ..services.secretariat import ActionError, perform, state_json
+from ..services.state import TournamentState
 
 
 def _game_for(request, pk) -> Game:
@@ -55,3 +61,34 @@ def action(request, pk):
         return JsonResponse({"error": str(exc)}, status=400)
     game.refresh_from_db()
     return JsonResponse({"ok": True, "info": info, "state": state_json(game, request.user)})
+
+
+def _log_card(request, pk):
+    """The game with its teams etc., for admins and cup admins only."""
+    game = get_object_or_404(Game.objects.select_related("tournament"), pk=pk)
+    if not policies.can_view_tournament(request.user, game.tournament):
+        raise Http404
+    if not policies.can_see_log(request.user, game):
+        raise PermissionDenied
+    state = TournamentState(game.tournament)
+    return game_card(state, next(g for g in state.games if g.pk == game.pk))
+
+
+@login_required
+def log(request, pk):
+    """Game report: every change to the match record, with time and user."""
+    card = _log_card(request, pk)
+    return render(request, "cup/game_log.html", {
+        "card": card, "game": card.game, "t": card.game.tournament, "tab": "games", "now": clock.now(),
+        "lines": game_log(card.game)})
+
+
+@login_required
+def log_pdf(request, pk):
+    from ..services import printouts
+    from .manage import download
+
+    card = _log_card(request, pk)
+    game = card.game
+    name = slugify(f"{game.tournament.slug}-{game.code or game.pk}-log")
+    return download(printouts.game_log_pdf(card), "application/pdf", f"{name}.pdf", inline=False)

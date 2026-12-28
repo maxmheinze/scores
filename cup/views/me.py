@@ -88,8 +88,7 @@ def my_other_teams(user, person, current):
     if person:
         ids |= set(TeamPlayer.objects.filter(person=person).values_list("team_id", flat=True))
     qs = Team.objects.filter(pk__in=ids).select_related("tournament", "club").order_by("-tournament__date")
-    if not policies.is_admin(user):
-        qs = qs.filter(tournament__published=True)
+    qs = qs.filter(tournament__in=policies.visible_tournaments(user))
     if current:
         qs = qs.exclude(tournament=current)
     return list(qs[:20])

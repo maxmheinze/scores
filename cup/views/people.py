@@ -19,6 +19,7 @@ from .. import clock, policies
 from ..forms import ClubForm, PersonForm, QuickPlayerForm
 from ..models.people import make_username
 from ..services.accounts import create_login, reset_password
+from ..services.photos import PhotoFormMixin, remove_photo
 from ..models import (AuditLog, Club, ClubMembership, GameEvent, Invitation, Official, Person, Team, TeamPlayer,
                       User)
 from .manage import admin_required
@@ -107,12 +108,17 @@ def account_setup(request):
     return render(request, "cup/account_setup.html", {"form": form, "now": clock.now()})
 
 
-class AccountForm(forms.Form):
+class AccountForm(PhotoFormMixin):
     first_name = forms.CharField(max_length=80, label=gettext_lazy("First name"))
     last_name = forms.CharField(max_length=80, required=False, label=gettext_lazy("Last name"))
-    photo = forms.ImageField(required=False, label=gettext_lazy("Photo"))
+    has_dogs = forms.BooleanField(required=False, label=gettext_lazy("I have a dog (or several)"),
+                                  widget=forms.CheckboxInput(attrs={"class": "form-check-input"}))
+    has_cats = forms.BooleanField(required=False, label=gettext_lazy("I have a cat (or several)"),
+                                  widget=forms.CheckboxInput(attrs={"class": "form-check-input"}))
     language = forms.ChoiceField(choices=[("", gettext_lazy("Tournament default")), ("en", "English"), ("de", "Deutsch")],
                                  required=False, label=gettext_lazy("Language"))
+
+    field_order = ["first_name", "last_name", "photo", "remove_photo", "has_dogs", "has_cats", "language"]
 
 
 @login_required
@@ -120,15 +126,17 @@ def account(request):
     person = getattr(request.user, "person", None)
     form = AccountForm(request.POST or None, request.FILES or None, initial={
         "first_name": person.first_name if person else "", "last_name": person.last_name if person else "",
+        "has_dogs": person.has_dogs if person else False, "has_cats": person.has_cats if person else False,
         "language": request.user.language})
     if request.method == "POST" and form.is_valid():
         if person is None:
             person = Person.objects.create(first_name=form.cleaned_data["first_name"], user=request.user)
         person.first_name = form.cleaned_data["first_name"]
         person.last_name = form.cleaned_data["last_name"]
-        if form.cleaned_data.get("photo"):
-            person.photo = form.cleaned_data["photo"]
+        person.has_dogs = form.cleaned_data["has_dogs"]
+        person.has_cats = form.cleaned_data["has_cats"]
         person.save()
+        form.save_photo(person)
         request.user.language = form.cleaned_data["language"]
         request.user.save(update_fields=["language"])
         messages.success(request, _("Saved."))
@@ -161,6 +169,7 @@ def person_edit(request, pk=None):
         if action == "save" and form.is_valid():
             with transaction.atomic():
                 person = form.save()
+                form.save_photo(person)
                 email = (form.cleaned_data.get("email") or "").lower()
                 user = person.user
                 if not email and user and user.email:
@@ -239,6 +248,12 @@ def merge_people(keep: Person, other: Person) -> None:
         keep.user, other.user = other.user, None
         other.save(update_fields=["user"])
         keep.save(update_fields=["user"])
+    if other.photo and not keep.photo:
+        keep.photo, keep.photo_small = other.photo.name, other.photo_small.name
+    elif other.photo:
+        remove_photo(other)
+    keep.has_dogs, keep.has_cats = keep.has_dogs or other.has_dogs, keep.has_cats or other.has_cats
+    keep.save(update_fields=["photo", "photo_small", "has_dogs", "has_cats"])
     AuditLog.objects.create(action="merge_people", detail={"kept": keep.pk, "removed": other.pk, "name": str(other)})
     other.delete()
 
@@ -439,5 +454,5 @@ def team_players(request, pk):
     return render(request, "cup/team_players.html", {
         "team": team, "t": t, "players": team.players.select_related("person__user"), "members": members,
         "others": others, "quick": quick, "now": clock.now(), "tab": "me", "previous": previous,
-        "is_admin": policies.is_admin(request.user), "users": users,
+        "is_admin": policies.is_admin(request.user), "own_team": policies.my_team(request.user, t) == team, "users": users,
         "officials": set(team.officials.values_list("user_id", flat=True)), "credentials": credentials})

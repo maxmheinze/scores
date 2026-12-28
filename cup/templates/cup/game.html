@@ -29,11 +29,12 @@
     <span>{% if card.duty %}<i class="bi bi-clipboard"></i> {% translate "Match secretariat" %}: {{ card.duty }}{% endif %}</span>
     <span>{% if game.referee %}{% translate "Referees" %}: {{ game.referee }}{% endif %}</span>
   </div>
+  {% if finalizer %}<div class="tile-foot"><span><i class="bi bi-check-circle"></i> {% translate "Result confirmed by" %}: {{ finalizer }}</span></div>{% endif %}
 </div>
 {% if can_secretariat %}
 <div class="d-grid mt-3"><a class="btn btn-yellow btn-lg" href="{% url 'secretariat' game.pk %}"><i class="bi bi-stopwatch"></i> {% if game.status == 'scheduled' %}{% translate "Open match secretariat" %}{% else %}{% translate "Match secretariat" %}{% endif %}</a></div>
 {% endif %}
-{% if user|is_admin %}<div class="text-end mt-2"><a class="small" href="{% url 'manage_game' game.pk %}"><i class="bi bi-pencil"></i> {% translate "Edit game" %}</a></div>{% endif %}
+{% if can_log %}<div class="d-flex justify-content-end gap-3 mt-2"><a class="small" href="{% url 'game_log' game.pk %}"><i class="bi bi-clock-history"></i> {% translate "Match secretariat log" %}</a>{% if user|is_admin %}<a class="small" href="{% url 'manage_game' game.pk %}"><i class="bi bi-pencil"></i> {% translate "Edit game" %}</a>{% endif %}</div>{% endif %}
 
 {% if timed or untimed %}
 <h2>{% translate "Events" %}</h2>

@@ -24,7 +24,8 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 
 from ..engine.penalties import PENALTY_REASONS, penalty_label
 from ..models import Game, GameEvent, Official, Team, TeamPlayer, Tournament
-from .present import game_card
+from .gamelog import game_log
+from .present import GameCard, game_card
 from .state import TournamentState
 
 ROWS = 14  # event rows on a game report (A5)
@@ -274,6 +275,51 @@ def _scoresheet(t: Tournament, g: Game, c, width: float, base_url: str) -> list:
     return [head, Spacer(1, 3 * mm), teams, Spacer(1, 2 * mm), info, Spacer(1, 2 * mm), events,
             Spacer(1, 1.5 * mm), _p(" · ".join(facts), SMALL),
             Spacer(1, 5 * mm), signatures]
+
+
+def game_log_pdf(card: GameCard) -> bytes:
+    """Match secretariat log of one game (A4), in the language of whoever downloads it."""
+    g, t = card.game, card.game.tournament
+    clock_style = ParagraphStyle("clock", parent=BASE, textColor=GREY)
+    start, began, ended = _local(g.start), _local(g.started_at), _local(g.ended_at)
+    score = f"{g.home_score}:{g.away_score}" if g.has_score and (card.is_final or card.is_live) else "–"
+    if card.is_final and g.result_type != "reg":
+        score += f" ({g.get_result_type_display()})"
+    finalizer = g.finalized_by.display_name if card.is_final and g.finalized_by else "–"
+    facts = [
+        (_("Result"), score, _("Status"), g.get_status_display()),
+        (_("Scheduled start"), start.strftime("%d.%m.%Y %H:%M") if start else "–", _("Rink"), g.rink.name if g.rink else "–"),
+        (_("Actual start"), began.strftime("%H:%M:%S") if began else "–", _("End"), ended.strftime("%H:%M:%S") if ended else "–"),
+        (_("Match secretariat"), card.duty or "–", _("Referees"), g.referee or "–"),
+        (_("Result confirmed by"), finalizer, "", ""),
+    ]
+    buf = io.BytesIO()
+    title = f"{_('Match secretariat log')} {g.code} {t.name}"
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=14 * mm,
+                            bottomMargin=14 * mm, title=title)
+    width = A4[0] - 32 * mm
+    info = Table([[_p(a, SMALL), _p(b, BOLD), _p(c, SMALL), _p(d, BOLD)] for a, b, c, d in facts],
+                 colWidths=[width * .2, width * .34, width * .16, width * .3])
+    info.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                              ("TOPPADDING", (0, 0), (-1, -1), 1.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5)]))
+    rows = [[_p(h, BOLD) for h in (_("Time"), _("Game time"), _("Change"), _("Score"), _("User"))]]
+    for line in game_log(g):
+        style = clock_style if line.minor else BASE
+        text = f"<strike>{_esc(line.text)}</strike>" if line.removed else _esc(line.text)
+        rows.append([_p(_local(line.at).strftime("%d.%m. %H:%M:%S" if line.other_day else "%H:%M:%S"), style), _p(line.clock, style),
+                     Paragraph(text, style), _p(line.score, style), _p(line.user, style)])
+    if len(rows) == 1:
+        rows.append(["", "", _p(_("No changes recorded.")), "", ""])
+    table = Table(rows, colWidths=[width * .15, width * .13, width * .43, width * .09, width * .2], repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), LIGHT), ("LINEBELOW", (0, 0), (-1, 0), 0.8, INK),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.3, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    story = [Paragraph(f"{_esc(t.name)} · {_esc(_('Match secretariat log'))}", SMALL),
+             Paragraph(f"{_esc(card.home.name)} – {_esc(card.away.name)}", TITLE),
+             _p(" · ".join(x for x in (g.code, card.label) if x)), Spacer(1, 3 * mm), info, Spacer(1, 4 * mm), table]
+    doc.build(story, onFirstPage=_footer(""), onLaterPages=_footer(""))
+    return buf.getvalue()
 
 
 def _tick_boxes(labels: list[str]) -> Table:

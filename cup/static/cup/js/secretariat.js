@@ -288,7 +288,8 @@
       if (state.can_reopen) {
         root.appendChild(h("div", { class: "sec-grid" }, h("button", { class: "sec-btn danger wide", onclick: () =>
           confirmAction(_("Reopen this game?"), { action: "reopen" }) }, _("Reopen game"),
-          state.reopen_until && !state.is_admin ? h("small", { "data-countdown": state.reopen_until }, "") : null)));
+          state.is_admin ? h("small", {}, _("The match secretariat can then edit it again"))
+            : state.reopen_until ? h("small", { "data-countdown": state.reopen_until }, "") : null)));
       }
       root.appendChild(eventsList());
       return;

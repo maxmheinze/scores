@@ -4,6 +4,7 @@ from django.utils.translation import gettext_lazy
 
 from .engine.rules import DEFAULT_RULES, RULE_CHOICES, RULE_LABELS, clean_overrides
 from .engine.standings import POINT_SYSTEM_LABELS, TIEBREAKERS
+from .services.photos import PhotoFormMixin
 from .models import Club, Game, Person, SiteSettings, Tournament
 
 
@@ -13,14 +14,17 @@ class TournamentForm(forms.ModelForm):
 
     class Meta:
         model = Tournament
-        fields = ["name", "series", "date", "venue", "published", "points_system", "language",
+        fields = ["name", "series", "date", "venue", "locker_women", "locker_men", "published", "points_system", "language",
                   "secretariat_by_players", "reopen_minutes", "info"]
         widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), "info": forms.Textarea(attrs={"rows": 2})}
         labels = {"name": gettext_lazy("Name"), "series": gettext_lazy("Series"), "date": gettext_lazy("Date"), "venue": gettext_lazy("Venue"),
+                  "locker_women": gettext_lazy("Locker room women"), "locker_men": gettext_lazy("Locker room men"),
                   "published": gettext_lazy("Published"), "points_system": gettext_lazy("Points system"), "language": gettext_lazy("Language"),
                   "secretariat_by_players": gettext_lazy("Players run the secretariat"),
                   "reopen_minutes": gettext_lazy("Reopen window (min)"), "info": gettext_lazy("Info")}
         help_texts = {"series": gettext_lazy("Event series, e.g. Spital Cup or USI-Turnier"),
+                      "locker_women": gettext_lazy("Shown to players on My Team."),
+                      "locker_men": gettext_lazy("Shown to players on My Team."),
                       "published": gettext_lazy("Visible to everyone, not only admins"),
                       "secretariat_by_players": gettext_lazy("Players of the duty team may also run the match secretariat"),
                       "reopen_minutes": gettext_lazy("How long officials can reopen a finished game"),
@@ -88,14 +92,16 @@ class ClubForm(forms.ModelForm):
         help_texts = {"short_name": gettext_lazy("For tight spaces, e.g. FFC"), "color": gettext_lazy("Hex colour, e.g. #1d2b38")}
 
 
-class PersonForm(forms.ModelForm):
+class PersonForm(PhotoFormMixin, forms.ModelForm):
     email = forms.EmailField(required=False, label=gettext_lazy("Email"),
                              help_text=gettext_lazy("Optional. For someone without a login, an invitation to set one up is sent."))
 
     class Meta:
         model = Person
-        fields = ["first_name", "last_name", "photo"]
-        labels = {"first_name": gettext_lazy("First name"), "last_name": gettext_lazy("Last name"), "photo": gettext_lazy("Photo")}
+        fields = ["first_name", "last_name"]  # the photo is saved by save_photo()
+        labels = {"first_name": gettext_lazy("First name"), "last_name": gettext_lazy("Last name")}
+
+    field_order = ["first_name", "last_name", "email", "photo", "remove_photo"]
 
 
 class QuickPlayerForm(forms.Form):

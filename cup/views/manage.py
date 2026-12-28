@@ -20,8 +20,9 @@ from ..engine.rules import merge_rules
 from ..engine.standings import TIEBREAKERS
 from ..forms import GameEditForm, RulesForm, SiteLinksForm, TournamentForm, tiebreaker_choices
 from ..models import (AuditLog, Bracket, Club, Game, GameEvent, Group, GroupSlot, Matchup, Rink, Source, Stage, Team,
-                      TeamPlayer, Tournament)
+                      TeamPlayer, Tournament, User)
 from ..services import builder
+from ..services.gamelog import record, record_edit, snapshot
 from ..services.state import TournamentState, compute_score, refresh, update_strengths
 from .public import bracket_view, playoff_tables
 from django.utils.translation import gettext as _, gettext_lazy, ngettext
@@ -105,12 +106,34 @@ def basics(request, slug):
             t.tiebreakers = [k for i, k in enumerate(order) if k in TIEBREAKERS and k not in order[:i]]
             t.save()
             _save_rinks(t, form.cleaned_data["rinks"])
+            if "cup_admins" in request.POST:  # the list was on the page (an empty choice is a choice)
+                _save_cup_admins(request, t)
             t.bump()
         messages.success(request, _("Saved."))
         return redirect(_next_step(request, "manage_basics"), t.slug)
     tb_rows = [(i, (t.tiebreakers + [""] * len(TIEBREAKERS))[i]) for i in range(len(TIEBREAKERS))]
     return render(request, "cup/manage/basics.html", ctx_for(
-        t, "basics", form=form, rules_form=rules_form, tb_rows=tb_rows, tb_choices=tiebreaker_choices()))
+        t, "basics", form=form, rules_form=rules_form, tb_rows=tb_rows, tb_choices=tiebreaker_choices(),
+        **_cup_admin_choices(t)))
+
+
+def _cup_admin_choices(t) -> dict:
+    """Everyone with a login who isn't an admin anyway; current cup admins first."""
+    chosen = set(t.cup_admins.values_list("pk", flat=True))
+    users = User.objects.filter(is_active=True, person__isnull=False).filter(
+        models.Q(is_staff=False) | models.Q(pk__in=chosen)).select_related("person")
+    users = sorted(users, key=lambda u: (u.pk not in chosen, u.person.last_name.lower(), u.person.first_name.lower()))
+    return {"cup_admin_users": users, "cup_admin_ids": chosen}
+
+
+def _save_cup_admins(request, t) -> None:
+    before = set(t.cup_admins.values_list("pk", flat=True))
+    ids = {int(x) for x in request.POST.getlist("cup_admin") if x.isdigit()}
+    after = set(User.objects.filter(pk__in=ids).values_list("pk", flat=True))
+    if before != after:
+        t.cup_admins.set(after)
+        AuditLog.objects.create(tournament=t, user=request.user, action="cup_admins",
+                                detail={"added": sorted(after - before), "removed": sorted(before - after)})
 
 
 def _save_rinks(t, text):
@@ -638,6 +661,7 @@ def move(request, slug):
 def game_edit(request, pk):
     game = get_object_or_404(Game.objects.select_related("tournament"), pk=pk)
     t = game.tournament
+    before = snapshot(game)  # the form changes the game while validating
     form = GameEditForm(request.POST or None, instance=game)
     lang = 1 if (request.LANGUAGE_CODE or "en").startswith("de") else 0
     if request.method == "POST":
@@ -659,8 +683,7 @@ def game_edit(request, pk):
                     _fix_teams(game)
                     game.home_score, game.away_score = compute_score(game)
                     game.save(update_fields=["home_score", "away_score"])
-                AuditLog.objects.create(tournament=t, game=game, user=request.user, action="admin_edit",
-                                        detail={k: v for k, v in P.items() if k != "csrfmiddlewaretoken"})
+                record_edit(game, request.user, before)
                 messages.success(request, _("Saved."))
             elif action == "add_event":
                 _fix_teams(game)
@@ -670,7 +693,7 @@ def game_edit(request, pk):
                 if P.get("minute"):
                     mm, _sep, ss = P["minute"].partition(":")
                     seconds = int(mm) * 60 + int(ss or 0)
-                GameEvent.objects.create(
+                event = GameEvent.objects.create(
                     uuid=str(uuid4()), game=game, kind=kind, team_id=team_id, seconds=seconds,
                     phase=P.get("phase") or "reg", source="manual", created_by=request.user,
                     player_id=P.get("player") or None, assist_id=P.get("assist") or None,
@@ -680,12 +703,16 @@ def game_edit(request, pk):
                 update_strengths(game)
                 game.home_score, game.away_score = compute_score(game)
                 game.save(update_fields=["home_score", "away_score"])
+                record(game, request.user, kind, uuid=event.uuid)
             elif action == "delete_event":
-                GameEvent.objects.filter(game=game, pk=P.get("event")).update(deleted_at=clock.now(),
-                                                                                deleted_by=request.user)
-                update_strengths(game)
-                game.home_score, game.away_score = compute_score(game)
-                game.save(update_fields=["home_score", "away_score"])
+                event = get_object_or_404(GameEvent, game=game, pk=P.get("event"))
+                if event.deleted_at is None:
+                    event.deleted_at, event.deleted_by = clock.now(), request.user
+                    event.save(update_fields=["deleted_at", "deleted_by"])
+                    update_strengths(game)
+                    game.home_score, game.away_score = compute_score(game)
+                    game.save(update_fields=["home_score", "away_score"])
+                    record(game, request.user, "delete_event", uuid=event.uuid)
             elif action == "delete_game":
                 if game.status != Game.SCHEDULED:
                     messages.error(request, _("Only games that have not started can be deleted."))
@@ -711,8 +738,7 @@ def game_edit(request, pk):
         duty_key=game.duty_source.as_key() if game.duty_source else "",
         penalty_types=penalty_types(lang, game.rules.minor_minutes, game.rules.major_minutes,
                                     game.rules.personal_minutes),
-        penalty_reasons=[(k, v[lang]) for k, v in PENALTY_REASONS.items()],
-        log=game.log.select_related("user")[:20]))
+        penalty_reasons=[(k, v[lang]) for k, v in PENALTY_REASONS.items()]))
 
 
 def _fix_teams(game: Game):
@@ -748,7 +774,7 @@ EXPORTS = {
 }
 
 
-def _download(data: bytes, content_type: str, filename: str, inline: bool):
+def download(data: bytes, content_type: str, filename: str, inline: bool):
     from django.http import HttpResponse
 
     response = HttpResponse(data, content_type=content_type)
@@ -775,7 +801,7 @@ def export(request, slug, kind):
         "events.csv": lambda: printouts.events_csv(t),
     }[kind]()
     ext = kind.rsplit(".", 1)[1]
-    return _download(data, content_type, f"{t.slug}-{name}.{ext}", inline=ext == "pdf")
+    return download(data, content_type, f"{t.slug}-{name}.{ext}", inline=ext == "pdf")
 
 
 @admin_required
@@ -784,4 +810,4 @@ def game_scoresheet(request, pk):
 
     game = get_object_or_404(Game.objects.select_related("tournament"), pk=pk)
     data = printouts.scoresheets_pdf(game.tournament, request.build_absolute_uri("/"), [game.id])
-    return _download(data, "application/pdf", f"{game.tournament.slug}-{game.code or game.id}.pdf", inline=True)
+    return download(data, "application/pdf", f"{game.tournament.slug}-{game.code or game.id}.pdf", inline=True)

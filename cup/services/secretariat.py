@@ -6,7 +6,8 @@ from django.db import transaction
 
 from .. import clock, policies
 from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES, penalty_types
-from ..models import AuditLog, Game, GameEvent, Person, TeamPlayer
+from ..models import Game, GameEvent, Person, TeamPlayer
+from .gamelog import record
 from .present import auto_stop_clock, clock_limit, game_clock, game_seconds, penalty_state
 from .state import compute_score, refresh, update_strengths
 from django.utils.translation import gettext as _
@@ -38,6 +39,7 @@ def perform(game: Game, user, data: dict) -> dict:
     now = clock.now()
     rules = game.rules
     info = {}
+    detail = {k: v for k, v in data.items() if k != "action"}
 
     if action == "reopen":
         if not policies.can_reopen(user, game):
@@ -63,6 +65,7 @@ def perform(game: Game, user, data: dict) -> dict:
                 game.clock_running_since = now
         elif action == "set_clock":
             seconds = int(data.get("seconds", 0))
+            detail["from"] = game_clock(game, now)
             game.clock_elapsed = max(0, seconds)
             game.clock_running_since = now if game.clock_running_since else None
         elif action == "next_period":
@@ -82,12 +85,15 @@ def perform(game: Game, user, data: dict) -> dict:
     elif action in ("goal", "penalty"):
         _require_live(game)
         info = _add_event(game, user, data, now)
+        if info.get("duplicate"):
+            return info  # nothing changed, nothing to log
     elif action == "delete_event":
         _require_live(game)
         ev = GameEvent.objects.filter(game=game, uuid=data.get("uuid"), deleted_at__isnull=True).first()
-        if ev:
-            ev.deleted_at, ev.deleted_by = now, user
-            ev.save(update_fields=["deleted_at", "deleted_by"])
+        if not ev:
+            return info  # already deleted (sent twice)
+        ev.deleted_at, ev.deleted_by = now, user
+        ev.save(update_fields=["deleted_at", "deleted_by"])
     elif action == "end_game":
         _require_live(game)
         _stop_clock(game, now)
@@ -105,8 +111,7 @@ def perform(game: Game, user, data: dict) -> dict:
         game.home_score, game.away_score = compute_score(game)
     game.save()
     update_strengths(game)
-    AuditLog.objects.create(tournament=game.tournament, game=game, user=user, action=action,
-                            detail={k: v for k, v in data.items() if k != "action"})
+    record(game, user, action, clock=game_seconds(game, now), **detail)
     if action in ("end_game", "reopen", "start"):
         refresh(game.tournament)
     else:
@@ -197,7 +202,7 @@ def state_json(game: Game, user) -> dict:
         "events": events,
         "reopen_until": reopen_until,
         "can_reopen": policies.can_reopen(user, game),
-        "is_admin": policies.is_admin(user),
+        "is_admin": policies.is_cup_admin(user, game.tournament),
         "label": game.label,
         "penalties": penalty_state(game, now),
         "now_seconds": game_seconds(game, now),

@@ -234,4 +234,8 @@
     const none = list.querySelector("[data-filter-empty]");
     if (none) none.hidden = shown > 0;
   });
+  // Enter only searches: it must not send the form around the list
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.closest("[data-filter]")) e.preventDefault();
+  });
 })();
