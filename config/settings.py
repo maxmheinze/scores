@@ -33,7 +33,7 @@ def env_bool(key: str, default: bool = False) -> bool:
     return env(key, "1" if default else "0").lower() in ("1", "true", "yes", "on")
 
 
-DEBUG = env_bool("DJANGO_DEBUG", True)
+DEBUG = env_bool("DJANGO_DEBUG", False)  # dev.sh and test.sh turn it on
 SECRET_KEY = env("DJANGO_SECRET_KEY") or ("dev-only-insecure-key" if DEBUG else "")
 if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY must be set in production")
@@ -174,6 +174,9 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Spital Cup <noreply@spitalcup.at>")
+
+# Where the source code is (AGPL-3.0: every visitor gets a link to it in the footer)
+SOURCE_URL = env("SOURCE_URL", "https://github.com/maxmheinze/scores")
 
 # The archived Zuluru (e.g. https://old.scores.spitalcup.at): old Zuluru links without a new page go there
 OLD_SITE_URL = env("OLD_SITE_URL")

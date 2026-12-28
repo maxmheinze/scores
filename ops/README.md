@@ -12,7 +12,7 @@ The app runs on the VPS next to Zuluru and the other sites, without touching the
 | Service | `scores` (gunicorn on `127.0.0.1:8020`), logs: `sudo journalctl -u scores -n 100` |
 | Web | nginx site `/etc/nginx/sites-available/<site>`, certificate by certbot |
 
-All commands below run **on the Mac** in `new/`, unless marked *server*.
+All commands below run **on the Mac** in the repository folder, unless marked *server*.
 Settings for the scripts: `ops/deploy.env` (not committed; see `deploy.env.example`).
 
 ## First time
@@ -38,7 +38,7 @@ migrates, restarts and checks that the site answers. Only committed code is depl
 - Restore (*server*): `/srv/scores/app/ops/restore.sh /srv/scores/backups/db-….sqlite3.gz`
   (the current state is saved first).
 - Older code: `git checkout <commit> && ./ops/deploy.sh --skip-tests && git checkout main`.
-- Copy backups to the Mac: `scp -i ~/.ssh/id_ed25519_vps -r scores@<server>:/srv/scores/backups ~/spitalcup-backups`
+- Copy backups to the Mac: `scp -r scores@<server>:/srv/scores/backups <folder on the Mac>`
 - Hetzner's server backups are the second layer.
 
 ## Switching scores.spitalcup.at (done once)

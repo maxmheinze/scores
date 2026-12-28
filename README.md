@@ -1,7 +1,8 @@
 # Spital Cup scores
 
-Scorekeeping platform for the Spital Cup, a series of one-day recreational floorball tournaments.
-Replaces the customised Zuluru install previously used at scores.spitalcup.at.
+Scorekeeping platform for the Spital Cup, a series of one-day recreational floorball tournaments
+in Vienna, running at [scores.spitalcup.at](https://scores.spitalcup.at). It replaced a customised
+[Zuluru](https://github.com/Zuluru/Zuluru3) install. Interface in German and English.
 
 - Tournament builder: groups (single/double round robin or manual), placement rounds, labelled
   playoff brackets (best-of series, play-ins, "best 3rd-placed" spots), automatic schedule on
@@ -9,7 +10,7 @@ Replaces the customised Zuluru install previously used at scores.spitalcup.at.
 - Match secretariat on the phone: goals, assists, penalties, overtime, shootout, undo, reopen;
   works with bad reception (offline queue).
 - Live schedule, standings with explained tie-breakers, bracket tree, final ranking, scorers.
-- "My Team" page with countdowns, duties, playoff path and for-fun predictions.
+- "My Team" page with countdowns, duties, playoff path and predictions from Elo ratings.
 - Clubs persist across tournaments; each tournament has teams with their own player lists.
 
 Stack: Django 5.2 (Python 3.12), SQLite, server-rendered pages, a little plain JavaScript.
@@ -22,8 +23,9 @@ No build step, no external CDNs.
 ```
 
 Opens on http://localhost:8000 (and on your phone in the same Wi-Fi, address is printed).
-The first start imports the old Zuluru data from `../export/zuluru-db.sql` if present
-and creates a demo tournament **Testcup**.
+The first start creates the Python environment, the database and a demo tournament **Testcup**
+with made-up teams and players. Optionally it imports a Zuluru database dump first: set
+`ZULURU_DUMP` (and `ZULURU_LOGOS` for the team logos) to their paths.
 
 The purple **TEST** bar at the top only exists locally (`DEV_TOOLS=1`):
 
@@ -49,4 +51,22 @@ The purple **TEST** bar at the top only exists locally (`DEV_TOOLS=1`):
 | `cup/importer/` | One-off import from a Zuluru database dump |
 | `devtools/` | Local testing tools (never enabled in production) |
 
-Never commit `.env`, databases, dumps or uploaded files (see `.gitignore`).
+## Deployment
+
+`ops/` has the scripts to run it on a Linux server (nginx, gunicorn, systemd, certbot, nightly
+SQLite snapshots) and to deploy from your own computer with `./ops/deploy.sh`. See
+[ops/README.md](ops/README.md). Settings and secrets go into a `.env` file (see `.env.example`).
+
+Never commit `.env`, `ops/deploy.env`, databases, dumps or uploaded files (see `.gitignore`).
+
+## License
+
+Copyright (C) 2026 maxmheinze
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation, version 3
+([LICENSE](LICENSE)). If you run a modified version for others, you must offer them its source
+code; the footer links to it (`SOURCE_URL` in `.env`).
+
+Bundled third-party files keep their own licenses: see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

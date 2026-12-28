@@ -365,6 +365,8 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .cup-line { flex-wrap: wrap; row-gap: 4px; }
 .footer .social { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .footer .social .btn { font-weight: 600; }
+.footer .source { margin-top: 14px; }
+.footer .source a { color: var(--muted); }
 /* best-of series in the bracket: one clickable column per game, games won on the right */
 .match.series .series-body { display: flex; align-items: stretch; gap: 2px; }
 .match.series .series-teams { flex: 1; min-width: 0; }

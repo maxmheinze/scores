@@ -4,6 +4,7 @@
 # (if found next to this folder) and creates the demo tournament "Testcup".
 set -euo pipefail
 cd "$(dirname "$0")"
+export DJANGO_DEBUG="${DJANGO_DEBUG:-1}"
 
 PY=$(command -v python3.12 || command -v python3)
 if [ ! -d .venv ]; then
