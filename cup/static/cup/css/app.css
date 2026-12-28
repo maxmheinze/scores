@@ -188,8 +188,25 @@ h3 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
 .timeline li { display: grid; grid-template-columns: 1fr 58px 1fr; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .86rem; }
 .timeline .t { text-align: center; color: var(--muted); font-size: .76rem; font-weight: 600; }
 .timeline .home { text-align: right; }
-.timeline .tag { font-size: .62rem; font-weight: 700; border-radius: 5px; padding: 0 4px; background: var(--surface-2); color: var(--muted); margin: 0 3px; }
+.timeline .tag { font-size: .62rem; font-weight: 700; border-radius: 5px; padding: 0 4px; background: var(--surface-2); color: var(--muted); align-self: center; }
 .timeline .ev-pen { color: #ffb4b4; }
+/* The icon is next to the time on both sides, so the home side is mirrored */
+.ev { display: flex; align-items: center; gap: 7px; }
+.ev-body { min-width: 0; overflow-wrap: anywhere; }
+.ev-line { display: flex; flex-wrap: wrap; column-gap: 5px; }
+.ev-mark { display: flex; flex: none; }
+.ev-icon { width: 21px; height: 21px; }
+.timeline .home .ev, .timeline .home .ev-line { flex-direction: row-reverse; }
+@media (max-width: 599px) {
+  .timeline li { grid-template-columns: 1fr 44px 1fr; gap: 4px; }
+  .ev { gap: 5px; }
+  .ev-icon { width: 18px; height: 18px; }
+  .timeline .avatar { width: 24px; height: 24px; }
+}
+@media (max-width: 374px) { /* no room for the name beside the picture: below it */
+  .ev { flex-wrap: wrap; row-gap: 2px; }
+  .ev-body { flex-basis: 100%; }
+}
 
 /* Buttons and forms */
 .btn { border-radius: 10px; font-weight: 600; }
@@ -386,10 +403,9 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 /* profile pictures (a grey floorball without one) */
 .avatar { object-fit: cover; border-radius: 50%; flex: none; background: var(--surface-2); }
 .avatar-sm { width: 28px; height: 28px; vertical-align: middle; }
-.avatar-lg { width: 150px; height: 150px; border-radius: 20px; object-position: 50% 30%; }
+.avatar-lg { width: 150px; height: 150px; object-position: 50% 30%; }
 @media (min-width: 720px) { .avatar-lg { width: 200px; height: 200px; } }
 .avatar-lg.avatar-none { width: 96px; height: 96px; }
-.timeline .avatar { margin: 0 2px; }
 .player-head { align-items: center; flex-wrap: nowrap; }
 .player-head > div { min-width: 0; }
 .pets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

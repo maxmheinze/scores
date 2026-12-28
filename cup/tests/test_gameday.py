@@ -271,6 +271,9 @@ def test_photo_is_scaled_down_shown_to_logged_in_users_and_replaced(client, demo
     for url in pages:
         assert person.photo_small.url in client.get(url).content.decode(), url
     assert person.photo.url in client.get(reverse("player", args=[person.pk])).content.decode()
+    lineups = [client.get(reverse("game", args=[g.pk])) for g in demo.games.exclude(pk=demo.games.first().pk)]
+    lineups = [r for r in lineups if any(team.pk == tp.team_id for team, _players in r.context["lineups"])]
+    assert lineups and all(person.photo_small.url in r.content.decode() for r in lineups)
     # a new photo replaces the files of the old one
     with_commit = client.post(reverse("account"), data | {"photo": _image((600, 600), "PNG", "RGBA")})
     assert with_commit.status_code == 302

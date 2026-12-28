@@ -1,1 +1,12 @@
-{% load i18n cup %}{% if e.kind == 'goal' %}<i class="bi bi-record-circle"></i> {% avatar e.player %} <strong>{% if e.player %}<a class="plink" href="{% url 'player' e.player.pk %}">{% if full_names %}{{ e.player.full_name }}{% else %}{{ e.player.public_name }}{% endif %}</a>{% else %}{% translate "Unknown" %}{% endif %}</strong>{% if e.strength %}<span class="tag">{{ e.strength|upper }}</span>{% endif %}{% if e.assist %}<div class="muted small"><a class="plink" href="{% url 'player' e.assist.pk %}">{% if full_names %}{{ e.assist.full_name }}{% else %}{{ e.assist.public_name }}{% endif %}</a></div>{% endif %}{% else %}<span class="ev-pen"><i class="bi bi-exclamation-diamond"></i> {{ e.penalty_type|penalty_type:game }}</span> {% if e.player %}<a class="plink" href="{% url 'player' e.player.pk %}">{% if full_names %}{{ e.player.full_name }}{% else %}{{ e.player.public_name }}{% endif %}</a>{% endif %}<div class="muted small">{{ e.penalty_reason|penalty_reason }}</div>{% endif %}
+{% load i18n cup %}<div class="ev">
+  {% if e.kind == 'goal' %}<span class="ev-mark" title="{% translate "Goal" %}">{% include "cup/_icon_goal.html" %}</span>{% avatar e.player %}
+  <div class="ev-body">
+    <div class="ev-line"><strong>{% if e.player %}<a class="plink" href="{% url 'player' e.player.pk %}">{% if full_names %}{{ e.player.full_name }}{% else %}{{ e.player.public_name }}{% endif %}</a>{% else %}{% translate "Unknown" %}{% endif %}</strong>{% if e.strength %}<span class="tag">{{ e.strength|upper }}</span>{% endif %}</div>
+    {% if e.assist %}<div class="muted small"><a class="plink" href="{% url 'player' e.assist.pk %}">{% if full_names %}{{ e.assist.full_name }}{% else %}{{ e.assist.public_name }}{% endif %}</a></div>{% endif %}
+  </div>
+  {% else %}<span class="ev-mark ev-pen" title="{% translate "Penalty" %}">{% include "cup/_icon_whistle.html" %}</span>
+  <div class="ev-body">
+    <div class="ev-line"><span class="ev-pen">{{ e.penalty_type|penalty_type:game }}</span>{% if e.player %}<a class="plink" href="{% url 'player' e.player.pk %}">{% if full_names %}{{ e.player.full_name }}{% else %}{{ e.player.public_name }}{% endif %}</a>{% endif %}</div>
+    <div class="muted small">{{ e.penalty_reason|penalty_reason }}</div>
+  </div>{% endif %}
+</div>
