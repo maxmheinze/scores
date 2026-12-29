@@ -266,6 +266,11 @@ def test_photo_is_scaled_down_shown_to_logged_in_users_and_replaced(client, demo
     with Image.open(person.photo_small.path) as img:
         assert img.size == (160, 160)
     assert person.photo.size < 400_000 and person.photo_small.size < 20_000
+    penalised = demo.games.exclude(pk=demo.games.first().pk).first()
+    GameEvent.objects.create(uuid="p", game=penalised, kind="penalty", team=tp.team, player=person,
+                             penalty_type="minor", penalty_reason="hook")
+    timeline = client.get(reverse("game", args=[penalised.pk])).content.decode().split('class="timeline"')[1]
+    assert person.photo_small.url in timeline.split("</ul>")[0]
     pages = [reverse("stats", args=[demo.slug]), reverse("team", args=[tp.team_id]),
              reverse("game", args=[demo.games.first().pk])]
     for url in pages:

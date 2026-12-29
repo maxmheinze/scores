@@ -4,7 +4,7 @@
     <div class="ev-line"><strong>{% if e.player %}<a class="plink" href="{% url 'player' e.player.pk %}">{% if full_names %}{{ e.player.full_name }}{% else %}{{ e.player.public_name }}{% endif %}</a>{% else %}{% translate "Unknown" %}{% endif %}</strong>{% if e.strength %}<span class="tag">{{ e.strength|upper }}</span>{% endif %}</div>
     {% if e.assist %}<div class="muted small"><a class="plink" href="{% url 'player' e.assist.pk %}">{% if full_names %}{{ e.assist.full_name }}{% else %}{{ e.assist.public_name }}{% endif %}</a></div>{% endif %}
   </div>
-  {% else %}<span class="ev-mark ev-pen" title="{% translate "Penalty" %}">{% include "cup/_icon_whistle.html" %}</span>
+  {% else %}<span class="ev-mark ev-pen" title="{% translate "Penalty" %}">{% include "cup/_icon_whistle.html" %}</span>{% if e.player %}{% avatar e.player %}{% endif %}
   <div class="ev-body">
     <div class="ev-line"><span class="ev-pen">{{ e.penalty_type|penalty_type:game }}</span>{% if e.player %}<a class="plink" href="{% url 'player' e.player.pk %}">{% if full_names %}{{ e.player.full_name }}{% else %}{{ e.player.public_name }}{% endif %}</a>{% endif %}</div>
     <div class="muted small">{{ e.penalty_reason|penalty_reason }}</div>
