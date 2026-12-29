@@ -385,3 +385,18 @@ def test_process_photos_command(db, settings, tmp_path):
 def test_every_penalty_reason_has_an_icon(admin_client, demo):
     html = admin_client.get(reverse("secretariat", args=[demo.games.first().pk])).content.decode()
     assert [k for k in PENALTY_REASONS if f'id="pen-{k}"' not in html] == []
+
+
+def test_duty_team_is_told_to_referee_too(client, demo):
+    game, official = _duty_game(demo)
+    client.force_login(official)
+    client.cookies["django_language"] = "de"
+    pages = [reverse("games", args=[demo.slug]), reverse("my_team"), reverse("game", args=[game.pk])]
+    texts = ["euer Sekretariat/SR", "Sekretariats-/SR-Dienst", "Spielsekretariat/SR"]
+    for url, text in zip(pages, texts, strict=True):
+        assert text not in client.get(url).content.decode()
+    Tournament.objects.filter(pk=demo.pk).update(duty_referees=True)
+    Game.objects.filter(pk=game.pk).update(referee="Rita Referee")
+    for url, text in zip(pages, texts, strict=True):
+        assert text in client.get(url).content.decode()
+    assert "Rita Referee" in client.get(pages[2]).content.decode()  # referees of single games stay

@@ -15,17 +15,19 @@ class TournamentForm(forms.ModelForm):
     class Meta:
         model = Tournament
         fields = ["name", "series", "date", "venue", "published", "points_system", "language",
-                  "secretariat_by_players", "reopen_minutes", "info", "stats_mode", "live_secretariat"]
+                  "secretariat_by_players", "duty_referees", "reopen_minutes", "info", "stats_mode", "live_secretariat"]
         widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), "info": forms.Textarea(attrs={"rows": 2})}
         labels = {"name": gettext_lazy("Name"), "series": gettext_lazy("Series"), "date": gettext_lazy("Date"), "venue": gettext_lazy("Venue"),
                   "published": gettext_lazy("Published"), "points_system": gettext_lazy("Points system"), "language": gettext_lazy("Language"),
                   "secretariat_by_players": gettext_lazy("Players run the secretariat"),
+                  "duty_referees": gettext_lazy("Secretariat team also referees"),
                   "reopen_minutes": gettext_lazy("Reopen window (min)"), "info": gettext_lazy("Info"),
                   "stats_mode": gettext_lazy("Player statistics"),
                   "live_secretariat": gettext_lazy("Live match secretariat")}
         help_texts = {"series": gettext_lazy("Event series, e.g. Spital Cup or USI-Turnier"),
                       "published": gettext_lazy("Visible to everyone, not only admins"),
                       "secretariat_by_players": gettext_lazy("Players of the duty team may also run the match secretariat"),
+                      "duty_referees": gettext_lazy("Shown with the duty as information. Referees can still be entered for single games."),
                       "reopen_minutes": gettext_lazy("How long officials can reopen a finished game"),
                       "info": gettext_lazy("Short note shown on the tournament page"),
                       "stats_mode": gettext_lazy("Without statistics, players get a dash instead of zeros. Totals are entered once per player after the cup."),

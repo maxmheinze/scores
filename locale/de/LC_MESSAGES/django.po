@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:17+0100\n"
+"POT-Creation-Date: 2026-12-29 17:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -214,7 +214,7 @@ msgstr "Felder"
 msgid "One rink per line, e.g. Feld 1"
 msgstr "Ein Feld pro Zeile, z. B. Feld 1"
 
-#: cup/forms.py:20 cup/forms.py:91 cup/services/printouts.py:361
+#: cup/forms.py:20 cup/forms.py:93 cup/services/printouts.py:361
 #: cup/templates/cup/manage/dashboard.html:15
 #: cup/templates/cup/manage/groups.html:46 cup/templates/cup/team.html:16
 msgid "Name"
@@ -250,168 +250,176 @@ msgid "Players run the secretariat"
 msgstr "Spieler:innen führen das Sekretariat"
 
 #: cup/forms.py:23
+msgid "Secretariat team also referees"
+msgstr "Sekretariatsteam stellt auch SR"
+
+#: cup/forms.py:24
 msgid "Reopen window (min)"
 msgstr "Wieder öffnen bis (min)"
 
-#: cup/forms.py:23
+#: cup/forms.py:24
 msgid "Info"
 msgstr "Info"
 
-#: cup/forms.py:24
+#: cup/forms.py:25
 msgid "Player statistics"
 msgstr "Spieler:innenstatistik"
 
-#: cup/forms.py:25
+#: cup/forms.py:26
 msgid "Live match secretariat"
 msgstr "Live-Spielsekretariat"
 
-#: cup/forms.py:26
+#: cup/forms.py:27
 msgid "Event series, e.g. Spital Cup or USI-Turnier"
 msgstr "Veranstaltungsreihe, z. B. Spital Cup oder USI-Turnier"
 
-#: cup/forms.py:27
+#: cup/forms.py:28
 msgid "Visible to everyone, not only admins"
 msgstr "Für alle sichtbar, nicht nur für Admins"
 
-#: cup/forms.py:28
+#: cup/forms.py:29
 msgid "Players of the duty team may also run the match secretariat"
 msgstr "Auch Spieler:innen des eingeteilten Teams dürfen das Spielsekretariat führen"
 
-#: cup/forms.py:29
+#: cup/forms.py:30
+msgid "Shown with the duty as information. Referees can still be entered for single games."
+msgstr "Wird beim Dienst als Info angezeigt. Schiedsrichter:innen können weiterhin bei einzelnen Spielen eingetragen werden."
+
+#: cup/forms.py:31
 msgid "How long officials can reopen a finished game"
 msgstr "Wie lange Offizielle ein beendetes Spiel wieder öffnen können"
 
-#: cup/forms.py:30
+#: cup/forms.py:32
 msgid "Short note shown on the tournament page"
 msgstr "Kurze Notiz auf der Turnierseite"
 
-#: cup/forms.py:31
+#: cup/forms.py:33
 msgid "Without statistics, players get a dash instead of zeros. Totals are entered once per player after the cup."
 msgstr "Ohne Statistik sehen Spieler:innen einen Strich statt Nullen. Gesamtwerte werden nach dem Cup einmal pro Spieler:in eingetragen."
 
-#: cup/forms.py:32
+#: cup/forms.py:34
 msgid "Switched off, the same people only enter the final result of each game."
 msgstr "Ausgeschaltet tragen dieselben Personen nur das Endergebnis jedes Spiels ein."
 
-#: cup/forms.py:59 cup/forms.py:64
+#: cup/forms.py:61 cup/forms.py:66
 #, python-format
 msgid "Inherit (%(value)s)"
 msgstr "Übernehmen (%(value)s)"
 
-#: cup/forms.py:62 cup/forms.py:64
+#: cup/forms.py:64 cup/forms.py:66
 msgid "Yes"
 msgstr "Ja"
 
-#: cup/forms.py:62 cup/forms.py:64
+#: cup/forms.py:64 cup/forms.py:66
 msgid "No"
 msgstr "Nein"
 
-#: cup/forms.py:91 cup/templates/cup/manage/teams.html:74
+#: cup/forms.py:93 cup/templates/cup/manage/teams.html:74
 msgid "Short name"
 msgstr "Kurzname"
 
-#: cup/forms.py:91
+#: cup/forms.py:93
 msgid "Logo"
 msgstr "Logo"
 
-#: cup/forms.py:91
+#: cup/forms.py:93
 msgid "Colour"
 msgstr "Farbe"
 
-#: cup/forms.py:92
+#: cup/forms.py:94
 msgid "Active"
 msgstr "Aktiv"
 
-#: cup/forms.py:93
+#: cup/forms.py:95
 msgid "For tight spaces, e.g. FFC"
 msgstr "Für wenig Platz, z. B. FFC"
 
-#: cup/forms.py:93
+#: cup/forms.py:95
 msgid "Hex colour, e.g. #1d2b38"
 msgstr "Hex-Farbe, z. B. #1d2b38"
 
-#: cup/forms.py:97 cup/forms.py:112
+#: cup/forms.py:99 cup/forms.py:114
 msgid "Email"
 msgstr "E-Mail"
 
-#: cup/forms.py:98
+#: cup/forms.py:100
 msgid "Optional. For someone without a login, an invitation to set one up is sent."
 msgstr "Optional. Wer noch keinen Login hat, bekommt eine Einladung zum Einrichten."
 
-#: cup/forms.py:103 cup/forms.py:109 cup/views/people.py:112
+#: cup/forms.py:105 cup/forms.py:111 cup/views/people.py:112
 msgid "First name"
 msgstr "Vorname"
 
-#: cup/forms.py:103 cup/forms.py:110 cup/views/people.py:113
+#: cup/forms.py:105 cup/forms.py:112 cup/views/people.py:113
 msgid "Last name"
 msgstr "Nachname"
 
-#: cup/forms.py:111
+#: cup/forms.py:113
 msgid "Number"
 msgstr "Nummer"
 
-#: cup/forms.py:113
+#: cup/forms.py:115
 msgid "Optional: sends an invitation to set up a login"
 msgstr "Optional: sendet eine Einladung zum Einrichten eines Logins"
 
-#: cup/forms.py:114
+#: cup/forms.py:116
 msgid "Without email: create a login (user name and password are shown once, to pass on)"
 msgstr "Ohne E-Mail: Login anlegen (Benutzername und Passwort werden einmal angezeigt, zum Weitergeben)"
 
-#: cup/forms.py:124 cup/services/gamelog.py:92 cup/services/printouts.py:392
+#: cup/forms.py:126 cup/services/gamelog.py:92 cup/services/printouts.py:392
 #: cup/templates/cup/manage/game.html:9
 #: cup/templates/cup/manage/playoffs.html:34
 msgid "Code"
 msgstr "Code"
 
-#: cup/forms.py:124 cup/services/gamelog.py:92
+#: cup/forms.py:126 cup/services/gamelog.py:92
 #: cup/templates/cup/manage/game.html:10
 msgid "Start"
 msgstr "Beginn"
 
-#: cup/forms.py:124 cup/services/gamelog.py:92 cup/services/printouts.py:87
+#: cup/forms.py:126 cup/services/gamelog.py:92 cup/services/printouts.py:87
 #: cup/services/printouts.py:291 cup/services/printouts.py:392
 #: cup/templates/cup/game_log.html:16 cup/templates/cup/manage/game.html:11
 #: cup/templates/cup/manage/groups.html:47
 msgid "Rink"
 msgstr "Feld"
 
-#: cup/forms.py:124 cup/services/gamelog.py:92 cup/services/printouts.py:87
+#: cup/forms.py:126 cup/services/gamelog.py:92 cup/services/printouts.py:87
 #: cup/services/printouts.py:235 cup/services/printouts.py:293
 #: cup/services/printouts.py:393 cup/templates/cup/_tile.html:34
 #: cup/templates/cup/game.html:30 cup/templates/cup/game_log.html:18
 msgid "Referees"
 msgstr "Schiedsrichter:innen"
 
-#: cup/forms.py:125 cup/services/gamelog.py:93 cup/services/printouts.py:290
+#: cup/forms.py:127 cup/services/gamelog.py:93 cup/services/printouts.py:290
 #: cup/services/printouts.py:393 cup/templates/cup/game_log.html:12
 #: cup/templates/cup/manage/game.html:20
 msgid "Status"
 msgstr "Status"
 
-#: cup/forms.py:125 cup/services/gamelog.py:93
+#: cup/forms.py:127 cup/services/gamelog.py:93
 #: cup/templates/cup/manage/game.html:21
 msgid "Result type"
 msgstr "Art des Ergebnisses"
 
-#: cup/forms.py:125 cup/services/gamelog.py:93
+#: cup/forms.py:127 cup/services/gamelog.py:93
 #: cup/templates/cup/manage/game.html:22
 msgid "Forfeit winner"
 msgstr "Sieger am grünen Tisch"
 
-#: cup/forms.py:134
+#: cup/forms.py:136
 msgid "Instagram link"
 msgstr "Instagram-Link"
 
-#: cup/forms.py:135
+#: cup/forms.py:137
 msgid "Shown to everyone in the footer and under More."
 msgstr "Für alle sichtbar, unten auf jeder Seite und unter „Mehr“."
 
-#: cup/forms.py:138
+#: cup/forms.py:140
 msgid "WhatsApp group link"
 msgstr "Link zur WhatsApp-Gruppe"
 
-#: cup/forms.py:139
+#: cup/forms.py:141
 msgid "Shown only to logged-in users."
 msgstr "Nur für angemeldete Personen sichtbar."
 
@@ -427,86 +435,86 @@ msgstr "Nur Gesamtwerte pro Spieler:in"
 msgid "No statistics"
 msgstr "Keine Statistik"
 
-#: cup/models/tournaments.py:165
+#: cup/models/tournaments.py:167
 msgid "Groups (round robin)"
 msgstr "Gruppen (Jeder gegen jeden)"
 
-#: cup/models/tournaments.py:165
+#: cup/models/tournaments.py:167
 msgid "Playoff (brackets)"
 msgstr "Playoff (Turnierbäume)"
 
-#: cup/models/tournaments.py:181
+#: cup/models/tournaments.py:183
 msgid "Single round robin"
 msgstr "Einfache Runde"
 
-#: cup/models/tournaments.py:181
+#: cup/models/tournaments.py:183
 msgid "Double round robin"
 msgstr "Doppelte Runde"
 
-#: cup/models/tournaments.py:182
+#: cup/models/tournaments.py:184
 msgid "Partial round robin"
 msgstr "Teilrunde (nicht jeder gegen jeden)"
 
-#: cup/models/tournaments.py:182
+#: cup/models/tournaments.py:184
 msgid "Manual"
 msgstr "Manuell"
 
-#: cup/models/tournaments.py:192 cup/templates/cup/manage/teams.html:17
+#: cup/models/tournaments.py:194 cup/templates/cup/manage/teams.html:17
 msgid "Seeds"
 msgstr "Setzung"
 
-#: cup/models/tournaments.py:192 cup/templates/cup/manage/groups.html:62
+#: cup/models/tournaments.py:194 cup/templates/cup/manage/groups.html:62
 msgid "Pots"
 msgstr "Töpfe"
 
-#: cup/models/tournaments.py:281
+#: cup/models/tournaments.py:283
 #, python-format
 msgid "W %(code)s"
 msgstr "S %(code)s"
 
-#: cup/models/tournaments.py:283
+#: cup/models/tournaments.py:285
 #, python-format
 msgid "L %(code)s"
 msgstr "V %(code)s"
 
-#: cup/models/tournaments.py:372
+#: cup/models/tournaments.py:374
 msgid "Scheduled"
 msgstr "Geplant"
 
-#: cup/models/tournaments.py:372 cup/templates/cup/standings.html:8
+#: cup/models/tournaments.py:374 cup/templates/cup/standings.html:8
 msgid "Live"
 msgstr "Live"
 
-#: cup/models/tournaments.py:372
+#: cup/models/tournaments.py:374
 msgid "Finished"
 msgstr "Beendet"
 
-#: cup/models/tournaments.py:372
+#: cup/models/tournaments.py:374
 msgid "Not needed"
 msgstr "Nicht nötig"
 
-#: cup/models/tournaments.py:373 cup/models/tournaments.py:374
+#: cup/models/tournaments.py:375 cup/models/tournaments.py:376
 #: cup/services/printouts.py:231 cup/templates/cup/manage/game.html:45
 msgid "Regulation"
 msgstr "Reguläre Spielzeit"
 
-#: cup/models/tournaments.py:373 cup/models/tournaments.py:374
+#: cup/models/tournaments.py:375 cup/models/tournaments.py:376
 #: cup/services/printouts.py:231 cup/templates/cup/board.html:29
 #: cup/templates/cup/manage/game.html:45
 msgid "Overtime"
 msgstr "Verlängerung"
 
-#: cup/models/tournaments.py:373 cup/models/tournaments.py:374
+#: cup/models/tournaments.py:375 cup/models/tournaments.py:376
 #: cup/services/printouts.py:232 cup/templates/cup/board.html:29
 #: cup/templates/cup/game.html:18 cup/templates/cup/manage/game.html:45
 msgid "Shootout"
 msgstr "Penaltyschießen"
 
-#: cup/models/tournaments.py:373
+#: cup/models/tournaments.py:375
 msgid "Forfeit"
 msgstr "Strafverifizierung"
 
-#: cup/models/tournaments.py:394 cup/services/gamelog.py:94
+#: cup/models/tournaments.py:396 cup/services/gamelog.py:94
 #: cup/services/gamelog.py:96 cup/services/printouts.py:87
 #: cup/services/printouts.py:218 cup/services/printouts.py:392
 #: cup/templates/cup/manage/game.html:14
@@ -514,7 +522,7 @@ msgstr "Strafverifizierung"
 msgid "Home"
 msgstr "Heim"
 
-#: cup/models/tournaments.py:394 cup/services/gamelog.py:94
+#: cup/models/tournaments.py:396 cup/services/gamelog.py:94
 #: cup/services/gamelog.py:96 cup/services/printouts.py:87
 #: cup/services/printouts.py:218 cup/services/printouts.py:392
 #: cup/templates/cup/manage/game.html:15
@@ -522,38 +530,38 @@ msgstr "Heim"
 msgid "Away"
 msgstr "Gast"
 
-#: cup/models/tournaments.py:459
+#: cup/models/tournaments.py:461
 #, python-format
 msgid "Group %(name)s"
 msgstr "Gruppe %(name)s"
 
-#: cup/models/tournaments.py:464 cup/templates/cup/_bracket.html:22
+#: cup/models/tournaments.py:466 cup/templates/cup/_bracket.html:22
 #, python-format
 msgid "Game %(n)s"
 msgstr "Spiel %(n)s"
 
-#: cup/models/tournaments.py:471 cup/services/gamelog.py:66
+#: cup/models/tournaments.py:473 cup/services/gamelog.py:66
 #: cup/services/printouts.py:248 cup/services/printouts.py:422
 #: cup/templates/cup/_event_text.html:2 cup/templates/cup/manage/game.html:40
 msgid "Goal"
 msgstr "Tor"
 
-#: cup/models/tournaments.py:471 cup/services/gamelog.py:66
+#: cup/models/tournaments.py:473 cup/services/gamelog.py:66
 #: cup/services/printouts.py:248 cup/services/printouts.py:411
 #: cup/services/printouts.py:423 cup/templates/cup/_event_text.html:7
 #: cup/templates/cup/manage/game.html:40 cup/templates/cup/manage/game.html:46
 msgid "Penalty"
 msgstr "Strafe"
 
-#: cup/models/tournaments.py:472
+#: cup/models/tournaments.py:474
 msgid "Assisted"
 msgstr "Mit Assist"
 
-#: cup/models/tournaments.py:472
+#: cup/models/tournaments.py:474
 msgid "Unassisted"
 msgstr "Ohne Assist"
 
-#: cup/models/tournaments.py:472 cup/services/gamelog.py:72
+#: cup/models/tournaments.py:474 cup/services/gamelog.py:72
 #: cup/templates/cup/_event_text.html:4
 msgid "Unknown"
 msgstr "Unbekannt"
@@ -1177,6 +1185,10 @@ msgid "not needed"
 msgstr "nicht nötig"
 
 #: cup/templates/cup/_tile.html:33
+msgid "your duty/Ref"
+msgstr "euer Sekretariat/SR"
+
+#: cup/templates/cup/_tile.html:33
 msgid "your duty"
 msgstr "euer Sekretariat"
 
@@ -1477,6 +1489,10 @@ msgstr "Siegchance"
 #: cup/templates/cup/game.html:27
 msgid "Tie"
 msgstr "Unentschieden"
+
+#: cup/templates/cup/game.html:29
+msgid "Match secretariat/Ref"
+msgstr "Spielsekretariat/SR"
 
 #: cup/templates/cup/game.html:36 cup/templates/cup/result.html:7
 msgid "Change result"
@@ -2772,6 +2788,10 @@ msgstr "Siegchance: %(p)s"
 #: cup/templates/cup/me.html:25
 msgid "No more games scheduled."
 msgstr "Keine weiteren Spiele geplant."
+
+#: cup/templates/cup/me.html:30
+msgid "Next match secretariat/Ref duty"
+msgstr "Nächster Sekretariats-/SR-Dienst"
 
 #: cup/templates/cup/me.html:30
 msgid "Next match secretariat duty"

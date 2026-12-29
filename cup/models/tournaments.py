@@ -30,6 +30,8 @@ class Tournament(models.Model):
     language = models.CharField(max_length=5, default="en", choices=settings.LANGUAGES)
     secretariat_by_players = models.BooleanField(
         default=False, help_text="Players of the duty team may also run the match secretariat")
+    duty_referees = models.BooleanField(
+        default=False, help_text="The duty team also provides the referees (information only)")
     reopen_minutes = models.PositiveSmallIntegerField(default=2)
     info = models.TextField(blank=True, help_text="Short note shown on the tournament page")
     stats_mode = models.CharField(max_length=10, choices=STATS_MODES, default=STATS_GAMES,
