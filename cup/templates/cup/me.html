@@ -6,9 +6,10 @@
     <div class="sub">{% if is_official %}<a href="{% url 'team_players' team.pk %}"><i class="bi bi-people"></i> {% translate "Manage players" %}</a> · {% endif %}<a href="{% url 'team' team.pk %}">{% translate "Team page" %}</a> · <a href="{% url 'club' team.club.slug %}"><i class="bi bi-shield"></i> {% translate "Club page" %}</a></div></div>
 </div>
 <div id="live-region">
-{% if team.locker_women or team.locker_men %}<div class="card-app lockers"><span class="small-caps"><i class="bi bi-door-open"></i> {% translate "Locker rooms" %}</span>
-  {% if team.locker_women %}<span>{% translate "Women" %} <span class="room">{{ team.locker_women }}</span></span>{% endif %}
-  {% if team.locker_men %}<span>{% translate "Men" %} <span class="room">{{ team.locker_men }}</span></span>{% endif %}</div>{% endif %}
+{% if team.locker_men or team.locker_women %}<div class="row g-3 mb-3">
+  {% if team.locker_men %}<div class="col"><div class="hero h-100 room-tile"><div class="small-caps">{% translate "Locker room men" %}</div><div class="room">{% blocktranslate with room=team.locker_men %}Locker room {{ room }}{% endblocktranslate %}</div></div></div>{% endif %}
+  {% if team.locker_women %}<div class="col"><div class="hero h-100 room-tile"><div class="small-caps">{% translate "Locker room women" %}</div><div class="room">{% blocktranslate with room=team.locker_women %}Locker room {{ room }}{% endblocktranslate %}</div></div></div>{% endif %}
+</div>{% endif %}
 {% if final %}{% for place, tm, fin in final %}
 <div class="hero mb-3 text-center"><div class="small-caps">{% translate "Final place" %}</div><div class="countdown" style="font-size:4rem">{{ place }}.</div></div>
 {% endfor %}{% endif %}

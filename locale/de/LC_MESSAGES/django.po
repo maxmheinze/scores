@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 01:27+0100\n"
+"POT-Creation-Date: 2026-12-29 01:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1385,7 +1385,7 @@ msgstr "Siegchance"
 msgid "Tie"
 msgstr "Unentschieden"
 
-#: cup/templates/cup/game.html:35 cup/templates/cup/me.html:33
+#: cup/templates/cup/game.html:35 cup/templates/cup/me.html:34
 msgid "Open match secretariat"
 msgstr "Spielsekretariat öffnen"
 
@@ -1427,7 +1427,7 @@ msgid "All"
 msgstr "Alle"
 
 #: cup/templates/cup/games.html:10 cup/templates/cup/manage/groups.html:29
-#: cup/templates/cup/me.html:40 cup/templates/cup/standings.html:19
+#: cup/templates/cup/me.html:41 cup/templates/cup/standings.html:19
 #: cup/templates/cup/standings.html:29
 msgid "Group"
 msgstr "Gruppe"
@@ -2539,7 +2539,7 @@ msgstr "Topf"
 msgid "players and officials"
 msgstr "Spieler:innen und Offizielle"
 
-#: cup/templates/cup/manage/teams.html:42 cup/templates/cup/me.html:9
+#: cup/templates/cup/manage/teams.html:42
 msgid "Locker rooms"
 msgstr "Kabinen"
 
@@ -2547,19 +2547,19 @@ msgstr "Kabinen"
 msgid "Both numbers are shown to all players of the team on My Team. Teams can share a locker room."
 msgstr "Beide Nummern sehen alle Spieler:innen des Teams auf „Mein Team“. Teams können sich eine Kabine teilen."
 
-#: cup/templates/cup/manage/teams.html:45 cup/templates/cup/me.html:10
+#: cup/templates/cup/manage/teams.html:45
 msgid "Women"
 msgstr "Frauen"
 
-#: cup/templates/cup/manage/teams.html:45 cup/templates/cup/me.html:11
+#: cup/templates/cup/manage/teams.html:45
 msgid "Men"
 msgstr "Männer"
 
-#: cup/templates/cup/manage/teams.html:48
+#: cup/templates/cup/manage/teams.html:48 cup/templates/cup/me.html:11
 msgid "Locker room women"
 msgstr "Kabine Frauen"
 
-#: cup/templates/cup/manage/teams.html:49
+#: cup/templates/cup/manage/teams.html:49 cup/templates/cup/me.html:10
 msgid "Locker room men"
 msgstr "Kabine Männer"
 
@@ -2605,78 +2605,83 @@ msgstr "Spieler:innen verwalten"
 msgid "Team page"
 msgstr "Teamseite"
 
-#: cup/templates/cup/me.html:13
+#: cup/templates/cup/me.html:10 cup/templates/cup/me.html:11
+#, python-format
+msgid "Locker room %(room)s"
+msgstr "Kabine %(room)s"
+
+#: cup/templates/cup/me.html:14
 msgid "Final place"
 msgstr "Endplatzierung"
 
-#: cup/templates/cup/me.html:19
+#: cup/templates/cup/me.html:20
 msgid "Playing now"
 msgstr "Spielt gerade"
 
-#: cup/templates/cup/me.html:19
+#: cup/templates/cup/me.html:20
 msgid "Next game"
 msgstr "Nächstes Spiel"
 
-#: cup/templates/cup/me.html:23
+#: cup/templates/cup/me.html:24
 #, python-format
 msgid "Win chance: %(p)s"
 msgstr "Siegchance: %(p)s"
 
-#: cup/templates/cup/me.html:24
+#: cup/templates/cup/me.html:25
 msgid "No more games scheduled."
 msgstr "Keine weiteren Spiele geplant."
 
-#: cup/templates/cup/me.html:29
+#: cup/templates/cup/me.html:30
 msgid "Next match secretariat duty"
 msgstr "Nächster Sekretariatsdienst"
 
-#: cup/templates/cup/me.html:34
+#: cup/templates/cup/me.html:35
 msgid "No duty assigned (yet)."
 msgstr "(Noch) kein Sekretariatsdienst eingeteilt."
 
-#: cup/templates/cup/me.html:44
+#: cup/templates/cup/me.html:45
 msgid "Where you might finish"
 msgstr "Wo ihr landen könntet"
 
-#: cup/templates/cup/me.html:51 cup/templates/cup/standings.html:33
+#: cup/templates/cup/me.html:52 cup/templates/cup/standings.html:33
 #: cup/views/manage.py:31
 msgid "Playoffs"
 msgstr "Playoffs"
 
-#: cup/templates/cup/me.html:54
+#: cup/templates/cup/me.html:55
 msgid "won"
 msgstr "gewonnen"
 
-#: cup/templates/cup/me.html:54
+#: cup/templates/cup/me.html:55
 msgid "lost"
 msgstr "verloren"
 
-#: cup/templates/cup/me.html:57
+#: cup/templates/cup/me.html:58
 msgid "Playoff paths"
 msgstr "Wege durch die Playoffs"
 
-#: cup/templates/cup/me.html:58
+#: cup/templates/cup/me.html:59
 #, python-format
 msgid "If you finish %(r)s."
 msgstr "Wenn ihr %(r)s. werdet."
 
-#: cup/templates/cup/me.html:62
+#: cup/templates/cup/me.html:63
 msgid "Your games"
 msgstr "Eure Spiele"
 
-#: cup/templates/cup/me.html:68
+#: cup/templates/cup/me.html:69
 msgid "Top scorers"
 msgstr "Topscorer"
 
-#: cup/templates/cup/me.html:69 cup/templates/cup/stats.html:21
+#: cup/templates/cup/me.html:70 cup/templates/cup/stats.html:21
 msgid "No goals yet."
 msgstr "Noch keine Tore."
 
-#: cup/templates/cup/me.html:72 cup/templates/cup/team.html:14
+#: cup/templates/cup/me.html:73 cup/templates/cup/team.html:14
 msgid "Players"
 msgstr "Spieler:innen"
 
-#: cup/templates/cup/me.html:73 cup/templates/cup/team.html:21
+#: cup/templates/cup/me.html:74 cup/templates/cup/team.html:21
 msgid "No players listed yet."
 msgstr "Noch keine Spieler:innen eingetragen."
 
@@ -3355,4 +3360,3 @@ msgstr "Offizielle gespeichert."
 #, python-format
 msgid "Players copied from %(tournament)s."
 msgstr "Spieler:innen von %(tournament)s übernommen."
-

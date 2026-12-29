@@ -162,8 +162,8 @@ def test_locker_rooms_per_team_are_shown_to_all_its_players(client, demo, admin)
                 person.save()
             client.force_login(person.user)
             html = client.get(reverse("my_team")).content.decode()
-            shown = [part.split("<")[0] for part in html.split('<span class="room">')[1:]]
-            assert shown == [x for x in numbers if x], (tm, person)
+            shown = [part.split("<")[0] for part in html.split('<div class="room">')[1:]]
+            assert shown == [f"Locker room {x}" for x in reversed(numbers) if x], (tm, person)
 
 
 # --- reopening and log --------------------------------------------------------------------------
