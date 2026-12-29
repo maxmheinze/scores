@@ -6,10 +6,11 @@
   {% include "cup/_pets.html" %}</div></div>
 <div class="kpis mb-3">
   <div class="kpi"><div class="small-caps">{% translate "Cups" %}</div><div class="v">{{ rows|length }}</div></div>
-  <div class="kpi"><div class="small-caps">{% translate "Goals" %}</div><div class="v">{{ total.goals }}</div></div>
-  <div class="kpi"><div class="small-caps">{% translate "Assists" %}</div><div class="v">{{ total.assists }}</div></div>
-  <div class="kpi"><div class="small-caps">{% translate "Points" %}</div><div class="v">{{ total.points }}</div></div>
-  <div class="kpi"><div class="small-caps">{% translate "PIM" %}</div><div class="v">{{ total.pim }}</div></div>
+  <div class="kpi" title="{% translate 'Games played by the team' %}"><div class="small-caps">{% translate "Games" %}</div><div class="v">{{ total.gp }}</div>{% if total.untracked %}<div class="kpi-sub">{% blocktranslate with n=total.gp_stats %}{{ n }} with statistics{% endblocktranslate %}</div>{% endif %}</div>
+  <div class="kpi"><div class="small-caps">{% translate "Goals" %}</div><div class="v">{{ total.goals|default_if_none:"–" }}</div></div>
+  <div class="kpi"><div class="small-caps">{% translate "Assists" %}</div><div class="v">{{ total.assists|default_if_none:"–" }}</div></div>
+  <div class="kpi"><div class="small-caps">{% translate "Points" %}</div><div class="v">{{ total.points|default_if_none:"–" }}</div></div>
+  <div class="kpi"><div class="small-caps">{% translate "PIM" %}</div><div class="v">{{ total.pim|default_if_none:"–" }}</div></div>
 </div>
 {% if rows %}
 <div class="table-wrap"><table class="table-app" data-sortable>
@@ -19,12 +20,12 @@
     <td class="team-cell"><a href="{% url 'team' r.team.pk %}">{% logo r.team size='xs' %}<span class="hide-sm">{{ r.team.display_name }}</span></a>{% if r.entry.note %} <span class="muted small hide-sm">{{ r.entry.note }}</span>{% endif %}</td>
     <td class="hide-sm">{{ r.entry.number|default:"" }}</td>
     <td>{% if r.place %}{% with m=medal|get:r.place %}{% if m %}<i class="bi bi-trophy-fill medal-{{ m }}"></i> {% endif %}{% endwith %}{{ r.place }}.{% else %}–{% endif %}</td>
-    <td>{{ r.gp }}</td><td>{{ r.goals }}</td><td>{{ r.assists }}</td><td class="pts">{{ r.points }}</td>
-    <td class="hide-sm">{{ r.ppg }}</td><td class="hide-sm">{{ r.shg }}</td><td>{{ r.pim }}</td>
+    <td>{{ r.gp }}</td><td>{{ r.goals|default_if_none:"–" }}</td><td>{{ r.assists|default_if_none:"–" }}</td><td class="pts">{{ r.points|default_if_none:"–" }}</td>
+    <td class="hide-sm">{{ r.ppg|default_if_none:"–" }}</td><td class="hide-sm">{{ r.shg|default_if_none:"–" }}</td><td>{{ r.pim|default_if_none:"–" }}</td>
   </tr>{% endfor %}</tbody>
-  {% if rows|length > 1 %}<tfoot><tr><th class="team-cell" colspan="2">{% translate "Total" %}</th><th class="hide-sm"></th><th></th><th>{{ total.gp }}</th><th>{{ total.goals }}</th><th>{{ total.assists }}</th><th class="pts">{{ total.points }}</th><th class="hide-sm">{{ total.ppg }}</th><th class="hide-sm">{{ total.shg }}</th><th>{{ total.pim }}</th></tr></tfoot>{% endif %}
+  {% if rows|length > 1 %}<tfoot><tr><th class="team-cell" colspan="2">{% translate "Total" %}</th><th class="hide-sm"></th><th></th><th>{{ total.gp }}{% if total.untracked %} <span class="muted fw-normal" title="{% translate 'Games in cups with statistics' %}">({{ total.gp_stats }})</span>{% endif %}</th><th>{{ total.goals|default_if_none:"–" }}</th><th>{{ total.assists|default_if_none:"–" }}</th><th class="pts">{{ total.points|default_if_none:"–" }}</th><th class="hide-sm">{{ total.ppg|default_if_none:"–" }}</th><th class="hide-sm">{{ total.shg|default_if_none:"–" }}</th><th>{{ total.pim|default_if_none:"–" }}</th></tr></tfoot>{% endif %}
 </table></div>
-<p class="notes">{% translate "GP: games of the team (single line-ups are not recorded). PPG/SHG: goals in power play / short-handed." %}</p>
+<p class="notes">{% translate "GP: games of the team (single line-ups are not recorded). PPG/SHG: goals in power play / short-handed." %}{% if total.untracked %} {% translate "–: not recorded in this cup. In brackets: games in cups with statistics." %}{% endif %}</p>
 {% else %}
 <p class="muted">{% translate "No cups yet." %}</p>
 {% endif %}

@@ -6,6 +6,7 @@ from .. import policies
 from django.utils.translation import get_language, gettext_lazy
 
 from ..engine.penalties import PENALTY_REASONS, penalty_label
+from ..models.tournaments import ordinal
 from ..engine.standings import COIN_TOSS, TIEBREAKERS
 
 register = template.Library()
@@ -34,6 +35,12 @@ def avatar(context, person, size="sm"):
     url = photo.url if photo else static("cup/img/floorball.svg")
     return format_html('<img class="avatar avatar-{}{}" src="{}" alt="" loading="lazy">', size,
                        "" if photo else " avatar-none", url)
+
+
+@register.filter(name="ordinal")
+def ordinal_filter(n):
+    """3 -> 3rd, German 3."""
+    return ordinal(n)
 
 
 @register.filter

@@ -7,8 +7,9 @@ in Vienna, running at [scores.spitalcup.at](https://scores.spitalcup.at). It rep
 - Tournament builder: groups (single/double round robin or manual), placement rounds, labelled
   playoff brackets (best-of series, play-ins, "best 3rd-placed" spots), automatic schedule on
   several rinks with drag & drop, dependent match-secretariat (duty) teams.
-- Match secretariat on the phone: goals, assists, penalties, overtime, shootout, undo, reopen;
+- Match secretariat on the phone: goals (also from penalty shots), assists, penalties, overtime, shootout, undo, reopen;
   works with bad reception (offline queue).
+- Player statistics per cup: from the games, only totals entered afterwards, or none;
 - Log of every match secretariat change with time and user, also as PDF;
 - Cup admins: rights for a single cup (all match secretariats, reopening, rosters), chosen in its basics;
 - Profile pictures, scaled down on upload and shown to logged-in users only;

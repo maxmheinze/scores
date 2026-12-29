@@ -10,6 +10,10 @@ from django.utils.translation import get_language, gettext as _, gettext_lazy
 
 
 class Tournament(models.Model):
+    STATS_GAMES, STATS_TOTALS, STATS_NONE = "games", "totals", "none"
+    STATS_MODES = [(STATS_GAMES, gettext_lazy("Per game")), (STATS_TOTALS, gettext_lazy("Only totals per player")),
+                   (STATS_NONE, gettext_lazy("No statistics"))]
+
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=110, unique=True)
     series = models.CharField(max_length=60, blank=True, default="Spital Cup",
@@ -28,6 +32,8 @@ class Tournament(models.Model):
         default=False, help_text="Players of the duty team may also run the match secretariat")
     reopen_minutes = models.PositiveSmallIntegerField(default=2)
     info = models.TextField(blank=True, help_text="Short note shown on the tournament page")
+    stats_mode = models.CharField(max_length=10, choices=STATS_MODES, default=STATS_GAMES,
+                                  help_text="Player statistics: from the games, entered as totals, or none")
     cup_admins = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True, related_name="cup_admin_of",
         help_text="Game day helpers: every match secretariat, all player lists, sees the cup before it is published")
@@ -115,6 +121,10 @@ class TeamPlayer(models.Model):
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="team_entries")
     number = models.PositiveSmallIntegerField(null=True, blank=True)
     note = models.CharField(max_length=60, blank=True, help_text="e.g. Goalie, Captain")
+    # only for cups with stats_mode "totals"; empty = not entered
+    total_goals = models.PositiveSmallIntegerField(null=True, blank=True)
+    total_assists = models.PositiveSmallIntegerField(null=True, blank=True)
+    total_pim = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         unique_together = [("team", "person")]
@@ -122,6 +132,10 @@ class TeamPlayer(models.Model):
 
     def __str__(self):
         return f"{self.number or ''} {self.person}".strip()
+
+    @property
+    def has_totals(self) -> bool:
+        return any((self.total_goals, self.total_assists, self.total_pim))
 
 
 class Official(models.Model):
@@ -462,6 +476,7 @@ class GameEvent(models.Model):
     period = models.PositiveSmallIntegerField(null=True, blank=True)
     phase = models.CharField(max_length=3, choices=Game.PHASES, default="reg")
     strength = models.CharField(max_length=2, blank=True, help_text="pp / sh, computed")
+    penalty_shot = models.BooleanField(default=False, help_text="Goal from a penalty shot during play")
     penalty_type = models.CharField(max_length=10, blank=True)
     penalty_reason = models.CharField(max_length=20, blank=True)
     source = models.CharField(max_length=10, default="live")  # live | manual | import

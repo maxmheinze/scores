@@ -51,6 +51,7 @@ urlpatterns = [
     path("manage/game/<int:pk>/", manage.game_edit, name="manage_game"),
     path("manage/t/<slug:slug>/", manage.basics, name="manage_basics"),
     path("manage/t/<slug:slug>/teams/", manage.teams, name="manage_teams"),
+    path("manage/t/<slug:slug>/totals/", manage.totals, name="manage_totals"),
     path("manage/t/<slug:slug>/groups/", manage.groups, name="manage_groups"),
     path("manage/t/<slug:slug>/playoffs/", manage.playoffs, name="manage_playoffs"),
     path("manage/t/<slug:slug>/schedule/", manage.schedule, name="manage_schedule"),

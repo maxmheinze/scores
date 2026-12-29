@@ -139,7 +139,7 @@
       const name = (id) => { const p = t.players.find((x) => x.id === id); return p ? p.name : null; };
       state.events.push({ uuid: a.uuid, kind: a.action, team: a.team, clock: a.seconds != null ? fmt(a.seconds) : (state.phase === "so" ? "SO" : ""),
         phase: state.phase, player: name(a.player), assist: name(a.assist), penalty_type: a.penalty_type || "",
-        penalty_reason: a.reason || "", strength: "", pending: true });
+        penalty_reason: a.reason || "", penalty_shot: !!a.penalty_shot, strength: "", pending: true });
       if (a.action === "goal") state.score[a.team === state.home.id ? 0 : 1] += 1;
     } else if (a.action === "delete_event") {
       const ev = state.events.find((e) => e.uuid === a.uuid);
@@ -184,14 +184,34 @@
     let seconds = gameSeconds();
     stopForEvent();
     const timeInput = h("input", { class: "form-control form-control-sm", style: "width:90px", value: fmt(seconds), inputmode: "numeric" });
+    let shot = false;  // penalty shot during play: no assist
+    const shotButton = h("button", { type: "button", class: "pick pick-toggle", "aria-pressed": "false", onclick: () => {
+      shot = !shot;
+      shotButton.setAttribute("aria-pressed", String(shot));
+    } }, _("Penalty shot"));
     const timeRow = state.phase === "so" ? h("p", { class: "muted small" }, _("Shootout: log only the deciding goal."))
-      : h("div", { class: "d-flex gap-2 align-items-center mb-3" }, h("span", { class: "muted small" }, _("Game time")), timeInput);
+      : h("div", { class: "d-flex gap-2 align-items-center mb-3" }, h("span", { class: "muted small" }, _("Game time")), timeInput, shotButton);
     const readTime = () => (state.phase === "so" ? null : parseTime(timeInput.value));
+    if (!state.track_players) {  // cup without statistics per game: only the score counts
+      sheet(_f(_("Goal %(team)s"), { team: team.short }), h("div", {}, timeRow,
+        h("div", { class: "sec-grid" }, h("button", { class: "sec-btn wide", onclick: () => {
+          enqueue({ action: "goal", uuid: uuid(), team: teamId, player: null, seconds: readTime(), penalty_shot: shot,
+            assist_state: "unknown" });
+          close();
+        } }, _("Enter goal")))));
+      return;
+    }
     sheet(_f(_("Goal %(team)s"), { team: team.short }), h("div", {}, timeRow, h("div", { class: "small-caps mb-2" }, _("Scorer")),
       playerButtons(team, (scorer) => {
         seconds = readTime();
         if (state.phase === "so") {
           enqueue({ action: "goal", uuid: uuid(), team: teamId, player: scorer || null, assist_state: "none" });
+          close();
+          return;
+        }
+        if (shot) {
+          enqueue({ action: "goal", uuid: uuid(), team: teamId, player: scorer || null, seconds, penalty_shot: true,
+            assist_state: "none" });
           close();
           return;
         }
@@ -261,6 +281,12 @@
     return h("div", { class: "sec-penbox" }, column("home", state.home), column("away", state.away));
   }
 
+  // regulation, overtime and shootout in short, e.g. "2×10 min | OT 3 min | no SO"
+  function formatTile() {
+    if (!state.format || !state.format.length) return null;
+    return h("div", { class: "game-format", title: _("Regulation, overtime, shootout") }, state.format.map((x) => h("span", {}, x)));
+  }
+
   function eventsList() {
     const evs = state.events.slice().reverse();
     if (!evs.length) return h("p", { class: "muted small text-center" }, _("No events yet."));
@@ -269,7 +295,7 @@
         h("span", { class: "num" }, e.clock || "–"),
         h("span", { class: "grow" },
           h("strong", {}, _f(e.kind === "goal" ? _("Goal %(team)s") : _("Penalty %(team)s"), { team: side(e.team).short })), " ",
-          e.kind === "goal" ? (e.player || _("unknown")) + (e.assist ? " (" + e.assist + ")" : "") + (e.strength ? " " + e.strength.toUpperCase() : "")
+          e.kind === "goal" ? (e.player || _("unknown")) + (e.assist ? " (" + e.assist + ")" : "") + (e.strength ? " " + e.strength.toUpperCase() : "") + (e.penalty_shot ? " · " + _("Penalty shot") : "")
             : (e.player || _("bench")) + " · " + labelOf(PENALTY_TYPES, e.penalty_type) + " · " + labelOf(PENALTY_REASONS, e.penalty_reason),
           e.pending ? h("span", { class: "muted small" }, " · " + _("sending")) : null),
         state.status === "live" ? h("button", { class: "btn btn-sm btn-danger-soft", onclick: () =>
@@ -288,6 +314,7 @@
 
     if (state.status === "scheduled") {
       const ready = state.home && state.away;
+      root.append(formatTile() || "");
       root.appendChild(h("div", { class: "sec-grid" },
         h("button", { class: "sec-btn wide", disabled: !ready, onclick: () => confirmAction(_("Start the game now?"), { action: "start" }) },
           _("Start game"), h("small", {}, ready ? _("starts the clock and logs the real start time") : _("teams not known yet")))));
@@ -310,6 +337,7 @@
       state.phase === "so" ? "SO" : fmt(elapsed()));
     root.appendChild(clock);
     root.appendChild(h("div", { class: "sec-phase" }, phaseLabel(), state.phase !== "so" ? " · " + _("tap time to correct") : ""));
+    root.append(formatTile() || "");
     const box = penaltyBox();
     if (box) root.appendChild(box);
     const so = state.phase === "so";

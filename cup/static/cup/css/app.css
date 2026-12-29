@@ -436,3 +436,17 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .only-sm { display: none; } @media (max-width: 599px) { .only-sm { display: block; } }
 .roster-note { width: 120px; flex: none; }
 @media (max-width: 599px) { .roster-note { width: 88px; padding-left: 7px; padding-right: 5px; } }
+
+/* format of a game (regulation, overtime, shootout) below the score / the game clock */
+.game-format { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; padding: 9px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: .82rem; font-weight: 600; text-align: center; }
+.game-format span + span { border-left: 1px solid var(--line); }
+.sec .game-format { margin-bottom: 12px; }
+.kpi-sub { font-size: .72rem; color: var(--muted); margin-top: 3px; }
+.totals { width: 100%; }
+.totals th { font-size: .72rem; color: var(--muted); font-weight: 600; padding: 0 3px 4px; }
+.totals td { padding: 3px; overflow-wrap: anywhere; }
+.totals td:first-child, .totals th:first-child { padding-left: 0; }
+.totals td:not(:first-child), .totals th:not(:first-child) { width: 74px; }
+@media (max-width: 599px) { .totals td:not(:first-child), .totals th:not(:first-child) { width: 56px; } .totals td { font-size: .88rem; } .totals th { font-size: .66rem; } .totals input { padding-left: 7px; padding-right: 4px; } }
+.pick-toggle { padding: 7px 12px; margin-left: auto; }
+.pick-toggle[aria-pressed="true"] { background: var(--yellow); color: var(--navy); }

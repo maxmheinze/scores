@@ -17,7 +17,7 @@
   <tbody>{% for tp, line in players %}<tr>
     <td class="rank">{{ tp.number|default:"" }}</td>
     <td class="team-cell"><a href="{% url 'player' tp.person.pk %}">{% avatar tp.person %}{% if full_names %}{{ tp.person.full_name }}{% else %}{{ tp.person.public_name }}{% endif %}{% if tp.note %} <span class="muted small">{{ tp.note }}</span>{% endif %}</a></td>
-    <td>{{ line.goals|default:0 }}</td><td>{{ line.assists|default:0 }}</td><td class="pts">{{ line.points|default:0 }}</td><td>{{ line.pim|default:0 }}</td>
+    <td>{{ line.goals|default_if_none:"–" }}</td><td>{{ line.assists|default_if_none:"–" }}</td><td class="pts">{{ line.points|default_if_none:"–" }}</td><td>{{ line.pim|default_if_none:"–" }}</td>
   </tr>{% empty %}<tr><td colspan="6" class="muted">{% translate "No players listed yet." %}</td></tr>{% endfor %}</tbody>
 </table></div>
 {% if officials and full_names %}<p class="notes">{% translate "Officials" %}: {% for o in officials %}{% if o.user.person %}{{ o.user.person.full_name }}{% else %}{{ o.user.username }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}

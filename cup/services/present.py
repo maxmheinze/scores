@@ -7,11 +7,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from django.db.models import Q
+from django.utils.translation import gettext as _, ngettext
 
 from .. import clock, policies
 from ..engine.penalties import penalty_minutes
 from ..engine.rules import merge_rules
-from ..models import Game, GameEvent, Team, Tournament
+from ..models import Game, GameEvent, Team, TeamPlayer, Tournament
 from .state import Resolution, TournamentState
 
 
@@ -89,7 +90,6 @@ def penalty_state(game: Game, now=None, events=None) -> dict:
     Each penalty: {"id", "end" (game second, None while waiting), "left" (seconds), "waiting", "length",
     "personal", "number", "player"}."""
     from ..engine.penalties import Ev, running_penalties
-    from ..models import TeamPlayer
 
     result = {"home": [], "away": [], "pp": None, "home_out": 0, "away_out": 0}
     if game.status != Game.LIVE or game.phase == "so":
@@ -199,25 +199,47 @@ def schedule(state: TournamentState, rink=None, group=None, team=None) -> list[t
 # --- statistics ----------------------------------------------------------------------------
 
 
+STATS = ("goals", "assists", "pim")
+
+
 @dataclass
 class PlayerLine:
+    """None = not recorded in this cup (shown as a dash)."""
+
     person: object
     team: Team | None
-    goals: int = 0
-    assists: int = 0
-    pim: int = 0
-    games: int = 0
+    goals: int | None = 0
+    assists: int | None = 0
+    pim: int | None = 0
 
     @property
     def points(self):
-        return self.goals + self.assists
+        return None if self.goals is None and self.assists is None else (self.goals or 0) + (self.assists or 0)
 
 
-def player_stats(events_q: Q, rules=None) -> list[PlayerLine]:
+def recorded_stats(t: Tournament) -> set[str]:
+    """Which of goals / assists / pim this cup has. With totals only: every column with an entry."""
+    if t.stats_mode == Tournament.STATS_NONE:
+        return set()
+    if t.stats_mode == Tournament.STATS_TOTALS:
+        entries = TeamPlayer.objects.filter(team__tournament=t)
+        return {s for s in STATS if entries.filter(**{f"total_{s}__isnull": False}).exists()}
+    return set(STATS)
+
+
+def blank_line(person, team, recorded: set[str]) -> PlayerLine:
+    return PlayerLine(person, team, *(0 if s in recorded else None for s in STATS))
+
+
+def player_stats(teams_q: Q, rules=None) -> list[PlayerLine]:
+    """Goals, assists and penalty minutes of the players of the given teams (a filter on Team), from the
+    games or from the entered totals, depending on the cup."""
     rules = rules or merge_rules()
+    teams = Team.objects.filter(teams_q)
     lines: dict = {}
-    events = GameEvent.objects.filter(events_q, deleted_at__isnull=True).select_related(
-        "player", "assist", "team__club")
+    events = GameEvent.objects.filter(
+        team__in=teams, team__tournament__stats_mode=Tournament.STATS_GAMES,
+        deleted_at__isnull=True).select_related("player", "assist", "team__club")
     for e in events:
         if e.player_id:
             line = lines.setdefault(e.player_id, PlayerLine(e.player, e.team))
@@ -229,7 +251,39 @@ def player_stats(events_q: Q, rules=None) -> list[PlayerLine]:
         if e.kind == GameEvent.GOAL and e.assist_id:
             line = lines.setdefault(e.assist_id, PlayerLine(e.assist, e.team))
             line.assists += 1
-    return sorted(lines.values(), key=lambda line: (-line.points, -line.goals, line.pim, str(line.person)))
+    recorded: dict = {}
+    entries = TeamPlayer.objects.filter(
+        team__in=teams, team__tournament__stats_mode=Tournament.STATS_TOTALS).select_related(
+        "person", "team__club", "team__tournament")
+    for tp in entries:
+        if not tp.has_totals:
+            continue
+        t = tp.team.tournament
+        if t.pk not in recorded:
+            recorded[t.pk] = recorded_stats(t)
+        line = lines.setdefault(tp.person_id, PlayerLine(tp.person, tp.team, None, None, None))
+        for s in recorded[t.pk]:
+            setattr(line, s, (getattr(line, s) or 0) + (getattr(tp, f"total_{s}") or 0))
+    return sorted(lines.values(), key=lambda line: (-(line.points or 0), -(line.goals or 0), line.pim or 0,
+                                                    str(line.person)))
+
+
+def format_summary(game: Game) -> list[str]:
+    """Regulation, overtime and shootout in short: ["2×10 min", "OT 3 min", "no SO"].
+
+    Empty for cups imported from Zuluru: it didn't store the format, only some of it could be guessed."""
+    if game.tournament.legacy_id is not None:
+        return []
+    r = game.rules
+    overtime = _("no OT")
+    if r.overtime:
+        overtime = _("OT %(n)s min") % {"n": r.overtime_minutes} if r.overtime_minutes else _("OT")
+    shootout = _("no SO")
+    if r.shootout:
+        shots = r.shootout_shooters
+        shootout = ngettext("SO %(n)s shot", "SO %(n)s shots", shots) % {"n": shots} if shots else _("SO")
+    return [_("%(periods)s×%(minutes)s min") % {"periods": r.periods, "minutes": r.period_minutes},
+            overtime, shootout]
 
 
 # --- countdowns / my team ----------------------------------------------------------------------

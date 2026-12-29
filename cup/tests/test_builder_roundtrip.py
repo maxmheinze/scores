@@ -29,7 +29,7 @@ def test_basics_roundtrip(admin_client):
     admin_client.post(reverse("manage"), {"name": "Cup X", "date": "2027-01-06"})
     t = Tournament.objects.get(name="Cup X")
     data = {"name": "Cup X", "series": "Spital Cup", "date": "2027-01-06", "venue": "Halle", "published": "on",
-            "points_system": "3-2-1-0", "language": "de", "reopen_minutes": "3", "info": "", "rinks": "Feld 1\nFeld 2",
+            "points_system": "3-2-1-0", "language": "de", "reopen_minutes": "3", "info": "", "stats_mode": "games", "rinks": "Feld 1\nFeld 2",
             "tb0": "gd", "tb1": "h2h_points", "tb2": "seed"}
     for key, default in DEFAULT_RULES.items():
         data[f"rule_{key}"] = ("1" if default else "0") if isinstance(default, bool) else default

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 00:33+0100\n"
+"POT-Creation-Date: 2026-12-29 16:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,215 +38,228 @@ msgstr "Du hast ungespeicherte Änderungen. Seite ohne Speichern verlassen?"
 msgid "now"
 msgstr "jetzt"
 
-#: cup/static/cup/js/secretariat.js:113
+#: cup/static/cup/js/secretariat.js:123
 msgid "Something went wrong"
 msgstr "Etwas ist schiefgegangen"
 
-#: cup/static/cup/js/secretariat.js:154
+#: cup/static/cup/js/secretariat.js:164
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: cup/static/cup/js/secretariat.js:177
+#: cup/static/cup/js/secretariat.js:191 cup/static/cup/js/secretariat.js:298
+msgid "Penalty shot"
+msgstr "Penalty"
+
+#: cup/static/cup/js/secretariat.js:192
 msgid "Shootout: log only the deciding goal."
 msgstr "Penaltyschießen: nur das entscheidende Tor eintragen."
 
-#: cup/static/cup/js/secretariat.js:178 cup/static/cup/js/secretariat.js:203
+#: cup/static/cup/js/secretariat.js:193 cup/static/cup/js/secretariat.js:233
 msgid "Game time"
 msgstr "Spielzeit"
 
-#: cup/static/cup/js/secretariat.js:180 cup/static/cup/js/secretariat.js:261
+#: cup/static/cup/js/secretariat.js:196 cup/static/cup/js/secretariat.js:204
+#: cup/static/cup/js/secretariat.js:297
 msgid "Goal %(team)s"
 msgstr "Tor %(team)s"
 
-#: cup/static/cup/js/secretariat.js:180
+#: cup/static/cup/js/secretariat.js:201
+msgid "Enter goal"
+msgstr "Tor eintragen"
+
+#: cup/static/cup/js/secretariat.js:204
 msgid "Scorer"
 msgstr "Torschütz:in"
 
-#: cup/static/cup/js/secretariat.js:188
+#: cup/static/cup/js/secretariat.js:218
 msgid "Assist"
 msgstr "Assist"
 
-#: cup/static/cup/js/secretariat.js:193
+#: cup/static/cup/js/secretariat.js:223
 msgid "Unassisted"
 msgstr "Ohne Assist"
 
-#: cup/static/cup/js/secretariat.js:193
+#: cup/static/cup/js/secretariat.js:223
 msgid "Unknown"
 msgstr "Unbekannt"
 
-#: cup/static/cup/js/secretariat.js:194
+#: cup/static/cup/js/secretariat.js:224
 msgid "Unknown scorer"
 msgstr "Torschütz:in unbekannt"
 
-#: cup/static/cup/js/secretariat.js:202 cup/static/cup/js/secretariat.js:261
+#: cup/static/cup/js/secretariat.js:232 cup/static/cup/js/secretariat.js:297
 msgid "Penalty %(team)s"
 msgstr "Strafe %(team)s"
 
-#: cup/static/cup/js/secretariat.js:204
+#: cup/static/cup/js/secretariat.js:234
 msgid "Player"
 msgstr "Spieler:in"
 
-#: cup/static/cup/js/secretariat.js:207
+#: cup/static/cup/js/secretariat.js:237
 msgid "Penalty type"
 msgstr "Art der Strafe"
 
-#: cup/static/cup/js/secretariat.js:209
+#: cup/static/cup/js/secretariat.js:239
 msgid "Reason"
 msgstr "Grund"
 
-#: cup/static/cup/js/secretariat.js:216
+#: cup/static/cup/js/secretariat.js:246
 msgid "Unknown player / bench"
 msgstr "Unbekannt / Bankstrafe"
 
-#: cup/static/cup/js/secretariat.js:220
+#: cup/static/cup/js/secretariat.js:250
 msgid "Time in this period (mm:ss)"
 msgstr "Zeit in diesem Abschnitt (mm:ss)"
 
-#: cup/static/cup/js/secretariat.js:229 cup/static/cup/js/secretariat.js:331
+#: cup/static/cup/js/secretariat.js:259 cup/static/cup/js/secretariat.js:369
 msgid "Shootout"
 msgstr "Penaltyschießen"
 
-#: cup/static/cup/js/secretariat.js:230 cup/static/cup/js/secretariat.js:327
+#: cup/static/cup/js/secretariat.js:260 cup/static/cup/js/secretariat.js:365
 msgid "Overtime"
 msgstr "Verlängerung"
 
-#: cup/static/cup/js/secretariat.js:231
+#: cup/static/cup/js/secretariat.js:261
 msgid "Period %(n)s of %(total)s"
 msgstr "%(n)s. von %(total)s Abschnitten"
 
-#: cup/static/cup/js/secretariat.js:231
+#: cup/static/cup/js/secretariat.js:261
 msgid "Regulation"
 msgstr "Reguläre Spielzeit"
 
-#: cup/static/cup/js/secretariat.js:246
+#: cup/static/cup/js/secretariat.js:276
 msgid "Power play"
 msgstr "Überzahl"
 
-#: cup/static/cup/js/secretariat.js:248 cup/static/cup/js/secretariat.js:263
+#: cup/static/cup/js/secretariat.js:278 cup/static/cup/js/secretariat.js:299
 msgid "bench"
 msgstr "Bank"
 
-#: cup/static/cup/js/secretariat.js:249
+#: cup/static/cup/js/secretariat.js:279
 msgid "waits until a penalty of this team ends"
 msgstr "wartet, bis eine Strafe dieses Teams endet"
 
-#: cup/static/cup/js/secretariat.js:256
+#: cup/static/cup/js/secretariat.js:287
+msgid "Regulation, overtime, shootout"
+msgstr "Reguläre Spielzeit, Verlängerung, Penaltyschießen"
+
+#: cup/static/cup/js/secretariat.js:292
 msgid "No events yet."
 msgstr "Noch keine Ereignisse."
 
-#: cup/static/cup/js/secretariat.js:262
+#: cup/static/cup/js/secretariat.js:298
 msgid "unknown"
 msgstr "unbekannt"
 
-#: cup/static/cup/js/secretariat.js:264
+#: cup/static/cup/js/secretariat.js:300
 msgid "sending"
 msgstr "wird gesendet"
 
-#: cup/static/cup/js/secretariat.js:266
+#: cup/static/cup/js/secretariat.js:302
 msgid "Delete this event?"
 msgstr "Dieses Ereignis löschen?"
 
-#: cup/static/cup/js/secretariat.js:274
+#: cup/static/cup/js/secretariat.js:310
 msgid "Offline · %(n)s waiting"
 msgstr "Offline · %(n)s warten"
 
-#: cup/static/cup/js/secretariat.js:274
+#: cup/static/cup/js/secretariat.js:310
 msgid "Sending…"
 msgstr "Wird gesendet…"
 
-#: cup/static/cup/js/secretariat.js:274
+#: cup/static/cup/js/secretariat.js:310
 msgid "Saved"
 msgstr "Gespeichert"
 
-#: cup/static/cup/js/secretariat.js:276
+#: cup/static/cup/js/secretariat.js:312
 msgid "game page"
 msgstr "Spielseite"
 
-#: cup/static/cup/js/secretariat.js:282
+#: cup/static/cup/js/secretariat.js:319
 msgid "Start the game now?"
 msgstr "Spiel jetzt starten?"
 
-#: cup/static/cup/js/secretariat.js:283
+#: cup/static/cup/js/secretariat.js:320
 msgid "Start game"
 msgstr "Spiel starten"
 
-#: cup/static/cup/js/secretariat.js:283
+#: cup/static/cup/js/secretariat.js:320
 msgid "starts the clock and logs the real start time"
 msgstr "startet die Uhr und hält den echten Spielbeginn fest"
 
-#: cup/static/cup/js/secretariat.js:283
+#: cup/static/cup/js/secretariat.js:320
 msgid "teams not known yet"
 msgstr "Teams stehen noch nicht fest"
 
-#: cup/static/cup/js/secretariat.js:287
+#: cup/static/cup/js/secretariat.js:324
 msgctxt "result"
 msgid "Final"
 msgstr "Endstand"
 
-#: cup/static/cup/js/secretariat.js:290
+#: cup/static/cup/js/secretariat.js:327
 msgid "Reopen this game?"
 msgstr "Dieses Spiel wieder öffnen?"
 
-#: cup/static/cup/js/secretariat.js:290
+#: cup/static/cup/js/secretariat.js:327
 msgid "Reopen game"
 msgstr "Spiel wieder öffnen"
 
-#: cup/static/cup/js/secretariat.js:291
+#: cup/static/cup/js/secretariat.js:328
 msgid "The match secretariat can then edit it again"
 msgstr "Das Spielsekretariat kann es dann wieder bearbeiten"
 
-#: cup/static/cup/js/secretariat.js:302
+#: cup/static/cup/js/secretariat.js:339
 msgid "tap time to correct"
 msgstr "Zeit antippen zum Korrigieren"
 
-#: cup/static/cup/js/secretariat.js:307 cup/static/cup/js/secretariat.js:308
+#: cup/static/cup/js/secretariat.js:345 cup/static/cup/js/secretariat.js:346
 msgid "SO winner"
 msgstr "Penalty-Sieger"
 
-#: cup/static/cup/js/secretariat.js:307 cup/static/cup/js/secretariat.js:308
+#: cup/static/cup/js/secretariat.js:345 cup/static/cup/js/secretariat.js:346
 msgid "Goal"
 msgstr "Tor"
 
-#: cup/static/cup/js/secretariat.js:309 cup/static/cup/js/secretariat.js:310
+#: cup/static/cup/js/secretariat.js:347 cup/static/cup/js/secretariat.js:348
 msgid "Penalty"
 msgstr "Strafe"
 
-#: cup/static/cup/js/secretariat.js:316
+#: cup/static/cup/js/secretariat.js:354
 msgid "Stop clock"
 msgstr "Uhr stoppen"
 
-#: cup/static/cup/js/secretariat.js:317
+#: cup/static/cup/js/secretariat.js:355
 msgid "Start clock"
 msgstr "Uhr starten"
 
-#: cup/static/cup/js/secretariat.js:323
+#: cup/static/cup/js/secretariat.js:361
 msgid "End period %(n)s?"
 msgstr "%(n)s. Abschnitt beenden?"
 
-#: cup/static/cup/js/secretariat.js:323
+#: cup/static/cup/js/secretariat.js:361
 msgid "End period"
 msgstr "Abschnitt beenden"
 
-#: cup/static/cup/js/secretariat.js:327
+#: cup/static/cup/js/secretariat.js:365
 msgid "Tied: start overtime?"
 msgstr "Unentschieden: Verlängerung starten?"
 
-#: cup/static/cup/js/secretariat.js:331
+#: cup/static/cup/js/secretariat.js:369
 msgid "Still tied: go to shootout?"
 msgstr "Weiter unentschieden: zum Penaltyschießen?"
 
-#: cup/static/cup/js/secretariat.js:335
+#: cup/static/cup/js/secretariat.js:373
 msgid "A playoff game can't end in a tie."
 msgstr "Ein Playoff-Spiel kann nicht unentschieden enden."
 
-#: cup/static/cup/js/secretariat.js:336
+#: cup/static/cup/js/secretariat.js:374
 msgid "End the game %(score)s and confirm the result?"
 msgstr "Spiel beim Stand von %(score)s beenden und Ergebnis bestätigen?"
 
-#: cup/static/cup/js/secretariat.js:337
+#: cup/static/cup/js/secretariat.js:375
 msgid "End game"
 msgstr "Spiel beenden"
 
-#: cup/static/cup/js/secretariat.js:337
+#: cup/static/cup/js/secretariat.js:375
 msgid "confirms the result"
 msgstr "bestätigt das Ergebnis"

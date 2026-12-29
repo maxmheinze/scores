@@ -8,7 +8,7 @@ from .. import clock, policies
 from ..engine.penalties import PENALTY_REASONS, PENALTY_TYPES, penalty_types
 from ..models import Game, GameEvent, Person, TeamPlayer
 from .gamelog import record
-from .present import auto_stop_clock, clock_limit, game_clock, game_seconds, penalty_state
+from .present import auto_stop_clock, clock_limit, format_summary, game_clock, game_seconds, penalty_state
 from .state import compute_score, refresh, update_strengths
 from django.utils.translation import gettext as _
 
@@ -139,8 +139,10 @@ def _add_event(game: Game, user, data: dict, now) -> dict:
                       period=game.period if game.phase == "reg" else None, phase=game.phase, created_by=user,
                       player=_person_for(team_id, data.get("player")))
     if event.kind == GameEvent.GOAL:
-        event.assist = _person_for(team_id, data.get("assist"))
-        event.assist_state = "assisted" if event.assist else (data.get("assist_state") or "unknown")
+        event.penalty_shot = bool(data.get("penalty_shot")) and game.phase != "so"
+        event.assist = None if event.penalty_shot else _person_for(team_id, data.get("assist"))
+        event.assist_state = "assisted" if event.assist else (
+            "none" if event.penalty_shot else data.get("assist_state") or "unknown")
         if event.assist and event.assist == event.player:
             raise ActionError(_("Scorer and assist must differ"))
     else:
@@ -180,7 +182,7 @@ def state_json(game: Game, user) -> dict:
             "uuid": e.uuid, "kind": e.kind, "team": e.team_id, "clock": e.clock, "phase": e.phase,
             "player": e.player.full_name if e.player else None, "assist": e.assist.full_name if e.assist else None,
             "assist_state": e.assist_state, "strength": e.strength, "penalty_type": e.penalty_type,
-            "penalty_reason": e.penalty_reason,
+            "penalty_reason": e.penalty_reason, "penalty_shot": e.penalty_shot,
         })
     reopen_until = None
     if game.status == Game.FINISHED and game.ended_at:
@@ -197,6 +199,8 @@ def state_json(game: Game, user) -> dict:
         "rules": {"periods": rules.periods, "period_seconds": rules.period_seconds,
                   "ot_seconds": rules.overtime_minutes * 60, "overtime": rules.overtime, "shootout": rules.shootout,
                   "effective_time": rules.effective_time},
+        "format": format_summary(game),
+        "track_players": game.tournament.stats_mode == game.tournament.STATS_GAMES,
         "penalty_types": penalty_types(_lang(), rules.minor_minutes, rules.major_minutes, rules.personal_minutes),
         "is_playoff": bool(game.matchup_id),
         "events": events,

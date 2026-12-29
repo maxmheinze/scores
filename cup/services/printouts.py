@@ -419,7 +419,8 @@ def events_csv(t: Tournament) -> bytes:
             r = rules_cache.setdefault(e.game_id, e.game.rules)
             rows.append([
                 e.game.code, str(phases.get(e.phase, e.phase)), e.clock or "", e.team.display_name if e.team else "",
-                _("Goal") if e.kind == GameEvent.GOAL else _("Penalty"),
+                (f"{_('Goal')} ({_('Penalty shot')})" if e.penalty_shot else _("Goal"))
+                if e.kind == GameEvent.GOAL else _("Penalty"),
                 e.player.full_name if e.player else "", numbers.get((e.team_id, e.player_id), "") if e.player else "",
                 e.assist.full_name if e.assist else "",
                 penalty_label(e.penalty_type, lang, r.minor_minutes, r.major_minutes, r.personal_minutes)

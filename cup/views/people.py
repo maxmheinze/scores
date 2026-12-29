@@ -231,7 +231,12 @@ def person_edit(request, pk=None):
 def merge_people(keep: Person, other: Person) -> None:
     """Move everything from `other` to `keep` and delete `other` (duplicate clean-up)."""
     for tp in TeamPlayer.objects.filter(person=other):
-        if TeamPlayer.objects.filter(team=tp.team, person=keep).exists():
+        mine = TeamPlayer.objects.filter(team=tp.team, person=keep).first()
+        if mine:
+            for field in ("total_goals", "total_assists", "total_pim"):
+                if getattr(tp, field) is not None:
+                    setattr(mine, field, (getattr(mine, field) or 0) + getattr(tp, field))
+            mine.save()
             tp.delete()
         else:
             tp.person = keep
@@ -420,7 +425,7 @@ def team_players(request, pk):
                 messages.success(request, _("Saved."))
             elif action == "remove":
                 tp = get_object_or_404(TeamPlayer, pk=request.POST.get("entry"), team=team)
-                if GameEvent.objects.filter(Q(player=tp.person) | Q(assist=tp.person), team=team,
+                if tp.has_totals or GameEvent.objects.filter(Q(player=tp.person) | Q(assist=tp.person), team=team,
                                             deleted_at__isnull=True).exists():
                     messages.error(request, _("This player already has goals or penalties in this tournament."))
                 else:

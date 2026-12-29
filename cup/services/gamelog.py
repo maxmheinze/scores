@@ -77,6 +77,8 @@ def describe_event(event: GameEvent | None, kind: str, game: Game, numbers: dict
     if kind == GameEvent.GOAL:
         if event.assist:
             parts[-1] += f" ({who(event.assist)})"
+        if event.penalty_shot:
+            parts.append(_("Penalty shot"))
     else:
         lang = 1 if (get_language() or "en").startswith("de") else 0
         r = game.rules

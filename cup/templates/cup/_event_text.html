@@ -1,7 +1,7 @@
 {% load i18n cup %}<div class="ev">
   {% if e.kind == 'goal' %}<span class="ev-mark" title="{% translate "Goal" %}">{% include "cup/_icon_goal.html" %}</span>{% avatar e.player %}
   <div class="ev-body">
-    <div class="ev-line"><strong>{% if e.player %}<a class="plink" href="{% url 'player' e.player.pk %}">{% if full_names %}{{ e.player.full_name }}{% else %}{{ e.player.public_name }}{% endif %}</a>{% else %}{% translate "Unknown" %}{% endif %}</strong>{% if e.strength %}<span class="tag">{{ e.strength|upper }}</span>{% endif %}</div>
+    <div class="ev-line"><strong>{% if e.player %}<a class="plink" href="{% url 'player' e.player.pk %}">{% if full_names %}{{ e.player.full_name }}{% else %}{{ e.player.public_name }}{% endif %}</a>{% else %}{% translate "Unknown" %}{% endif %}</strong>{% if e.strength %}<span class="tag">{{ e.strength|upper }}</span>{% endif %}{% if e.penalty_shot %}<span class="tag">{% translate "Penalty shot" %}</span>{% endif %}</div>
     {% if e.assist %}<div class="muted small"><a class="plink" href="{% url 'player' e.assist.pk %}">{% if full_names %}{{ e.assist.full_name }}{% else %}{{ e.assist.public_name }}{% endif %}</a></div>{% endif %}
   </div>
   {% else %}<span class="ev-mark ev-pen" title="{% translate "Penalty" %}">{% include "cup/_icon_whistle.html" %}</span>{% if e.player %}{% avatar e.player %}{% endif %}

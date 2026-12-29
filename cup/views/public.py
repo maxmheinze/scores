@@ -7,7 +7,8 @@ from django.utils.translation import gettext as _
 
 from .. import clock, policies
 from ..models import Club, Game, Person, Team, TeamPlayer, Tournament, User
-from ..services.present import current_tournament, game_card, player_stats, schedule
+from ..services.present import (STATS, blank_line, current_tournament, format_summary, game_card, player_stats,
+                                recorded_stats, schedule)
 from ..services.predictions import game_chances, playoff_chances
 from ..services.state import TournamentState, group_tiebreakers
 
@@ -229,9 +230,9 @@ def _tree_order(rounds: list[list[dict]]) -> list[list[dict]]:
 
 def stats(request, slug):
     t = get_tournament(request, slug)
-    lines = player_stats(Q(game__tournament=t), t.effective_rules)
+    lines = player_stats(Q(tournament=t), t.effective_rules)
     ctx = tournament_context(request, t, "stats")
-    ctx.update(lines=lines, full_names=policies.can_see_full_names(request.user),
+    ctx.update(lines=lines, recorded=recorded_stats(t), full_names=policies.can_see_full_names(request.user),
                defense=defense_table(TournamentState(t)))
     return render(request, "cup/stats.html", ctx)
 
@@ -271,6 +272,8 @@ def game_detail(request, pk):
                   .order_by("phase", "seconds", "created_at"))
     timed = [e for e in events if e.seconds is not None or e.phase == "so"]
     untimed = [e for e in events if e.seconds is None and e.phase != "so"]
+    if t.stats_mode != Tournament.STATS_GAMES and not any(e.player_id or e.assist_id or e.clock for e in events):
+        timed = untimed = []  # nothing but goals by "unknown": the score says it all
     lineups = []
     for side in (card.home, card.away):
         if side.team:
@@ -282,7 +285,7 @@ def game_detail(request, pk):
         chances = game_chances(card.home.team, card.away.team,
                                ties=not game.matchup_id and not (rules.overtime or rules.shootout))
     ctx = tournament_context(request, t, "games")
-    ctx.update(card=card, game=game, timed=timed, untimed=untimed, lineups=lineups, chances=chances,
+    ctx.update(card=card, game=game, game_format=format_summary(game), timed=timed, untimed=untimed, lineups=lineups, chances=chances,
                full_names=policies.can_see_full_names(request.user),
                can_secretariat=policies.can_run_secretariat(request.user, game),
                can_log=policies.can_see_log(request.user, game),
@@ -320,8 +323,9 @@ def team_detail(request, pk):
     state = TournamentState(t)
     cards = [game_card(state, g) for g in state.games]
     games_ = [c for c in cards if team.id in c.involved]
-    lines = {line.person.id: line for line in player_stats(Q(game__tournament=t, team=team), t.effective_rules)}
-    players = [(tp, lines.get(tp.person_id)) for tp in team.players.select_related("person")]
+    lines = {line.person.id: line for line in player_stats(Q(pk=team.pk), t.effective_rules)}
+    recorded = recorded_stats(t)
+    players = [(tp, lines.get(tp.person_id) or blank_line(tp.person, team, recorded)) for tp in team.players.select_related("person")]
     ctx = tournament_context(request, t, "teams")
     ctx.update(team=team, cards=games_, players=players, full_names=policies.can_see_full_names(request.user),
                can_edit=policies.can_manage_team(request.user, team),
@@ -337,7 +341,7 @@ def club_detail(request, slug):
         state = TournamentState(team.tournament)
         place = next((p for p, tm, _ in state.final_ranking if tm.id == team.id), None)
         history.append((team, place))
-    lines = player_stats(Q(team__club=club, game__tournament__published=True))
+    lines = player_stats(Q(club=club, tournament__published=True))
     members = club.memberships.filter(until__isnull=True).select_related("person")
     return render(request, "cup/club.html", {
         "club": club, "history": history, "lines": lines[:30], "members": members, "now": clock.now(),
@@ -365,7 +369,8 @@ def player_detail(request, pk):
         goals = [e for e in mine if e.kind == GameEvent.GOAL and e.player_id == person.id]
         state = TournamentState(t)
         place = next((p for p, tm, _fin in state.final_ranking if tm.id == team.id), None)
-        rows.append({
+        recorded = recorded_stats(t)
+        row = {
             "team": team, "t": t, "entry": entries.get(team.id), "place": place,
             "gp": sum(1 for g in state.games if g.is_final and team.id in (g.home_team_id, g.away_team_id)),
             "goals": len(goals),
@@ -374,10 +379,23 @@ def player_detail(request, pk):
             "shg": sum(1 for e in goals if e.strength == "sh"),
             "pim": sum(penalty_minutes(e.penalty_type, rules.minor_minutes, rules.major_minutes, rules.personal_minutes)
                        for e in mine if e.kind == GameEvent.PENALTY and e.player_id == person.id),
-        })
-    for r in rows:
-        r["points"] = r["goals"] + r["assists"]
-    total = {k: sum(r[k] for r in rows) for k in ("gp", "goals", "assists", "points", "ppg", "shg", "pim")}
+        }
+        if t.stats_mode != Tournament.STATS_GAMES:  # nothing per game: the entered totals, or a dash
+            entry = entries.get(team.id)
+            row |= {"ppg": None, "shg": None}
+            row |= {s: ((getattr(entry, f"total_{s}", None) or 0) if s in recorded else None) for s in STATS}
+        row["points"] = (None if row["goals"] is None and row["assists"] is None
+                         else (row["goals"] or 0) + (row["assists"] or 0))
+        row["tracked"] = bool(recorded)
+        rows.append(row)
+
+    def add_up(key):
+        values = [r[key] for r in rows if r[key] is not None]
+        return sum(values) if values or not rows else None
+
+    total = {k: add_up(k) for k in ("gp", "goals", "assists", "points", "ppg", "shg", "pim")}
+    total["gp_stats"] = sum(r["gp"] for r in rows if r["tracked"])
+    total["untracked"] = any(not r["tracked"] for r in rows)
     clubs = []
     for r in reversed(rows):
         if r["team"].club not in clubs:

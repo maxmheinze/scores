@@ -8,7 +8,7 @@
       {% if f.name == 'published' or f.name == 'secretariat_by_players' %}
         <div class="form-check mb-2">{{ f }}<label class="form-check-label text-reset" for="{{ f.id_for_label }}">{{ f.label }}</label>{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}</div>
       {% else %}
-        <div class="mb-2"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>
+        <div class="mb-2"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}{% if f.name == 'stats_mode' and t.stats_mode == 'totals' %}<a class="btn btn-ghost btn-sm mt-2" href="{% url 'manage_totals' t.slug %}"><i class="bi bi-pencil"></i> {% translate "Enter totals" %}</a>{% endif %}</div>
       {% endif %}
     {% endfor %}
     <h3>{% translate "Tie-breakers" %}</h3>

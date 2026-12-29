@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, render
 from .. import clock, policies
 from ..models import Source, TeamPlayer, Tournament
 from ..services.predictions import game_odds, group_odds, playoff_chances
-from ..services.present import current_tournament, game_card, next_games, player_stats
+from ..services.present import current_tournament, game_card, next_games, player_stats, recorded_stats
 from ..services.state import TournamentState
 
 
@@ -70,10 +70,11 @@ def my_team(request):
         if p:
             next_odds = p[0] if nxt.home.team == team else p[1]
 
-    lines = player_stats(Q(game__tournament=t, team=team), t.effective_rules)
+    lines = player_stats(Q(pk=team.pk), t.effective_rules)
     ctx.update(
         state=state, next=nxt, duty=duty, remaining=remaining, table=table, my_odds=my_odds,
-        next_odds=next_odds, path=path, possible=possible, scorers=lines[:5],
+        next_odds=next_odds, path=path, possible=possible,
+        scorers=lines[:5], has_stats=bool(recorded_stats(t)),
         players=team.players.select_related("person"), is_official=policies.official_team(request.user, t) == team,
         final=[x for x in state.final_ranking if x[1] == team],
     )

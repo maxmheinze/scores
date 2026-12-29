@@ -23,6 +23,7 @@ from ..models import (AuditLog, Bracket, Club, Game, GameEvent, Group, GroupSlot
                       TeamPlayer, Tournament, User)
 from ..services import builder
 from ..services.gamelog import record, record_edit, snapshot
+from ..services.present import STATS
 from ..services.state import TournamentState, compute_score, refresh, update_strengths
 from .public import bracket_view, playoff_tables
 from django.utils.translation import gettext as _, gettext_lazy, ngettext
@@ -115,6 +116,49 @@ def basics(request, slug):
     return render(request, "cup/manage/basics.html", ctx_for(
         t, "basics", form=form, rules_form=rules_form, tb_rows=tb_rows, tb_choices=tiebreaker_choices(),
         **_cup_admin_choices(t)))
+
+
+@admin_required
+def totals(request, slug):
+    """Goals, assists and penalty minutes per player for a cup without statistics per game."""
+    t = get_object_or_404(Tournament, slug=slug)
+    if t.stats_mode != Tournament.STATS_TOTALS:
+        messages.error(request, _('Set the player statistics to "Only totals per player" first.'))
+        return redirect("manage_basics", t.slug)
+    entries = list(TeamPlayer.objects.filter(team__tournament=t).select_related("person", "team__club"))
+    if request.method == "POST":
+        with transaction.atomic():
+            changed = 0
+            for tp in entries:
+                before = [getattr(tp, f"total_{s}") for s in STATS]
+                for s in STATS:
+                    value = request.POST.get(f"{s}_{tp.pk}")
+                    if value is not None:  # a player added in the meantime isn't on the page
+                        value = value.strip()
+                        number = int(value) if value.isdecimal() and len(value) <= 3 else None
+                        if value and number is None:
+                            messages.error(request, _("%(person)s: please enter whole numbers up to 999.") % {
+                                "person": tp.person})
+                            continue
+                        setattr(tp, f"total_{s}", number)
+                if before != [getattr(tp, f"total_{s}") for s in STATS]:
+                    tp.save(update_fields=[f"total_{s}" for s in STATS])
+                    changed += 1
+            if changed:
+                AuditLog.objects.create(tournament=t, user=request.user, action="stat_totals", detail={"players": changed})
+                t.bump()
+        messages.success(request, _("Saved."))
+        return redirect("manage_totals", t.slug)
+    by_team: dict = {}
+    for tp in entries:
+        by_team.setdefault(tp.team_id, []).append(tp)
+    goals = {}
+    for g in Game.objects.filter(tournament=t, status=Game.FINISHED, home_score__isnull=False):
+        for team_id, n in ((g.home_team_id, g.home_score), (g.away_team_id, g.away_score)):
+            goals[team_id] = goals.get(team_id, 0) + (n or 0)
+    rows = [(team, by_team.get(team.pk, []), sum(tp.total_goals or 0 for tp in by_team.get(team.pk, [])),
+             goals.get(team.pk, 0)) for team in t.teams.select_related("club")]
+    return render(request, "cup/manage/totals.html", ctx_for(t, "basics", rows=rows))
 
 
 def _cup_admin_choices(t) -> dict:
@@ -692,6 +736,8 @@ def game_edit(request, pk):
             elif action == "add_event":
                 _fix_teams(game)
                 kind = P.get("kind")
+                penalty_shot = kind == "goal" and bool(P.get("penalty_shot")) and P.get("phase") != "so"
+                assist = None if penalty_shot else P.get("assist") or None
                 team_id = int(P.get("team"))
                 seconds = None
                 if P.get("minute"):
@@ -700,8 +746,9 @@ def game_edit(request, pk):
                 event = GameEvent.objects.create(
                     uuid=str(uuid4()), game=game, kind=kind, team_id=team_id, seconds=seconds,
                     phase=P.get("phase") or "reg", source="manual", created_by=request.user,
-                    player_id=P.get("player") or None, assist_id=P.get("assist") or None,
-                    assist_state="assisted" if P.get("assist") else (P.get("assist_state") or "unknown"),
+                    player_id=P.get("player") or None, assist_id=assist,
+                    assist_state="assisted" if assist else "none" if penalty_shot else P.get("assist_state") or "unknown",
+                    penalty_shot=penalty_shot,
                     penalty_type=P.get("penalty_type", "") if kind == "penalty" else "",
                     penalty_reason=P.get("reason", "") if kind == "penalty" else "")
                 update_strengths(game)

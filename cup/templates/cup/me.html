@@ -56,7 +56,7 @@
 </ul></div>
 {% elif possible %}
 <h2>{% translate "Playoff paths" %}</h2>
-<div class="card-app"><ul class="list">{% for rank, m in possible %}<li><span class="grow">{% blocktranslate with r=rank %}If you finish {{ r }}.{% endblocktranslate %}</span><span>{{ m.bracket.name }} · {{ m.code }}</span></li>{% endfor %}</ul></div>
+<div class="card-app"><ul class="list">{% for rank, m in possible %}<li><span class="grow">{% blocktranslate with r=rank|ordinal %}If you finish {{ r }}{% endblocktranslate %}</span><span>{{ m.bracket.name }} · {{ m.code }}</span></li>{% endfor %}</ul></div>
 {% endif %}
 
 {% if remaining|length > 1 %}
@@ -65,10 +65,10 @@
 {% endif %}
 
 <div class="row g-3 mt-1">
-  <div class="col-md-6">
+  {% if has_stats %}<div class="col-md-6">
     <h2>{% translate "Top scorers" %}</h2>
-    <div class="card-app"><ul class="list">{% for line in scorers %}<li><a class="grow plink" href="{% url 'player' line.person.pk %}">{{ line.person.full_name }}</a><span class="fw-bold">{{ line.goals }}+{{ line.assists }}</span></li>{% empty %}<li class="muted">{% translate "No goals yet." %}</li>{% endfor %}</ul></div>
-  </div>
+    <div class="card-app"><ul class="list">{% for line in scorers %}<li><a class="grow plink" href="{% url 'player' line.person.pk %}">{{ line.person.full_name }}</a><span class="fw-bold">{{ line.goals|default:0 }}+{{ line.assists|default:0 }}</span></li>{% empty %}<li class="muted">{% translate "No goals yet." %}</li>{% endfor %}</ul></div>
+  </div>{% endif %}
   <div class="col-md-6">
     <h2>{% translate "Players" %}</h2>
     <div class="card-app"><ul class="list">{% for tp in players %}<li><span class="num">{{ tp.number|default:"" }}</span><a class="grow plink" href="{% url 'player' tp.person.pk %}">{{ tp.person.full_name }}</a><span class="muted small">{{ tp.note }}</span></li>{% empty %}<li class="muted">{% translate "No players listed yet." %}</li>{% endfor %}</ul></div>

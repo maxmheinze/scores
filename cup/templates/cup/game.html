@@ -31,6 +31,7 @@
   </div>
   {% if finalizer %}<div class="tile-foot"><span><i class="bi bi-check-circle"></i> {% translate "Result confirmed by" %}: {{ finalizer }}</span></div>{% endif %}
 </div>
+{% include "cup/_format.html" %}
 {% if can_secretariat %}
 <div class="d-grid mt-3"><a class="btn btn-yellow btn-lg" href="{% url 'secretariat' game.pk %}"><i class="bi bi-stopwatch"></i> {% if game.status == 'scheduled' %}{% translate "Open match secretariat" %}{% else %}{% translate "Match secretariat" %}{% endif %}</a></div>
 {% endif %}

@@ -1,0 +1,22 @@
+{% extends "cup/base.html" %}{% load i18n static cup %}
+{% block content %}
+<div class="back-row"><a class="btn btn-ghost btn-back" href="{% url 'manage_basics' t.slug %}"><i class="bi bi-arrow-left"></i> {% translate "Back to basics" %}</a><a class="btn btn-ghost btn-back ms-auto" href="{% url 'stats' t.slug %}"><i class="bi bi-eye"></i> {% translate "Public view" %}</a></div>
+{% include "cup/manage/_steps.html" with no_back=1 %}
+<h2 class="mt-0">{% translate "Totals per player" %}</h2>
+<p class="helptext">{% translate "Empty fields count as 0. A column without any entry in the whole cup counts as not recorded and is shown as a dash." %}</p>
+<form method="post" data-track-changes>{% csrf_token %}
+  {% for team, players, entered, scored in rows %}
+  <div class="card-app mb-3">
+    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">{% logo team size='sm' %}<strong>{{ team.display_name }}</strong><span class="muted small">{% blocktranslate with a=entered b=scored %}{{ a }} goals entered, {{ b }} scored in the games{% endblocktranslate %}</span><a class="small ms-auto" href="{% url 'team_players' team.pk %}"><i class="bi bi-pencil"></i> {% translate "Edit players" %}</a></div>
+    {% if players %}<table class="totals"><thead><tr><th>{% translate "Player" %}</th><th>{% translate "Goals" %}</th><th>{% translate "Assists" %}</th><th>{% translate "PIM" %}</th></tr></thead>
+    <tbody>{% for tp in players %}<tr><td>{{ tp.person.full_name }}</td>
+      <td><input class="form-control form-control-sm" inputmode="numeric" maxlength="3" name="goals_{{ tp.pk }}" value="{{ tp.total_goals|default_if_none:'' }}" aria-label="{% translate 'Goals' %}: {{ tp.person.full_name }}"></td>
+      <td><input class="form-control form-control-sm" inputmode="numeric" maxlength="3" name="assists_{{ tp.pk }}" value="{{ tp.total_assists|default_if_none:'' }}" aria-label="{% translate 'Assists' %}: {{ tp.person.full_name }}"></td>
+      <td><input class="form-control form-control-sm" inputmode="numeric" maxlength="3" name="pim_{{ tp.pk }}" value="{{ tp.total_pim|default_if_none:'' }}" aria-label="{% translate 'PIM' %}: {{ tp.person.full_name }}"></td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="muted mb-0">{% translate "No players listed yet." %}</p>{% endif %}
+  </div>
+  {% endfor %}
+  <button class="btn btn-yellow">{% translate "Save" %}</button>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'cup/js/builder.js' %}"></script>{% endblock %}
