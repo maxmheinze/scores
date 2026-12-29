@@ -39,14 +39,15 @@
     {% endfor %}
   </ul>
   {% if count %}
-  <h3>{% translate "Locker rooms" %}</h3>
-  <p class="helptext">{% translate "Both numbers are shown to all players of the team on My Team. Teams can share a locker room." %}</p>
+  <h3>{% translate "Locker rooms and rink setup" %}</h3>
+  <p class="helptext">{% translate "Shown to the whole team on My Team. Teams can share a locker room. The setup task disappears 5 minutes before the first game of the cup." %}</p>
   <div class="locker-grid">
-    <span></span><span class="small-caps">{% translate "Women" %}</span><span class="small-caps">{% translate "Men" %}</span>
+    <span></span><span class="small-caps">{% translate "Women" %}</span><span class="small-caps">{% translate "Men" %}</span><span class="small-caps task-head">{% translate "Setup task" %}</span>
     {% for club, team, hint in clubs %}{% if team %}
     <span class="fw-semibold">{{ team.display_name }}</span>
     <input class="form-control form-control-sm" name="locker_women_{{ club.id }}" value="{{ team.locker_women }}" maxlength="20" aria-label="{{ team.display_name }}: {% translate 'Locker room women' %}">
     <input class="form-control form-control-sm" name="locker_men_{{ club.id }}" value="{{ team.locker_men }}" maxlength="20" aria-label="{{ team.display_name }}: {% translate 'Locker room men' %}">
+    <textarea class="form-control form-control-sm" name="setup_task_{{ club.id }}" rows="1" maxlength="500" placeholder="{% translate 'Setup task' %}" aria-label="{{ team.display_name }}: {% translate 'Setup task' %}">{{ team.setup_task }}</textarea>
     {% endif %}{% endfor %}
   </div>
   {% endif %}

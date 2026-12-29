@@ -166,6 +166,37 @@ def test_locker_rooms_per_team_are_shown_to_all_its_players(client, demo, admin)
             assert shown == [f"Locker room {x}" for x in reversed(numbers) if x], (tm, person)
 
 
+def test_setup_task_per_team_until_five_minutes_before_the_first_game(client, demo, admin, monkeypatch):
+    client.force_login(admin)
+    url = reverse("manage_teams", args=[demo.slug])
+    teams = list(demo.teams.all())
+    data = {"club": [tm.club_id for tm in teams]}
+    people = []
+    for n, tm in enumerate(teams[:3]):
+        data[f"setup_task_{tm.club_id}"] = ["Rink 1:\r\nboards & goals ", "Tape the lines", ""][n]
+        entry = tm.players.select_related("person").first()
+        user = entry.person.user or User.objects.create_user(email=f"s{n}@example.invalid", password="x-pass-123")
+        Person.objects.filter(pk=entry.person_id).update(user=user)
+        people.append(user)
+    assert client.post(url, data).status_code == 302
+    assert "boards &amp; goals</textarea>" in client.get(url).content.decode()
+
+    def shown(user, now):
+        monkeypatch.setattr("cup.clock.now", lambda: now)
+        client.force_login(user)
+        html = client.get(reverse("my_team") + f"?t={demo.slug}").content.decode()
+        return html.split('<div class="task">')[1].split("</div>")[0] if '<div class="task">' in html else None
+
+    first = demo.games.exclude(start=None).earliest("start").start
+    before = first - timedelta(minutes=5, seconds=1)
+    assert [shown(u, before) for u in people] == ["Rink 1:<br>boards &amp; goals", "Tape the lines", None]
+    assert [shown(u, first - timedelta(minutes=5)) for u in people] == [None] * 3
+    # without a schedule: until the day of the cup is over
+    demo.games.update(start=None)
+    assert shown(people[1], first) == "Tape the lines"
+    assert shown(people[1], first + timedelta(days=1)) is None
+
+
 # --- reopening and log --------------------------------------------------------------------------
 
 

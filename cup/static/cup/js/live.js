@@ -26,6 +26,9 @@
     document.querySelectorAll("[data-countdown]").forEach((el) => {
       el.textContent = formatCountdown(Date.parse(el.dataset.countdown) - now());
     });
+    document.querySelectorAll("[data-hide-at]").forEach((el) => {
+      el.hidden = now() >= Date.parse(el.dataset.hideAt);
+    });
     document.querySelectorAll("[data-clock]").forEach((el) => {
       let s = parseInt(el.dataset.clock, 10);
       if (el.dataset.running === "1") s += Math.max(0, Math.floor((now() - Date.parse(el.dataset.clockAt)) / 1000));

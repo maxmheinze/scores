@@ -97,6 +97,7 @@ class Team(models.Model):
     pot = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Pot for the group draw (1 = strongest)")
     locker_men = models.CharField(max_length=20, blank=True)  # teams may share a locker room
     locker_women = models.CharField(max_length=20, blank=True)
+    setup_task = models.CharField(max_length=500, blank=True)  # before the first game, e.g. setting up a rink
     legacy_id = models.IntegerField(null=True, blank=True)
 
     class Meta:

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:35+0100\n"
+"POT-Creation-Date: 2026-12-29 22:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -314,7 +314,7 @@ msgstr "Ja"
 msgid "No"
 msgstr "Nein"
 
-#: cup/forms.py:93 cup/templates/cup/manage/teams.html:74
+#: cup/forms.py:93 cup/templates/cup/manage/teams.html:75
 msgid "Short name"
 msgstr "Kurzname"
 
@@ -435,86 +435,86 @@ msgstr "Nur Gesamtwerte pro Spieler:in"
 msgid "No statistics"
 msgstr "Keine Statistik"
 
-#: cup/models/tournaments.py:167
+#: cup/models/tournaments.py:168
 msgid "Groups (round robin)"
 msgstr "Gruppen (Jeder gegen jeden)"
 
-#: cup/models/tournaments.py:167
+#: cup/models/tournaments.py:168
 msgid "Playoff (brackets)"
 msgstr "Playoff (Turnierbäume)"
 
-#: cup/models/tournaments.py:183
+#: cup/models/tournaments.py:184
 msgid "Single round robin"
 msgstr "Einfache Runde"
 
-#: cup/models/tournaments.py:183
+#: cup/models/tournaments.py:184
 msgid "Double round robin"
 msgstr "Doppelte Runde"
 
-#: cup/models/tournaments.py:184
+#: cup/models/tournaments.py:185
 msgid "Partial round robin"
 msgstr "Teilrunde (nicht jeder gegen jeden)"
 
-#: cup/models/tournaments.py:184
+#: cup/models/tournaments.py:185
 msgid "Manual"
 msgstr "Manuell"
 
-#: cup/models/tournaments.py:194 cup/templates/cup/manage/teams.html:17
+#: cup/models/tournaments.py:195 cup/templates/cup/manage/teams.html:17
 msgid "Seeds"
 msgstr "Setzung"
 
-#: cup/models/tournaments.py:194 cup/templates/cup/manage/groups.html:62
+#: cup/models/tournaments.py:195 cup/templates/cup/manage/groups.html:62
 msgid "Pots"
 msgstr "Töpfe"
 
-#: cup/models/tournaments.py:283
+#: cup/models/tournaments.py:284
 #, python-format
 msgid "W %(code)s"
 msgstr "S %(code)s"
 
-#: cup/models/tournaments.py:285
+#: cup/models/tournaments.py:286
 #, python-format
 msgid "L %(code)s"
 msgstr "V %(code)s"
 
-#: cup/models/tournaments.py:374
+#: cup/models/tournaments.py:375
 msgid "Scheduled"
 msgstr "Geplant"
 
-#: cup/models/tournaments.py:374 cup/templates/cup/standings.html:8
+#: cup/models/tournaments.py:375 cup/templates/cup/standings.html:8
 msgid "Live"
 msgstr "Live"
 
-#: cup/models/tournaments.py:374
+#: cup/models/tournaments.py:375
 msgid "Finished"
 msgstr "Beendet"
 
-#: cup/models/tournaments.py:374
+#: cup/models/tournaments.py:375
 msgid "Not needed"
 msgstr "Nicht nötig"
 
-#: cup/models/tournaments.py:375 cup/models/tournaments.py:376
+#: cup/models/tournaments.py:376 cup/models/tournaments.py:377
 #: cup/services/printouts.py:231 cup/templates/cup/manage/game.html:45
 msgid "Regulation"
 msgstr "Reguläre Spielzeit"
 
-#: cup/models/tournaments.py:375 cup/models/tournaments.py:376
+#: cup/models/tournaments.py:376 cup/models/tournaments.py:377
 #: cup/services/printouts.py:231 cup/templates/cup/board.html:29
 #: cup/templates/cup/manage/game.html:45
 msgid "Overtime"
 msgstr "Verlängerung"
 
-#: cup/models/tournaments.py:375 cup/models/tournaments.py:376
+#: cup/models/tournaments.py:376 cup/models/tournaments.py:377
 #: cup/services/printouts.py:232 cup/templates/cup/board.html:29
 #: cup/templates/cup/game.html:18 cup/templates/cup/manage/game.html:45
 msgid "Shootout"
 msgstr "Penaltyschießen"
 
-#: cup/models/tournaments.py:375
+#: cup/models/tournaments.py:376
 msgid "Forfeit"
 msgstr "Strafverifizierung"
 
-#: cup/models/tournaments.py:396 cup/services/gamelog.py:94
+#: cup/models/tournaments.py:397 cup/services/gamelog.py:94
 #: cup/services/gamelog.py:96 cup/services/printouts.py:87
 #: cup/services/printouts.py:218 cup/services/printouts.py:392
 #: cup/templates/cup/manage/game.html:14
@@ -522,7 +522,7 @@ msgstr "Strafverifizierung"
 msgid "Home"
 msgstr "Heim"
 
-#: cup/models/tournaments.py:396 cup/services/gamelog.py:94
+#: cup/models/tournaments.py:397 cup/services/gamelog.py:94
 #: cup/services/gamelog.py:96 cup/services/printouts.py:87
 #: cup/services/printouts.py:218 cup/services/printouts.py:392
 #: cup/templates/cup/manage/game.html:15
@@ -530,38 +530,38 @@ msgstr "Heim"
 msgid "Away"
 msgstr "Gast"
 
-#: cup/models/tournaments.py:461
+#: cup/models/tournaments.py:462
 #, python-format
 msgid "Group %(name)s"
 msgstr "Gruppe %(name)s"
 
-#: cup/models/tournaments.py:466 cup/templates/cup/_bracket.html:22
+#: cup/models/tournaments.py:467 cup/templates/cup/_bracket.html:22
 #, python-format
 msgid "Game %(n)s"
 msgstr "Spiel %(n)s"
 
-#: cup/models/tournaments.py:473 cup/services/gamelog.py:66
+#: cup/models/tournaments.py:474 cup/services/gamelog.py:66
 #: cup/services/printouts.py:248 cup/services/printouts.py:422
 #: cup/templates/cup/_event_text.html:2 cup/templates/cup/manage/game.html:40
 msgid "Goal"
 msgstr "Tor"
 
-#: cup/models/tournaments.py:473 cup/services/gamelog.py:66
+#: cup/models/tournaments.py:474 cup/services/gamelog.py:66
 #: cup/services/printouts.py:248 cup/services/printouts.py:411
 #: cup/services/printouts.py:423 cup/templates/cup/_event_text.html:7
 #: cup/templates/cup/manage/game.html:40 cup/templates/cup/manage/game.html:46
 msgid "Penalty"
 msgstr "Strafe"
 
-#: cup/models/tournaments.py:474
+#: cup/models/tournaments.py:475
 msgid "Assisted"
 msgstr "Mit Assist"
 
-#: cup/models/tournaments.py:474
+#: cup/models/tournaments.py:475
 msgid "Unassisted"
 msgstr "Ohne Assist"
 
-#: cup/models/tournaments.py:474 cup/services/gamelog.py:72
+#: cup/models/tournaments.py:475 cup/services/gamelog.py:72
 #: cup/templates/cup/_event_text.html:4
 msgid "Unknown"
 msgstr "Unbekannt"
@@ -1212,7 +1212,7 @@ msgstr "Benutzername"
 #: cup/templates/cup/manage/groups.html:58
 #: cup/templates/cup/manage/person.html:20
 #: cup/templates/cup/manage/playoffs.html:69
-#: cup/templates/cup/manage/teams.html:53
+#: cup/templates/cup/manage/teams.html:54
 #: cup/templates/cup/manage/totals.html:19
 msgid "Save"
 msgstr "Speichern"
@@ -1272,7 +1272,7 @@ msgstr "Alle Serien"
 msgid "Weights for each club's most recent cups"
 msgstr "Gewichte für die letzten Cups jedes Clubs"
 
-#: cup/templates/cup/alltime.html:25 cup/templates/cup/manage/teams.html:61
+#: cup/templates/cup/alltime.html:25 cup/templates/cup/manage/teams.html:62
 msgid "Count playoff games"
 msgstr "Playoff-Spiele mitzählen"
 
@@ -1284,7 +1284,7 @@ msgstr "Anwenden"
 msgid "Separate with spaces, e.g. 50 30 20: the most recent cup of each club weighs 50, the one before 30, the one before that 20; older cups do not count. The numbers are scaled to 100 percent, so they need not add up to 100. Clubs with fewer cups get the weights of the cups they have, scaled up to 100 percent. Empty: all cups, per game."
 msgstr "Mit Leerzeichen getrennt, z. B. 50 30 20: Der letzte Cup jedes Clubs zählt 50, der davor 30, der davor 20; ältere Cups zählen nicht. Die Zahlen werden auf 100 Prozent umgerechnet und müssen also nicht 100 ergeben. Clubs mit weniger Cups bekommen die Gewichte ihrer Cups, hochgerechnet auf 100 Prozent. Leer: alle Cups, pro Spiel."
 
-#: cup/templates/cup/alltime.html:31 cup/templates/cup/manage/teams.html:60
+#: cup/templates/cup/alltime.html:31 cup/templates/cup/manage/teams.html:61
 msgid "Weights"
 msgstr "Gewichte"
 
@@ -1498,12 +1498,12 @@ msgstr "Spielsekretariat/SR"
 msgid "Change result"
 msgstr "Ergebnis ändern"
 
-#: cup/templates/cup/game.html:36 cup/templates/cup/me.html:34
+#: cup/templates/cup/game.html:36 cup/templates/cup/me.html:35
 #: cup/templates/cup/result.html:2 cup/templates/cup/result.html:7
 msgid "Enter result"
 msgstr "Ergebnis eintragen"
 
-#: cup/templates/cup/game.html:38 cup/templates/cup/me.html:34
+#: cup/templates/cup/game.html:38 cup/templates/cup/me.html:35
 msgid "Open match secretariat"
 msgstr "Spielsekretariat öffnen"
 
@@ -1545,7 +1545,7 @@ msgid "All"
 msgstr "Alle"
 
 #: cup/templates/cup/games.html:10 cup/templates/cup/manage/groups.html:29
-#: cup/templates/cup/me.html:41 cup/templates/cup/standings.html:19
+#: cup/templates/cup/me.html:42 cup/templates/cup/standings.html:19
 #: cup/templates/cup/standings.html:29
 msgid "Group"
 msgstr "Gruppe"
@@ -1760,7 +1760,7 @@ msgstr "Auch Mitglieder verschieben"
 msgid "Split off"
 msgstr "Abspalten"
 
-#: cup/templates/cup/manage/clubs.html:4 cup/templates/cup/manage/teams.html:73
+#: cup/templates/cup/manage/clubs.html:4 cup/templates/cup/manage/teams.html:74
 msgid "New club"
 msgstr "Neuer Club"
 
@@ -1946,8 +1946,8 @@ msgstr "Ohne Topf (bleiben außerhalb der Gruppen):"
 msgid "Draw groups"
 msgstr "Gruppen auslosen"
 
-#: cup/templates/cup/manage/groups.html:20 cup/views/manage.py:382
-#: cup/views/manage.py:427
+#: cup/templates/cup/manage/groups.html:20 cup/views/manage.py:385
+#: cup/views/manage.py:430
 msgid "No pots yet: fill them in on the Teams step."
 msgstr "Noch keine Töpfe: trag sie im Schritt Teams ein."
 
@@ -2667,12 +2667,12 @@ msgid "players and officials"
 msgstr "Spieler:innen und Offizielle"
 
 #: cup/templates/cup/manage/teams.html:42
-msgid "Locker rooms"
-msgstr "Kabinen"
+msgid "Locker rooms and rink setup"
+msgstr "Kabinen und Aufbau der Felder"
 
 #: cup/templates/cup/manage/teams.html:43
-msgid "Both numbers are shown to all players of the team on My Team. Teams can share a locker room."
-msgstr "Beide Nummern sehen alle Spieler:innen des Teams auf „Mein Team“. Teams können sich eine Kabine teilen."
+msgid "Shown to the whole team on My Team. Teams can share a locker room. The setup task disappears 5 minutes before the first game of the cup."
+msgstr "Sieht das ganze Team auf „Mein Team“. Teams können sich eine Kabine teilen. Die Aufgabe beim Aufbau verschwindet 5 Minuten vor dem ersten Spiel des Cups."
 
 #: cup/templates/cup/manage/teams.html:45
 msgid "Women"
@@ -2682,45 +2682,50 @@ msgstr "Frauen"
 msgid "Men"
 msgstr "Männer"
 
-#: cup/templates/cup/manage/teams.html:48 cup/templates/cup/me.html:11
+#: cup/templates/cup/manage/teams.html:45
+#: cup/templates/cup/manage/teams.html:50
+msgid "Setup task"
+msgstr "Aufgabe beim Aufbau"
+
+#: cup/templates/cup/manage/teams.html:48 cup/templates/cup/me.html:12
 msgid "Locker room women"
 msgstr "Kabine Frauen"
 
-#: cup/templates/cup/manage/teams.html:49 cup/templates/cup/me.html:10
+#: cup/templates/cup/manage/teams.html:49 cup/templates/cup/me.html:11
 msgid "Locker room men"
 msgstr "Kabine Männer"
 
-#: cup/templates/cup/manage/teams.html:53
+#: cup/templates/cup/manage/teams.html:54
 msgid "Save and continue: groups"
 msgstr "Speichern und weiter: Gruppen"
 
-#: cup/templates/cup/manage/teams.html:57
+#: cup/templates/cup/manage/teams.html:58
 msgid "Custom all-time table and Elo for seeds and pots"
 msgstr "Individuelle ewige Tabelle und Elo für Setzung und Töpfe"
 
-#: cup/templates/cup/manage/teams.html:58
+#: cup/templates/cup/manage/teams.html:59
 msgid "Weights for each club's most recent cups, like on the all-time page (e.g. 50 30 20). Save your changes above first: this reloads the page."
 msgstr "Gewichte für die letzten Cups jedes Clubs, wie bei der ewigen Tabelle (z. B. 50 30 20). Speichere vorher deine Änderungen oben: die Seite wird neu geladen."
 
-#: cup/templates/cup/manage/teams.html:63
+#: cup/templates/cup/manage/teams.html:64
 #, python-format
 msgid "Elo with your own K (the standard is %(k)s): how far one game moves the rating. A higher K follows recent results more and swings more; a lower K is steadier and keeps the long history. Only earlier cups count."
 msgstr "Elo mit eigenem K (Standard: %(k)s): wie stark ein Spiel die Wertung verändert. Ein höheres K folgt den letzten Ergebnissen stärker und schwankt mehr; ein niedrigeres K ist ruhiger und behält die lange Geschichte. Es zählen nur frühere Cups."
 
-#: cup/templates/cup/manage/teams.html:67
+#: cup/templates/cup/manage/teams.html:68
 msgid "Calculate"
 msgstr "Berechnen"
 
-#: cup/templates/cup/manage/teams.html:69
+#: cup/templates/cup/manage/teams.html:70
 msgid "Ready: use “All-time (custom)” above for seeds or pots."
 msgstr "Fertig: nutze oben „Ewige Tabelle (individuell)“ für Setzung oder Töpfe."
 
-#: cup/templates/cup/manage/teams.html:69
+#: cup/templates/cup/manage/teams.html:70
 #, python-format
 msgid "Ready: use “Elo (K=%(k)s)” above for seeds or pots."
 msgstr "Fertig: nutze oben „Elo (K=%(k)s)“ für Setzung oder Töpfe."
 
-#: cup/templates/cup/manage/teams.html:75
+#: cup/templates/cup/manage/teams.html:76
 msgid "Add and select"
 msgstr "Hinzufügen und auswählen"
 
@@ -2750,7 +2755,7 @@ msgstr "Spieler:innen bearbeiten"
 msgid "Assists"
 msgstr "Assists"
 
-#: cup/templates/cup/manage/totals.html:16 cup/templates/cup/me.html:74
+#: cup/templates/cup/manage/totals.html:16 cup/templates/cup/me.html:75
 #: cup/templates/cup/team.html:21
 msgid "No players listed yet."
 msgstr "Noch keine Spieler:innen eingetragen."
@@ -2763,83 +2768,87 @@ msgstr "Spieler:innen verwalten"
 msgid "Team page"
 msgstr "Teamseite"
 
-#: cup/templates/cup/me.html:10 cup/templates/cup/me.html:11
+#: cup/templates/cup/me.html:9
+msgid "Your team's task: rink setup"
+msgstr "Aufgabe eures Teams beim Aufbau"
+
+#: cup/templates/cup/me.html:11 cup/templates/cup/me.html:12
 #, python-format
 msgid "Locker room %(room)s"
 msgstr "Kabine %(room)s"
 
-#: cup/templates/cup/me.html:14
+#: cup/templates/cup/me.html:15
 msgid "Final place"
 msgstr "Endplatzierung"
 
-#: cup/templates/cup/me.html:20
+#: cup/templates/cup/me.html:21
 msgid "Playing now"
 msgstr "Spielt gerade"
 
-#: cup/templates/cup/me.html:20
+#: cup/templates/cup/me.html:21
 msgid "Next game"
 msgstr "Nächstes Spiel"
 
-#: cup/templates/cup/me.html:24
+#: cup/templates/cup/me.html:25
 #, python-format
 msgid "Win chance: %(p)s"
 msgstr "Siegchance: %(p)s"
 
-#: cup/templates/cup/me.html:25
+#: cup/templates/cup/me.html:26
 msgid "No more games scheduled."
 msgstr "Keine weiteren Spiele geplant."
 
-#: cup/templates/cup/me.html:30
+#: cup/templates/cup/me.html:31
 msgid "Next match secretariat/ref duty"
 msgstr "Nächster Sekretariats-/SR-Dienst"
 
-#: cup/templates/cup/me.html:30
+#: cup/templates/cup/me.html:31
 msgid "Next match secretariat duty"
 msgstr "Nächster Sekretariatsdienst"
 
-#: cup/templates/cup/me.html:35
+#: cup/templates/cup/me.html:36
 msgid "No duty assigned (yet)."
 msgstr "(Noch) kein Sekretariatsdienst eingeteilt."
 
-#: cup/templates/cup/me.html:45
+#: cup/templates/cup/me.html:46
 msgid "Where you might finish"
 msgstr "Wo ihr landen könntet"
 
-#: cup/templates/cup/me.html:52 cup/templates/cup/standings.html:33
+#: cup/templates/cup/me.html:53 cup/templates/cup/standings.html:33
 #: cup/views/manage.py:33
 msgid "Playoffs"
 msgstr "Playoffs"
 
-#: cup/templates/cup/me.html:55
+#: cup/templates/cup/me.html:56
 msgid "won"
 msgstr "gewonnen"
 
-#: cup/templates/cup/me.html:55
+#: cup/templates/cup/me.html:56
 msgid "lost"
 msgstr "verloren"
 
-#: cup/templates/cup/me.html:58
+#: cup/templates/cup/me.html:59
 msgid "Playoff paths"
 msgstr "Wege durch die Playoffs"
 
-#: cup/templates/cup/me.html:59
+#: cup/templates/cup/me.html:60
 #, python-format
 msgid "If you finish %(r)s"
 msgstr "Wenn ihr %(r)s werdet"
 
-#: cup/templates/cup/me.html:63
+#: cup/templates/cup/me.html:64
 msgid "Your games"
 msgstr "Eure Spiele"
 
-#: cup/templates/cup/me.html:69
+#: cup/templates/cup/me.html:70
 msgid "Top scorers"
 msgstr "Topscorer"
 
-#: cup/templates/cup/me.html:70 cup/templates/cup/stats.html:23
+#: cup/templates/cup/me.html:71 cup/templates/cup/stats.html:23
 msgid "No goals yet."
 msgstr "Noch keine Tore."
 
-#: cup/templates/cup/me.html:73 cup/templates/cup/team.html:14
+#: cup/templates/cup/me.html:74 cup/templates/cup/team.html:14
 msgid "Players"
 msgstr "Spieler:innen"
 
@@ -3209,7 +3218,7 @@ msgid "Groups"
 msgstr "Gruppen"
 
 #: cup/views/manage.py:70 cup/views/manage.py:114 cup/views/manage.py:154
-#: cup/views/manage.py:237 cup/views/manage.py:739 cup/views/people.py:142
+#: cup/views/manage.py:240 cup/views/manage.py:742 cup/views/people.py:142
 #: cup/views/people.py:196 cup/views/people.py:325 cup/views/people.py:425
 msgid "Saved."
 msgstr "Gespeichert."
@@ -3232,166 +3241,166 @@ msgstr "%(person)s: Bitte gib ganze Zahlen bis 999 ein."
 msgid "%(team)s is still used in groups or games and was kept."
 msgstr "%(team)s wird noch in Gruppen oder Spielen verwendet und wurde behalten."
 
-#: cup/views/manage.py:253 cup/views/public.py:432
+#: cup/views/manage.py:256 cup/views/public.py:432
 msgid "Enter numbers separated by spaces, e.g. 50 30 20."
 msgstr "Gib Zahlen mit Leerzeichen getrennt ein, z. B. 50 30 20."
 
-#: cup/views/manage.py:262
+#: cup/views/manage.py:265
 msgid "K must be a number from 1 to 400."
 msgstr "K muss eine Zahl von 1 bis 400 sein."
 
-#: cup/views/manage.py:349
+#: cup/views/manage.py:352
 #, python-format
 msgid "Games of %(groups)s created again to match the set-up. Set their times on the Schedule step."
 msgstr "Spiele von %(groups)s neu angelegt, passend zur Einstellung. Setz ihre Zeiten im Schritt Spielplan."
 
-#: cup/views/manage.py:358 cup/views/manage.py:369
+#: cup/views/manage.py:361 cup/views/manage.py:372
 msgid "Games have already been played"
 msgstr "Es wurden schon Spiele gespielt"
 
-#: cup/views/manage.py:364
+#: cup/views/manage.py:367
 #, python-format
 msgid "%(count)s groups created by seed. Drag teams to change."
 msgstr "%(count)s Gruppen nach Setzung angelegt. Teams lassen sich verschieben."
 
-#: cup/views/manage.py:377
+#: cup/views/manage.py:380
 #, python-format
 msgid "Pot %(pot)s: enter one number per group (%(count)s numbers)."
 msgstr "Topf %(pot)s: gib eine Zahl pro Gruppe an (%(count)s Zahlen)."
 
-#: cup/views/manage.py:379
+#: cup/views/manage.py:382
 #, python-format
 msgid "Pot %(pot)s has only %(n)s teams."
 msgstr "Topf %(pot)s hat nur %(n)s Teams."
 
-#: cup/views/manage.py:389
+#: cup/views/manage.py:392
 #, python-format
 msgid "%(count)s groups drawn from the pots."
 msgstr "%(count)s Gruppen aus den Töpfen ausgelost."
 
-#: cup/views/manage.py:392
+#: cup/views/manage.py:395
 #, python-format
 msgid "%(n)s team is not in a group yet."
 msgid_plural "%(n)s teams are not in a group yet."
 msgstr[0] "%(n)s Team ist noch in keiner Gruppe."
 msgstr[1] "%(n)s Teams sind noch in keiner Gruppe."
 
-#: cup/views/manage.py:396 cup/views/manage.py:452
+#: cup/views/manage.py:399 cup/views/manage.py:455
 msgid "This group already has results"
 msgstr "Diese Gruppe hat schon Ergebnisse"
 
-#: cup/views/manage.py:400
+#: cup/views/manage.py:403
 #, python-format
 msgid "New match-ups drawn for %(name)s. Times are set again on the Schedule step."
 msgstr "Neue Paarungen für %(name)s ausgelost. Die Zeiten werden im Schritt Spielplan neu gesetzt."
 
-#: cup/views/manage.py:412
+#: cup/views/manage.py:415
 #, python-format
 msgid "Group %(name)s already has results"
 msgstr "Gruppe %(name)s hat schon Ergebnisse"
 
-#: cup/views/manage.py:415
+#: cup/views/manage.py:418
 msgid "Groups saved."
 msgstr "Gruppen gespeichert."
 
-#: cup/views/manage.py:431
+#: cup/views/manage.py:434
 msgid "Partial round robin: enter how many games each team plays."
 msgstr "Teilrunde: gib an, wie viele Spiele jedes Team spielt."
 
-#: cup/views/manage.py:436 cup/views/manage.py:448
+#: cup/views/manage.py:439 cup/views/manage.py:451
 #, python-format
 msgid "%(name)s saved."
 msgstr "%(name)s gespeichert."
 
-#: cup/views/manage.py:460
+#: cup/views/manage.py:463
 #, python-format
 msgid "Group games are ready: %(total)s games (%(n)s new or changed)."
 msgstr "Die Gruppenspiele stehen: %(total)s Spiele (%(n)s neu oder geändert)."
 
-#: cup/views/manage.py:461
+#: cup/views/manage.py:464
 #, python-format
 msgid "Group games are ready: %(total)s games, nothing changed."
 msgstr "Die Gruppenspiele stehen: %(total)s Spiele, nichts geändert."
 
-#: cup/views/manage.py:519
+#: cup/views/manage.py:522
 #, python-format
 msgid "Only %(n)s teams are not in a playoff yet. Fill the empty spots below."
 msgstr "Nur %(n)s Teams sind noch in keinem Playoff. Fülle die leeren Plätze unten."
 
-#: cup/views/manage.py:524
+#: cup/views/manage.py:527
 #, python-format
 msgid "%(name)s created: %(size)s teams play each other, the table decides places %(a)s–%(b)s."
 msgstr "%(name)s angelegt: %(size)s Teams spielen gegeneinander, die Tabelle entscheidet über die Plätze %(a)s–%(b)s."
 
-#: cup/views/manage.py:536
+#: cup/views/manage.py:539
 #, python-format
 msgid "%(name)s created. Check who plays where below."
 msgstr "%(name)s angelegt. Prüfe unten, wer wo spielt."
 
-#: cup/views/manage.py:553
+#: cup/views/manage.py:556
 #, python-format
 msgid "%(code)s: games already played, best-of can't change"
 msgstr "%(code)s: Es wurden schon Spiele gespielt, Best-of kann nicht mehr geändert werden"
 
-#: cup/views/manage.py:588
+#: cup/views/manage.py:591
 #, python-format
 msgid "Each game code may only be used once in the tournament, otherwise \"Winner/Loser of …\" is ambiguous. Used more than once: %(codes)s. Give one of the brackets a prefix, e.g. CH-F."
 msgstr "Jeder Spielcode darf im Turnier nur einmal vorkommen, sonst ist \"Sieger/Verlierer von …\" mehrdeutig. Mehrfach verwendet: %(codes)s. Gib einem der Turnierbäume ein Präfix, z. B. CH-F."
 
-#: cup/views/manage.py:595
+#: cup/views/manage.py:598
 msgid "Playoffs saved."
 msgstr "Playoffs gespeichert."
 
-#: cup/views/manage.py:599
+#: cup/views/manage.py:602
 msgid "This matchup has results"
 msgstr "Diese Paarung hat schon Ergebnisse"
 
-#: cup/views/manage.py:604
+#: cup/views/manage.py:607
 msgid "This round robin has results"
 msgstr "Diese Runde hat schon Ergebnisse"
 
-#: cup/views/manage.py:610
+#: cup/views/manage.py:613
 msgid "This bracket has results"
 msgstr "Dieser Turnierbaum hat schon Ergebnisse"
 
-#: cup/views/manage.py:627
+#: cup/views/manage.py:630
 #, python-format
 msgid "Playoffs saved. %(total)s playoff games (%(n)s new or changed). Now place them on the schedule."
 msgstr "Playoffs gespeichert. %(total)s Playoff-Spiele (%(n)s neu oder geändert). Jetzt im Spielplan einplanen."
 
-#: cup/views/manage.py:629
+#: cup/views/manage.py:632
 #, python-format
 msgid "Playoffs saved. %(total)s playoff games, nothing changed. Now place them on the schedule."
 msgstr "Playoffs gespeichert. %(total)s Playoff-Spiele, nichts geändert. Jetzt im Spielplan einplanen."
 
-#: cup/views/manage.py:648
+#: cup/views/manage.py:651
 msgid "Schedule generated. Drag games to adjust."
 msgstr "Spielplan erstellt. Spiele lassen sich verschieben."
 
-#: cup/views/manage.py:659
+#: cup/views/manage.py:662
 msgid "Duty teams assigned."
 msgstr "Sekretariats-Teams zugeteilt."
 
-#: cup/views/manage.py:663
+#: cup/views/manage.py:666
 #, python-format
 msgid "%(n)s games moved."
 msgstr "%(n)s Spiele verschoben."
 
-#: cup/views/manage.py:669
+#: cup/views/manage.py:672
 #, python-format
 msgid "%(name)s is set up and everything is saved. It is visible to everyone."
 msgstr "%(name)s ist eingerichtet und alles gespeichert. Das Turnier ist für alle sichtbar."
 
-#: cup/views/manage.py:671
+#: cup/views/manage.py:674
 #, python-format
 msgid "%(name)s is set up and everything is saved. It is only visible to admins."
 msgstr "%(name)s ist eingerichtet und alles gespeichert. Das Turnier ist nur für Admins sichtbar."
 
-#: cup/views/manage.py:773
+#: cup/views/manage.py:776
 msgid "Only games that have not started can be deleted."
 msgstr "Nur noch nicht begonnene Spiele können gelöscht werden."
 
-#: cup/views/manage.py:815
+#: cup/views/manage.py:818
 msgid "Tournament deleted."
 msgstr "Turnier gelöscht."
 

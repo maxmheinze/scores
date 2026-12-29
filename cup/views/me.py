@@ -1,15 +1,29 @@
 """My Team: the landing page for logged-in players and officials."""
 
+from datetime import timedelta
+
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 
 from .. import clock, policies
-from ..models import Source, TeamPlayer, Tournament
+from ..models import Game, Source, TeamPlayer, Tournament
 from ..services.predictions import game_odds, group_odds, playoff_chances
 from ..services.present import current_tournament, game_card, next_games, player_stats, recorded_stats
 from ..services.state import TournamentState
+
+SETUP_ENDS = timedelta(minutes=5)  # before the first game of the cup
+
+
+def setup_task(state, team):
+    """The team's task before the cup and when it disappears (None = no schedule yet)."""
+    now = clock.now()
+    starts = [g.start for g in state.games if g.start and g.status != Game.CANCELLED]
+    until = min(starts) - SETUP_ENDS if starts else None
+    over = now >= until if until else timezone.localdate(now) > state.t.date
+    return ("" if over else team.setup_task), until
 
 
 @login_required
@@ -71,7 +85,9 @@ def my_team(request):
             next_odds = p[0] if nxt.home.team == team else p[1]
 
     lines = player_stats(Q(pk=team.pk), t.effective_rules)
+    task, task_until = setup_task(state, team)
     ctx.update(
+        setup_task=task, setup_until=task_until,
         state=state, next=nxt, duty=duty, remaining=remaining, table=table, my_odds=my_odds,
         next_odds=next_odds, path=path, possible=possible,
         scorers=lines[:5], has_stats=bool(recorded_stats(t)),

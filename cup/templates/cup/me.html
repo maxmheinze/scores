@@ -6,6 +6,7 @@
     <div class="sub">{% if is_official %}<a href="{% url 'team_players' team.pk %}"><i class="bi bi-people"></i> {% translate "Manage players" %}</a> · {% endif %}<a href="{% url 'team' team.pk %}">{% translate "Team page" %}</a> · <a href="{% url 'club' team.club.slug %}"><i class="bi bi-shield"></i> {% translate "Club page" %}</a></div></div>
 </div>
 <div id="live-region">
+{% if setup_task %}<div class="setup-task mb-3"{% if setup_until %} data-hide-at="{{ setup_until.isoformat }}"{% endif %}><div class="small-caps">{% translate "Your team's task: rink setup" %}</div><div class="task">{{ setup_task|linebreaksbr }}</div></div>{% endif %}
 {% if team.locker_men or team.locker_women %}<div class="row g-3 mb-3">
   {% if team.locker_men %}<div class="col"><div class="hero h-100 room-tile"><div class="small-caps">{% translate "Locker room men" %}</div><div class="room">{% blocktranslate with room=team.locker_men %}Locker room {{ room }}{% endblocktranslate %}</div></div></div>{% endif %}
   {% if team.locker_women %}<div class="col"><div class="hero h-100 room-tile"><div class="small-caps">{% translate "Locker room women" %}</div><div class="room">{% blocktranslate with room=team.locker_women %}Locker room {{ room }}{% endblocktranslate %}</div></div></div>{% endif %}

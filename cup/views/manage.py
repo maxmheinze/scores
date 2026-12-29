@@ -232,6 +232,9 @@ def teams(request, slug):
                             value = request.POST.get(f"{field}_{club.id}")
                             if value is not None:  # a team ticked just now has no field yet
                                 setattr(team, field, value.strip()[:20])
+                        task = request.POST.get(f"setup_task_{club.id}")
+                        if task is not None:
+                            team.setup_task = task.replace("\r\n", "\n").strip()[:500]
                         team.save()
             t.bump()
         messages.success(request, _("Saved."))
