@@ -47,8 +47,8 @@ class ZuluruRedirectMiddleware:
     """Links to the old Zuluru (shared in chats, bookmarks, printouts) keep working after the switch.
 
     Pages that exist here (cups, teams, players, games) redirect to their new page, found by the
-    Zuluru id kept at the import. Everything else Zuluru had goes to the archived Zuluru at
-    OLD_SITE_URL (if set), same path and query."""
+    Zuluru id kept at the import; franchises go to the list of clubs. Everything else Zuluru had
+    goes to the start page, so that nobody ends up in the archived Zuluru by accident."""
 
     # first path segment of Zuluru (CakePHP) pages; none of them is a path of this site
     PREFIXES = {
@@ -71,16 +71,13 @@ class ZuluruRedirectMiddleware:
         return self.get_response(request)
 
     def redirect(self, request, parts):
-        from django.conf import settings
-        from django.http import Http404, HttpResponsePermanentRedirect, HttpResponseRedirect
+        from django.http import HttpResponsePermanentRedirect, HttpResponseRedirect
+        from django.urls import reverse
 
         target = self.new_page(parts[0], parts[1] if len(parts) > 1 else "index", request.GET)
         if target:
             return HttpResponsePermanentRedirect(target)
-        old = getattr(settings, "OLD_SITE_URL", "")
-        if old:
-            return HttpResponseRedirect(old.rstrip("/") + request.get_full_path())
-        raise Http404
+        return HttpResponseRedirect(reverse("home"))  # temporary: browsers must not remember it
 
     def new_page(self, controller, action, query):
         from django.urls import reverse
@@ -93,6 +90,8 @@ class ZuluruRedirectMiddleware:
 
         if controller == "leagues" and action == "index" and not query:
             return reverse("archive")
+        if controller == "franchises":  # Zuluru's clubs; their ids were not kept
+            return reverse("club_list")
         if controller in ("leagues", "divisions"):
             league = num("league") if controller == "leagues" else self.DIVISION_LEAGUE.get(num("division"))
             t = Tournament.objects.filter(legacy_id=league).first() if league else None

@@ -46,11 +46,11 @@ migrates, restarts and checks that the site answers. Only committed code is depl
 *Server:* `sudo bash /srv/scores/app/ops/server/golive.sh` (after a deploy, so the script is there).
 It moves Zuluru to `old.scores.spitalcup.at` (its reminder cron is turned off), serves the new
 platform on `scores.spitalcup.at` without a site password, turns `beta.…` into a redirect, sets
-`DJANGO_ALLOWED_HOSTS` and `OLD_SITE_URL`, and gets the certificate for `old.…`. Every changed file
+`DJANGO_ALLOWED_HOSTS`, and gets the certificate for `old.…`. Every changed file
 is copied to `/root/golive-<time>/` first, with an `UNDO.sh` next to it.
 
 Old Zuluru links (`/divisions/standings?division=…`, `/teams/view?team=…`, …) redirect to the new
-pages through the Zuluru ids kept at the import; anything else goes to the same path on
-`OLD_SITE_URL`.
+pages through the Zuluru ids kept at the import, `/franchises…` to the clubs; anything else goes to
+the start page. The archived Zuluru is only reached at its own address.
 
 Afterwards set `SITE=scores.spitalcup.at` in `ops/deploy.env`.

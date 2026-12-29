@@ -178,8 +178,6 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Spital Cup <noreply@spitalcup.at
 # Where the source code is (AGPL-3.0: every visitor gets a link to it in the footer)
 SOURCE_URL = env("SOURCE_URL", "https://github.com/maxmheinze/scores")
 
-# The archived Zuluru (e.g. https://old.scores.spitalcup.at): old Zuluru links without a new page go there
-OLD_SITE_URL = env("OLD_SITE_URL")
 if not EMAIL_HOST:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 

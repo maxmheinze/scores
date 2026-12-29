@@ -150,11 +150,6 @@ rm -f /etc/nginx/scores-beta.htpasswd
 
 say "app settings"
 sed -i "s|^DJANGO_ALLOWED_HOSTS=.*|DJANGO_ALLOWED_HOSTS=$NEW,$BETA|" "$R/.env"
-if grep -q '^OLD_SITE_URL=' "$R/.env"; then
-  sed -i "s|^OLD_SITE_URL=.*|OLD_SITE_URL=https://$OLD|" "$R/.env"
-else
-  echo "OLD_SITE_URL=https://$OLD" >> "$R/.env"
-fi
 
 say "reload"
 if ! nginx -t; then

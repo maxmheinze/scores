@@ -602,7 +602,7 @@ def test_social_links_set_by_admin_shown_as_buttons(client, admin, demo):
     assert "instagram.com/example" in footer and "whatsapp" not in footer  # WhatsApp only when logged in
 
 
-def test_old_zuluru_links_redirect(client, demo, settings):
+def test_old_zuluru_links_redirect(client, demo):
     from cup.models import Person
 
     demo.legacy_id = 6
@@ -628,17 +628,16 @@ def test_old_zuluru_links_redirect(client, demo, settings):
         "/games/view?game=999": reverse("game", args=[game.pk]),
         "/users/login": reverse("login"),
         "/leagues": reverse("archive"),
+        "/franchises": reverse("club_list"),
+        "/franchises/view?franchise=3": reverse("club_list"),
     }
     for old, new in cases.items():
         r = client.get(old)
         assert r.status_code == 301 and r.url == new, old
-    settings.OLD_SITE_URL = ""
-    assert client.get("/registrations/view?registration=1").status_code == 404
-    settings.OLD_SITE_URL = "https://old.example.invalid"
-    r = client.get("/registrations/view?registration=1")
-    assert r.status_code == 302 and r.url == "https://old.example.invalid/registrations/view?registration=1"
-    r = client.get("/teams/view?team=12345")  # unknown team: the archive
-    assert r.status_code == 302 and r.url.startswith("https://old.example.invalid/teams/view")
+    # no page here (or an unknown team): the start page, and not remembered by browsers
+    for old in ("/registrations/view?registration=1", "/teams/view?team=12345", "/teams", "/help"):
+        r = client.get(old)
+        assert r.status_code == 302 and r.url == reverse("home"), old
     assert client.get(reverse("team", args=[team.pk])).status_code == 200  # own pages untouched
 
 
