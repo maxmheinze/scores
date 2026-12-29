@@ -26,7 +26,7 @@
   </div>
   {% if chances %}<div class="win-chance" title="{% translate 'Simulated from the Elo ratings of earlier games' %}">{% translate "Win chance" %}: {{ card.home.team.short }} {{ chances.0|chance }}{% if chances.1 %} · {% translate "Tie" %} {{ chances.1|chance }}{% endif %} · {{ card.away.team.short }} {{ chances.2|chance }}</div>{% endif %}
   <div class="tile-foot mt-3">
-    <span>{% if card.duty %}<i class="bi bi-clipboard"></i> {% if t.duty_referees %}{% translate "Match secretariat/Ref" %}{% else %}{% translate "Match secretariat" %}{% endif %}: {{ card.duty }}{% endif %}</span>
+    <span>{% if card.duty %}<i class="bi bi-clipboard"></i> {% if t.duty_referees %}{% translate "Match secretariat/ref" %}{% else %}{% translate "Match secretariat" %}{% endif %}: {{ card.duty }}{% endif %}</span>
     <span>{% if game.referee %}{% translate "Referees" %}: {{ game.referee }}{% endif %}</span>
   </div>
   {% if finalizer %}<div class="tile-foot"><span><i class="bi bi-check-circle"></i> {% translate "Result confirmed by" %}: {{ finalizer }}</span></div>{% endif %}

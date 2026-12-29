@@ -1185,7 +1185,7 @@ msgid "not needed"
 msgstr "nicht nötig"
 
 #: cup/templates/cup/_tile.html:33
-msgid "your duty/Ref"
+msgid "your secretariat/ref"
 msgstr "euer Sekretariat/SR"
 
 #: cup/templates/cup/_tile.html:33
@@ -1491,7 +1491,7 @@ msgid "Tie"
 msgstr "Unentschieden"
 
 #: cup/templates/cup/game.html:29
-msgid "Match secretariat/Ref"
+msgid "Match secretariat/ref"
 msgstr "Spielsekretariat/SR"
 
 #: cup/templates/cup/game.html:36 cup/templates/cup/result.html:7
@@ -2790,7 +2790,7 @@ msgid "No more games scheduled."
 msgstr "Keine weiteren Spiele geplant."
 
 #: cup/templates/cup/me.html:30
-msgid "Next match secretariat/Ref duty"
+msgid "Next match secretariat/ref duty"
 msgstr "Nächster Sekretariats-/SR-Dienst"
 
 #: cup/templates/cup/me.html:30
