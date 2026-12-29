@@ -10,10 +10,10 @@
   <thead><tr><th></th><th class="team-cell">{% translate "Player" %}</th><th class="team-cell hide-sm">{% translate "Team" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>{% translate "PIM" %}</th></tr></thead>
   <tbody>
   {% for line in lines %}
-    <tr class="{% if my_team and line.team.id == my_team.id %}mine{% endif %}">
+    <tr class="{% if my_team and my_team in line.teams %}mine{% endif %}">
       <td class="rank">{{ forloop.counter }}</td>
-      <td class="team-cell"><a href="{% url 'player' line.person.pk %}">{% logo line.team size='xs' %}{% avatar line.person %}{% if full_names %}{{ line.person.full_name }}{% else %}{{ line.person.public_name }}{% endif %}</a></td>
-      <td class="team-cell hide-sm muted">{{ line.team.short }}</td>
+      <td class="team-cell"><a href="{% url 'player' line.person.pk %}">{% for tm in line.teams %}{% logo tm size='xs' %}{% endfor %}{% avatar line.person %}{% if full_names %}{{ line.person.full_name }}{% else %}{{ line.person.public_name }}{% endif %}</a></td>
+      <td class="team-cell hide-sm muted">{% for tm in line.teams %}{{ tm.short }}{% if not forloop.last %} / {% endif %}{% endfor %}</td>
       <td>{{ line.goals|default_if_none:"–" }}</td><td>{{ line.assists|default_if_none:"–" }}</td><td class="pts">{{ line.points|default_if_none:"–" }}</td><td>{{ line.pim|default_if_none:"–" }}</td>
     </tr>
   {% endfor %}

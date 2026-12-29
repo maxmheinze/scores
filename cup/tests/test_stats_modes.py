@@ -323,3 +323,16 @@ def test_cup_admins_enter_totals(client, demo):
     assert tp.total_goals == 6
     _mode(demo, "none")
     assert client.get(url).url == reverse("stats", args=[demo.slug])
+
+
+def test_player_with_points_for_two_teams_shows_both(client, demo, admin):
+    a, b = demo.teams.all()[:2]
+    game = _game(demo)
+    person = a.players.first().person
+    for n, team in enumerate((a, b, b)):
+        GameEvent.objects.create(uuid=f"two-{n}", game=game, team=team, kind="goal", player=person, seconds=n)
+    line = next(x for x in player_stats(Q(tournament=demo)) if x.person == person)
+    assert (line.goals, line.team, line.teams) == (3, b, [b, a])
+    client.force_login(admin)
+    html = client.get(reverse("stats", args=[demo.slug])).content.decode()
+    assert f"{b.short} / {a.short}" in html

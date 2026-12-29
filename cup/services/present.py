@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -211,6 +211,7 @@ class PlayerLine:
     goals: int | None = 0
     assists: int | None = 0
     pim: int | None = 0
+    teams: list = field(default_factory=list)  # every team with an entry of this player, most entries first
 
     @property
     def points(self):
@@ -237,12 +238,14 @@ def player_stats(teams_q: Q, rules=None) -> list[PlayerLine]:
     rules = rules or merge_rules()
     teams = Team.objects.filter(teams_q)
     lines: dict = {}
+    per_team: dict = defaultdict(Counter)  # person -> entries per team
     events = GameEvent.objects.filter(
         team__in=teams, team__tournament__stats_mode=Tournament.STATS_GAMES,
         deleted_at__isnull=True).select_related("player", "assist", "team__club")
     for e in events:
         if e.player_id:
             line = lines.setdefault(e.player_id, PlayerLine(e.player, e.team))
+            per_team[e.player_id][e.team] += 1
             if e.kind == GameEvent.GOAL:
                 line.goals += 1
             else:
@@ -250,6 +253,7 @@ def player_stats(teams_q: Q, rules=None) -> list[PlayerLine]:
                                             rules.personal_minutes)
         if e.kind == GameEvent.GOAL and e.assist_id:
             line = lines.setdefault(e.assist_id, PlayerLine(e.assist, e.team))
+            per_team[e.assist_id][e.team] += 1
             line.assists += 1
     recorded: dict = {}
     entries = TeamPlayer.objects.filter(
@@ -262,8 +266,12 @@ def player_stats(teams_q: Q, rules=None) -> list[PlayerLine]:
         if t.pk not in recorded:
             recorded[t.pk] = recorded_stats(t)
         line = lines.setdefault(tp.person_id, PlayerLine(tp.person, tp.team, None, None, None))
+        per_team[tp.person_id][tp.team] += 1
         for s in recorded[t.pk]:
             setattr(line, s, (getattr(line, s) or 0) + (getattr(tp, f"total_{s}") or 0))
+    for person_id, line in lines.items():
+        line.teams = [team for team, _n in per_team[person_id].most_common()]
+        line.team = line.teams[0]
     return sorted(lines.values(), key=lambda line: (-(line.points or 0), -(line.goals or 0), line.pim or 0,
                                                     str(line.person)))
 
