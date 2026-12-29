@@ -7,6 +7,7 @@ from functools import wraps
 from uuid import uuid4
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import models, transaction
 from django.http import JsonResponse
@@ -118,13 +119,16 @@ def basics(request, slug):
         **_cup_admin_choices(t)))
 
 
-@admin_required
+@login_required
 def totals(request, slug):
-    """Goals, assists and penalty minutes per player for a cup without statistics per game."""
+    """Goals, assists and penalty minutes per player for a cup without statistics per game.
+    For admins and the cup's own cup admins."""
     t = get_object_or_404(Tournament, slug=slug)
+    if not policies.is_cup_admin(request.user, t):
+        raise PermissionDenied
     if t.stats_mode != Tournament.STATS_TOTALS:
         messages.error(request, _('Set the player statistics to "Only totals per player" first.'))
-        return redirect("manage_basics", t.slug)
+        return redirect("manage_basics" if policies.is_admin(request.user) else "stats", t.slug)
     entries = list(TeamPlayer.objects.filter(team__tournament=t).select_related("person", "team__club"))
     if request.method == "POST":
         with transaction.atomic():

@@ -89,6 +89,15 @@ def can_reopen(user, game: Game) -> bool:
     return clock.now() - game.ended_at <= timedelta(minutes=game.tournament.reopen_minutes)
 
 
+def can_enter_result(user, game: Game) -> bool:
+    """Cups without live secretariat: the same people, with the same time limit for corrections."""
+    if not (game.tournament.enters_results and game.home_team_id and game.away_team_id):
+        return False
+    if game.status == Game.FINISHED:
+        return can_reopen(user, game)
+    return game.status != Game.CANCELLED and can_run_secretariat(user, game)
+
+
 def can_see_log(user, game: Game) -> bool:
     return is_cup_admin(user, game.tournament)
 

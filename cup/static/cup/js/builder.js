@@ -4,6 +4,14 @@
   "use strict";
   function csrf() { const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ""; }
 
+  // ---- Basics: the live secretariat can only be switched off in cups without statistics per game ----
+  const statsMode = document.querySelector("select[name=stats_mode]"), liveBox = document.getElementById("live-secretariat");
+  if (statsMode && liveBox) {
+    const toggle = () => { liveBox.hidden = statsMode.value === "games"; };
+    statsMode.addEventListener("change", toggle);
+    toggle();
+  }
+
   // ---- Schedule grid: move or swap games ----
   const sched = document.getElementById("sched");
   if (sched) {

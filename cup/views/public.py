@@ -232,7 +232,7 @@ def stats(request, slug):
     t = get_tournament(request, slug)
     lines = player_stats(Q(tournament=t), t.effective_rules)
     ctx = tournament_context(request, t, "stats")
-    ctx.update(lines=lines, recorded=recorded_stats(t), full_names=policies.can_see_full_names(request.user),
+    ctx.update(lines=lines, recorded=recorded_stats(t), can_totals=policies.is_cup_admin(request.user, t), full_names=policies.can_see_full_names(request.user),
                defense=defense_table(TournamentState(t)))
     return render(request, "cup/stats.html", ctx)
 
@@ -288,6 +288,7 @@ def game_detail(request, pk):
     ctx.update(card=card, game=game, game_format=format_summary(game), timed=timed, untimed=untimed, lineups=lineups, chances=chances,
                full_names=policies.can_see_full_names(request.user),
                can_secretariat=policies.can_run_secretariat(request.user, game),
+               can_result=policies.can_enter_result(request.user, game),
                can_log=policies.can_see_log(request.user, game),
                finalizer=finalizer_names([game]).get(game.pk) if request.user.is_authenticated else None,
                rules=game.rules)

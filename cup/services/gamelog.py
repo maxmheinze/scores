@@ -132,6 +132,11 @@ def game_log(game: Game) -> list[LogLine]:
         elif row.action == "set_clock":
             text = _("Clock set to %(new)s (was %(old)s)") % {"new": _mmss(d.get("seconds")) or "?",
                                                              "old": _mmss(d.get("from")) or "?"}
+        elif row.action == "result":
+            kind = d.get("result_type")
+            text = _("Result entered")
+            if kind != "reg":
+                text += f" ({dict(Game.RESULT_TYPES).get(kind, kind)})"
         elif row.action == "admin_edit":
             text = _edit_text(d.get("changes") or {})
         else:

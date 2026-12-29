@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 from django.db import transaction
 
 from .. import clock, policies
@@ -49,6 +51,8 @@ def perform(game: Game, user, data: dict) -> dict:
     auto_stop_clock(game, now)  # end of period reached: clock stops (the game is not ended)
 
     if action == "start":
+        if game.tournament.enters_results:
+            raise ActionError(_("In this cup only the final result is entered"))
         if game.status != Game.SCHEDULED:
             raise ActionError(_("Game already started"))
         if not (game.home_team_id and game.away_team_id):
@@ -117,6 +121,53 @@ def perform(game: Game, user, data: dict) -> dict:
     else:
         game.tournament.bump()
     return info
+
+
+def result_types(game: Game) -> list[str]:
+    """How a game can have ended. Imported cups: all, as their rules were only guessed."""
+    rules, imported = game.rules, game.tournament.legacy_id is not None
+    return ["reg"] + (["ot"] if rules.overtime or imported else []) + (["so"] if rules.shootout or imported else [])
+
+
+@transaction.atomic
+def enter_result(game: Game, user, home: int, away: int, result_type: str) -> None:
+    """Final result without a live secretariat. The score always comes from the goals, so goals by
+    "unknown" are added (or goals removed, unknown ones first) until it fits."""
+    game = Game.objects.select_for_update().get(pk=game.pk)
+    if not policies.can_enter_result(user, game):
+        raise ActionError(_("Not allowed"))
+    if result_type not in result_types(game):
+        raise ActionError(_("Unknown action"))
+    if not (0 <= home <= 99 and 0 <= away <= 99):
+        raise ActionError(_("Please enter the goals of both teams (0 to 99)."))
+    if home == away and game.matchup_id:
+        raise ActionError(_("A playoff game cannot end in a tie"))
+    if result_type == "so" and abs(home - away) != 1:
+        raise ActionError(_("After a shootout the winner has exactly one goal more."))
+    now = clock.now()
+    was_final = game.status == Game.FINISHED
+    before = (game.home_score, game.away_score, game.result_type) if was_final else None
+    if before == (home, away, result_type):
+        return
+    for team_id, goals in ((game.home_team_id, home), (game.away_team_id, away)):
+        have = list(GameEvent.objects.filter(game=game, team_id=team_id, kind=GameEvent.GOAL, deleted_at__isnull=True))
+        for _i in range(goals - len(have)):
+            GameEvent.objects.create(uuid=f"result-{uuid4()}", game=game, team_id=team_id, kind=GameEvent.GOAL,
+                                     assist_state="unknown", source="result", created_by=user)
+        have.sort(key=lambda e: (e.player_id is not None, e.assist_id is not None, -e.pk))
+        for e in have[:max(0, len(have) - goals)]:
+            e.deleted_at, e.deleted_by = now, user
+            e.save(update_fields=["deleted_at", "deleted_by"])
+    game.status, game.result_type, game.forfeit_winner, game.phase = Game.FINISHED, result_type, "", result_type
+    game.clock_running_since, game.finalized_by = None, user
+    if not was_final:
+        game.ended_at = now  # a correction doesn't extend the time for corrections
+    game.home_score, game.away_score = compute_score(game)
+    game.save()
+    update_strengths(game)
+    record(game, user, "result", result_type=result_type)
+    refresh(game.tournament)
+    game.tournament.bump()
 
 
 def _require_live(game: Game):

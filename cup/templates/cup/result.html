@@ -1,0 +1,22 @@
+{% extends "cup/base.html" %}{% load i18n cup %}
+{% block title %}{{ game.code }} · {% translate "Enter result" %}{% endblock %}
+{% block content %}
+<div class="sec">
+<div class="page-head"><div>
+  <div class="sub"><a href="{% url 'game' game.pk %}"><i class="bi bi-chevron-left"></i> {{ game.label }}</a></div>
+  <h1>{% if game.is_final %}{% translate "Change result" %}{% else %}{% translate "Enter result" %}{% endif %}</h1>
+</div></div>
+<form method="post" class="card-app">{% csrf_token %}
+  <div class="result-goals">
+    <label>{% logo game.home_team size='lg' %}<span>{{ game.home_team.display_name }}</span><input class="form-control" name="home" inputmode="numeric" maxlength="2" required autocomplete="off" value="{{ values.home|default_if_none:'' }}" aria-label="{% translate 'Goals' %}: {{ game.home_team.display_name }}"></label>
+    <span class="colon">:</span>
+    <label>{% logo game.away_team size='lg' %}<span>{{ game.away_team.display_name }}</span><input class="form-control" name="away" inputmode="numeric" maxlength="2" required autocomplete="off" value="{{ values.away|default_if_none:'' }}" aria-label="{% translate 'Goals' %}: {{ game.away_team.display_name }}"></label>
+  </div>
+  {% if types|length > 1 %}<fieldset class="result-types"><legend class="small-caps">{% translate "Decided in" %}</legend>
+    {% for key, label in types %}<label><input type="radio" name="type" value="{{ key }}" {% if key == values.type %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</fieldset>
+  {% if types|length > 2 or types.1.0 == "so" %}<p class="helptext mt-2 mb-0">{% translate "Shootout: enter the final score, with one goal more for the winner (e.g. 3:2)." %}</p>{% endif %}{% endif %}
+  <div class="d-grid mt-3"><button class="btn btn-yellow btn-lg">{% translate "Save result" %}</button></div>
+</form>
+{% include "cup/_format.html" %}
+</div>
+{% endblock %}

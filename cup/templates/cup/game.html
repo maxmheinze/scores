@@ -6,7 +6,7 @@
   <h1>{{ card.label }}</h1>
   <div class="sub">{% if game.start %}{{ game.start|date:"D H:i" }}{% endif %}{% if game.rink %} · {{ game.rink.name }}{% endif %} · {{ game.code }}</div>
 </div></div>
-<div class="mb-3 d-flex gap-2 flex-wrap"><a class="btn btn-ghost btn-sm" href="{% url 'game_board' game.pk %}"><i class="bi bi-display"></i> {% translate "Scoreboard" %}</a></div>
+{% if not t.enters_results %}<div class="mb-3 d-flex gap-2 flex-wrap"><a class="btn btn-ghost btn-sm" href="{% url 'game_board' game.pk %}"><i class="bi bi-display"></i> {% translate "Scoreboard" %}</a></div>{% endif %}
 <div class="hero">
   <div class="tile-body">
     <div class="side{% if card.is_final and not card.home.winner %} loser{% endif %}">
@@ -32,7 +32,9 @@
   {% if finalizer %}<div class="tile-foot"><span><i class="bi bi-check-circle"></i> {% translate "Result confirmed by" %}: {{ finalizer }}</span></div>{% endif %}
 </div>
 {% include "cup/_format.html" %}
-{% if can_secretariat %}
+{% if t.enters_results %}{% if can_result %}
+<div class="d-grid mt-3"><a class="btn btn-yellow btn-lg" href="{% url 'secretariat' game.pk %}"><i class="bi bi-pencil"></i> {% if card.is_final %}{% translate "Change result" %}{% else %}{% translate "Enter result" %}{% endif %}</a></div>
+{% endif %}{% elif can_secretariat %}
 <div class="d-grid mt-3"><a class="btn btn-yellow btn-lg" href="{% url 'secretariat' game.pk %}"><i class="bi bi-stopwatch"></i> {% if game.status == 'scheduled' %}{% translate "Open match secretariat" %}{% else %}{% translate "Match secretariat" %}{% endif %}</a></div>
 {% endif %}
 {% if can_log %}<div class="d-flex justify-content-end gap-3 mt-2"><a class="small" href="{% url 'game_log' game.pk %}"><i class="bi bi-clock-history"></i> {% translate "Match secretariat log" %}</a>{% if user|is_admin %}<a class="small" href="{% url 'manage_game' game.pk %}"><i class="bi bi-pencil"></i> {% translate "Edit game" %}</a>{% endif %}</div>{% endif %}

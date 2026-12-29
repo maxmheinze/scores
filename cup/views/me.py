@@ -75,6 +75,7 @@ def my_team(request):
         state=state, next=nxt, duty=duty, remaining=remaining, table=table, my_odds=my_odds,
         next_odds=next_odds, path=path, possible=possible,
         scorers=lines[:5], has_stats=bool(recorded_stats(t)),
+        can_result=bool(duty) and policies.can_enter_result(request.user, duty.game),
         players=team.players.select_related("person"), is_official=policies.official_team(request.user, t) == team,
         final=[x for x in state.final_ranking if x[1] == team],
     )

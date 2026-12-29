@@ -31,7 +31,7 @@
       {% if duty %}
         {% if duty.game.start %}<div class="countdown small" data-countdown="{{ duty.game.start.isoformat }}"></div>{% endif %}
         <div class="mt-2">{% include "cup/_tile.html" with c=duty %}</div>
-        {% if is_official %}<div class="d-grid mt-2"><a class="btn btn-yellow" href="{% url 'secretariat' duty.game.pk %}">{% translate "Open match secretariat" %}</a></div>{% endif %}
+        {% if t.enters_results %}{% if can_result %}<div class="d-grid mt-2"><a class="btn btn-yellow" href="{% url 'secretariat' duty.game.pk %}">{% translate "Enter result" %}</a></div>{% endif %}{% elif is_official %}<div class="d-grid mt-2"><a class="btn btn-yellow" href="{% url 'secretariat' duty.game.pk %}">{% translate "Open match secretariat" %}</a></div>{% endif %}
       {% else %}<p class="muted mb-0">{% translate "No duty assigned (yet)." %}</p>{% endif %}
     </div>
   </div>

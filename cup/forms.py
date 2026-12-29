@@ -15,19 +15,21 @@ class TournamentForm(forms.ModelForm):
     class Meta:
         model = Tournament
         fields = ["name", "series", "date", "venue", "published", "points_system", "language",
-                  "secretariat_by_players", "reopen_minutes", "info", "stats_mode"]
+                  "secretariat_by_players", "reopen_minutes", "info", "stats_mode", "live_secretariat"]
         widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), "info": forms.Textarea(attrs={"rows": 2})}
         labels = {"name": gettext_lazy("Name"), "series": gettext_lazy("Series"), "date": gettext_lazy("Date"), "venue": gettext_lazy("Venue"),
                   "published": gettext_lazy("Published"), "points_system": gettext_lazy("Points system"), "language": gettext_lazy("Language"),
                   "secretariat_by_players": gettext_lazy("Players run the secretariat"),
                   "reopen_minutes": gettext_lazy("Reopen window (min)"), "info": gettext_lazy("Info"),
-                  "stats_mode": gettext_lazy("Player statistics")}
+                  "stats_mode": gettext_lazy("Player statistics"),
+                  "live_secretariat": gettext_lazy("Live match secretariat")}
         help_texts = {"series": gettext_lazy("Event series, e.g. Spital Cup or USI-Turnier"),
                       "published": gettext_lazy("Visible to everyone, not only admins"),
                       "secretariat_by_players": gettext_lazy("Players of the duty team may also run the match secretariat"),
                       "reopen_minutes": gettext_lazy("How long officials can reopen a finished game"),
                       "info": gettext_lazy("Short note shown on the tournament page"),
-                      "stats_mode": gettext_lazy("Without statistics, players get a dash instead of zeros. Totals are entered once per player after the cup.")}
+                      "stats_mode": gettext_lazy("Without statistics, players get a dash instead of zeros. Totals are entered once per player after the cup."),
+                      "live_secretariat": gettext_lazy("Switched off, the same people only enter the final result of each game.")}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

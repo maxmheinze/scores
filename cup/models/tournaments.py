@@ -34,6 +34,8 @@ class Tournament(models.Model):
     info = models.TextField(blank=True, help_text="Short note shown on the tournament page")
     stats_mode = models.CharField(max_length=10, choices=STATS_MODES, default=STATS_GAMES,
                                   help_text="Player statistics: from the games, entered as totals, or none")
+    live_secretariat = models.BooleanField(
+        default=True, help_text="Off: only the final result is entered (cups without statistics per game)")
     cup_admins = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True, related_name="cup_admin_of",
         help_text="Game day helpers: every match secretariat, all player lists, sees the cup before it is published")
@@ -59,6 +61,11 @@ class Tournament(models.Model):
 
     def bump(self):
         Tournament.objects.filter(pk=self.pk).update(version=models.F("version") + 1)
+
+    @property
+    def enters_results(self) -> bool:
+        """Final results are entered instead of running the match secretariat live."""
+        return self.stats_mode != self.STATS_GAMES and not self.live_secretariat
 
     @property
     def effective_rules(self):

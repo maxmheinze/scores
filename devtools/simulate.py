@@ -6,7 +6,7 @@ import uuid
 from cup.engine import predict
 from cup.models import Game, TeamPlayer, User
 from cup.services.predictions import club_ratings
-from cup.services.secretariat import perform
+from cup.services.secretariat import enter_result, perform
 from cup.services.state import TournamentState
 
 
@@ -32,6 +32,10 @@ def play(game: Game, user, rng: random.Random) -> None:
     rh = ratings.get(game.home_team.club_id, predict.START)
     ra = ratings.get(game.away_team.club_id, predict.START)
     lh, la = predict.expected_goals(rh, ra)
+    if game.tournament.enters_results:
+        home, away = (predict._poisson(lam * rules.regulation_seconds / 1200, rng) for lam in (lh, la))
+        enter_result(game, user, home + (home == away and bool(game.matchup_id)), away, "reg")
+        return
     if game.status == Game.SCHEDULED:
         perform(game, user, {"action": "start"})
     players = {side: list(TeamPlayer.objects.filter(team_id=tid).values_list("person_id", flat=True))

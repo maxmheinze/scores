@@ -197,3 +197,129 @@ def test_playoff_paths_use_ordinals(client, demo):
     assert "If you finish 1st<" in html
     client.cookies["django_language"] = "de"
     assert "Wenn ihr 1. werdet<" in client.get(reverse("my_team")).content.decode()
+
+
+# --- final results instead of the live secretariat ---------------------------------------------
+
+
+def _results_only(t, mode="none"):
+    Tournament.objects.filter(pk=t.pk).update(stats_mode=mode, live_secretariat=False)
+    t.refresh_from_db()
+
+
+def _duty(t):
+    game = Game.objects.filter(tournament=t, group__isnull=False).exclude(duty_team=None).exclude(home_team=None).first()
+    return game, game.duty_team.officials.first().user
+
+
+def test_duty_team_enters_the_result(client, demo):
+    _results_only(demo)
+    game, official = _duty(demo)
+    client.force_login(official)
+    url, page = reverse("secretariat", args=[game.pk]), reverse("game", args=[game.pk])
+    assert client.get(url).templates[0].name == "cup/result.html"
+    assert "Enter result" in client.get(page, headers={"accept-language": "en"}).content.decode()
+    assert _act(client, game, action="start").status_code == 400  # no live secretariat
+    assert client.post(url, {"home": "5", "away": "3", "type": "reg"}).status_code == 302
+    game.refresh_from_db()
+    assert (game.status, game.home_score, game.away_score, game.result_type) == ("finished", 5, 3, "reg")
+    assert game.finalized_by == official
+    r = client.get(page)
+    assert not r.context["timed"] and not r.context["untimed"] and r.context["can_result"]
+    # correction: score and way of winning, within the time limit, which it doesn't extend
+    ended = game.ended_at
+    client.post(url, {"home": "2", "away": "3", "type": "so"})
+    game.refresh_from_db()
+    assert (game.home_score, game.away_score, game.result_type, game.ended_at) == (2, 3, "so", ended)
+    assert [x.score for x in game_log(game)] == ["5:3", "2:3"]
+    Game.objects.filter(pk=game.pk).update(ended_at=timezone.now() - timedelta(hours=1))
+    client.post(url, {"home": "9", "away": "0", "type": "reg"})
+    game.refresh_from_db()
+    assert game.home_score == 2 and not client.get(page).context["can_result"]
+
+
+def test_result_rights_are_those_of_the_secretariat(client, demo, admin):
+    _results_only(demo)
+    game, official = _duty(demo)
+    url = reverse("secretariat", args=[game.pk])
+    data = {"home": "1", "away": "0", "type": "reg"}
+    other = User.objects.create_user(email="p@example.invalid", password="x-pass-123")
+    assert client.post(url, data).status_code == 403
+    client.force_login(other)
+    assert client.post(url, data).status_code == 403
+    demo.cup_admins.add(other)
+    assert client.post(url, data).status_code == 302
+    Game.objects.filter(pk=game.pk).update(ended_at=timezone.now() - timedelta(days=30))
+    client.post(url, data | {"home": "4"})  # cup admins: no time limit
+    game.refresh_from_db()
+    assert game.home_score == 4
+
+
+@pytest.mark.parametrize("data", [
+    {"home": "", "away": "1", "type": "reg"}, {"home": "-1", "away": "1", "type": "reg"},
+    {"home": "x", "away": "1", "type": "reg"}, {"home": "3", "away": "1", "type": "so"},
+    {"home": "2", "away": "2", "type": "so"}, {"home": "2", "away": "1", "type": "forfeit"}])
+def test_impossible_results_are_refused(client, demo, admin, data):
+    _results_only(demo)
+    game = _game(demo)
+    client.force_login(admin)
+    assert client.post(reverse("secretariat", args=[game.pk]), data).status_code == 200
+    game.refresh_from_db()
+    assert game.status == "scheduled" and not game.events.exists()
+
+
+def test_result_types_follow_the_rules(client, demo, admin):
+    demo.rules = {"overtime": False, "shootout": False}
+    demo.save()
+    _results_only(demo)
+    game = _game(demo)
+    client.force_login(admin)
+    url = reverse("secretariat", args=[game.pk])
+    assert [k for k, _label in client.get(url).context["types"]] == ["reg"]
+    client.post(url, {"home": "2", "away": "1", "type": "ot"})
+    game.refresh_from_db()
+    assert game.status == "scheduled"
+
+
+def test_known_scorers_are_kept_if_possible(client, demo, admin):
+    client.force_login(admin)
+    game, entry = _played(client, demo)
+    _results_only(demo, "totals")
+    url = reverse("secretariat", args=[game.pk])
+    client.post(url, {"home": "3", "away": "0", "type": "reg"})
+    client.post(url, {"home": "1", "away": "0", "type": "reg"})
+    goals = game.events.filter(deleted_at__isnull=True)
+    assert [g.player for g in goals] == [entry.person]
+
+
+def test_live_secretariat_stays_with_statistics_per_game(client, demo, admin):
+    Tournament.objects.filter(pk=demo.pk).update(live_secretariat=False)  # stats per game: no effect
+    client.force_login(admin)
+    game = _game(demo)
+    assert client.get(reverse("secretariat", args=[game.pk])).templates[0].name == "cup/secretariat.html"
+    assert _act(client, game, action="start").status_code == 200
+
+
+def test_whole_cup_with_results_only(demo):
+    from devtools.simulate import simulate_next
+
+    _results_only(demo)
+    simulate_next(demo, 100)
+    assert not Game.objects.filter(tournament=demo, status__in=["scheduled", "live"]).exists()
+
+
+def test_cup_admins_enter_totals(client, demo):
+    _mode(demo, "totals")
+    helper = User.objects.create_user(email="h@example.invalid", password="x-pass-123")
+    client.force_login(helper)
+    url, tp = reverse("manage_totals", args=[demo.slug]), demo.teams.first().players.first()
+    assert client.get(url).status_code == 403
+    demo.cup_admins.add(helper)
+    html = client.get(url).content.decode()
+    assert f'href="{reverse("manage_basics", args=[demo.slug])}"' not in html
+    assert url in client.get(reverse("stats", args=[demo.slug])).content.decode()
+    client.post(url, {f"goals_{tp.pk}": "6"})
+    tp.refresh_from_db()
+    assert tp.total_goals == 6
+    _mode(demo, "none")
+    assert client.get(url).url == reverse("stats", args=[demo.slug])

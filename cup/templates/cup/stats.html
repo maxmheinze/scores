@@ -4,7 +4,7 @@
 <div id="live-region">
 <div class="chips"><a class="chip" href="#scorers">{% translate "Scorers" %}</a><a class="chip" href="#defense"><i class="bi bi-shield"></i> {% translate "Best defence" %}</a></div>
 <h2 id="scorers">{% translate "Scorers" %}</h2>
-{% if can_manage and t.stats_mode == "totals" %}<p><a class="btn btn-ghost btn-sm" href="{% url 'manage_totals' t.slug %}"><i class="bi bi-pencil"></i> {% translate "Enter totals" %}</a></p>{% endif %}
+{% if can_totals and t.stats_mode == "totals" %}<p><a class="btn btn-ghost btn-sm" href="{% url 'manage_totals' t.slug %}"><i class="bi bi-pencil"></i> {% translate "Enter totals" %}</a></p>{% endif %}
 {% if lines %}
 <div class="table-wrap"><table class="table-app" data-sortable>
   <thead><tr><th></th><th class="team-cell">{% translate "Player" %}</th><th class="team-cell hide-sm">{% translate "Team" %}</th><th>G</th><th>A</th><th>{% translate "Pts" %}</th><th>{% translate "PIM" %}</th></tr></thead>

@@ -5,8 +5,8 @@
   <div class="col-lg-6"><div class="card-app">
     <h3 class="mt-0">{% translate "Tournament" %}</h3>
     {% for f in form %}
-      {% if f.name == 'published' or f.name == 'secretariat_by_players' %}
-        <div class="form-check mb-2">{{ f }}<label class="form-check-label text-reset" for="{{ f.id_for_label }}">{{ f.label }}</label>{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}</div>
+      {% if f.name == 'published' or f.name == 'secretariat_by_players' or f.name == 'live_secretariat' %}
+        <div class="form-check mb-2"{% if f.name == "live_secretariat" %} id="live-secretariat"{% endif %}>{{ f }}<label class="form-check-label text-reset" for="{{ f.id_for_label }}">{{ f.label }}</label>{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}</div>
       {% else %}
         <div class="mb-2"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}{% if f.name == 'stats_mode' and t.stats_mode == 'totals' %}<a class="btn btn-ghost btn-sm mt-2" href="{% url 'manage_totals' t.slug %}"><i class="bi bi-pencil"></i> {% translate "Enter totals" %}</a>{% endif %}</div>
       {% endif %}
@@ -26,7 +26,7 @@
   </div></div>
   <div class="col-12"><div class="card-app">
     <h3 class="mt-0">{% translate "Cup admins" %}</h3>
-    <p class="helptext">{% translate "For this cup they can open every match secretariat and its log, reopen finished games, edit all player lists and see the cup before it is published. They can't change the cup itself or manage logins." %} {% translate "Only people with a login can be chosen." %}</p>
+    <p class="helptext">{% translate "For this cup they can open every match secretariat and its log, reopen finished games, edit all player lists, enter totals per player and see the cup before it is published. They can't change the cup itself or manage logins." %} {% translate "Only people with a login can be chosen." %}</p>
     <input type="hidden" name="cup_admins" value="1">
     <input type="text" enterkeyhint="search" class="form-control mb-2" data-filter="#pick-cup-admins" placeholder="{% translate 'Search by name' %}" aria-label="{% translate 'Search by name' %}" autocomplete="off">
     <div class="pick-list" id="pick-cup-admins" style="max-height:220px">
