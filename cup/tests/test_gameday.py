@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
+from cup.engine.penalties import PENALTY_REASONS
 from cup.models import AuditLog, Game, GameEvent, Official, Person, TeamPlayer, Tournament, User
 from cup.services.demo import create_demo
 from cup.services.gamelog import game_log
@@ -356,3 +357,8 @@ def test_process_photos_command(db, settings, tmp_path):
     call_command("process_photos")
     person.refresh_from_db()
     assert person.photo.width == 1000 and person.photo_small.width == 160
+
+
+def test_every_penalty_reason_has_an_icon(admin_client, demo):
+    html = admin_client.get(reverse("secretariat", args=[demo.games.first().pk])).content.decode()
+    assert [k for k in PENALTY_REASONS if f'id="pen-{k}"' not in html] == []

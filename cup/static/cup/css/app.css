@@ -282,6 +282,18 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; fon
 .pick.sel { background: var(--yellow); color: var(--navy); }
 .pick.sel .n { color: var(--navy); }
 .pick.special { color: var(--muted); }
+.pick-icon { display: flex; align-items: center; gap: 9px; padding: 7px 9px; line-height: 1.2; min-height: 52px; }
+.pick-icon span { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.pen-icon { width: 36px; height: 36px; flex: none; }
+symbol[id^="pen-"] { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+symbol[id^="pen-"] .w { stroke: var(--text); }
+symbol[id^="pen-"] .g { stroke: #8496a7; }
+symbol[id^="pen-"] .y { stroke: var(--yellow); }
+symbol[id^="pen-"] .dash { stroke-width: 2; stroke-dasharray: 3 4; }
+symbol[id^="pen-"] .f.w, symbol[id^="pen-"] text.w { fill: var(--text); stroke: none; }
+symbol[id^="pen-"] .f.g { fill: #8496a7; stroke: none; }
+symbol[id^="pen-"] .f.y, symbol[id^="pen-"] text.y { fill: var(--yellow); stroke: none; }
+symbol[id^="pen-"] text { font-family: system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
 .sec-status { position: fixed; bottom: 84px; right: 10px; z-index: 50; font-size: .72rem; border-radius: 8px; padding: 3px 8px; background: var(--surface); }
 .sec-status.offline { background: #ff9f43; color: var(--navy); font-weight: 700; }
 .sec-events li { font-size: .84rem; }

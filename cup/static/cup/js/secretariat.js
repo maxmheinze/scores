@@ -38,6 +38,16 @@
     }
     return el;
   }
+  function penaltyIcon(key) { // symbols: _penalty_icons.html
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "pen-icon");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(NS, "use");
+    use.setAttribute("href", "#pen-" + key);
+    svg.appendChild(use);
+    return svg;
+  }
   const pad = (n) => String(n).padStart(2, "0");
   const fmt = (s) => (s == null ? "" : pad(Math.floor(s / 60)) + ":" + pad(s % 60));
   function parseTime(text) {
@@ -207,11 +217,11 @@
         sheet(_("Penalty type"), h("div", { class: "pick-grid" }, PENALTY_TYPES.map(([key, label]) =>
           h("button", { class: "pick", onclick: () => {
             sheet(_("Reason"), h("div", { class: "pick-grid" }, PENALTY_REASONS.map(([rkey, rlabel]) =>
-              h("button", { class: "pick" + (rkey === "unknown" ? " special" : ""), onclick: () => {
+              h("button", { class: "pick pick-icon" + (rkey === "unknown" ? " special" : ""), onclick: () => {
                 enqueue({ action: "penalty", uuid: uuid(), team: teamId, player: player || null, seconds: secs,
                   penalty_type: key, reason: rkey });
                 close();
-              } }, rlabel))));
+              } }, penaltyIcon(rkey), h("span", {}, rlabel)))));
           } }, label))));
       }, [[_("Unknown player / bench"), 0]])));
   }
