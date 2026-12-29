@@ -310,7 +310,7 @@ def game_log_pdf(card: GameCard) -> bytes:
                      Paragraph(text, style), _p(line.score, style), _p(line.user, style)])
     if len(rows) == 1:
         rows.append(["", "", _p(_("No changes recorded.")), "", ""])
-    table = Table(rows, colWidths=[width * .15, width * .13, width * .43, width * .09, width * .2], repeatRows=1)
+    table = Table(rows, colWidths=[width * .15, width * .11, width * .42, width * .12, width * .2], repeatRows=1)
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), LIGHT), ("LINEBELOW", (0, 0), (-1, 0), 0.8, INK),
         ("LINEBELOW", (0, 1), (-1, -1), 0.3, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"),

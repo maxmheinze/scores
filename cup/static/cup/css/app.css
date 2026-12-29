@@ -180,7 +180,7 @@ h3 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
 .list li:last-child { border-bottom: 0; }
-.list .grow { flex: 1; min-width: 0; }
+.list .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .num { display: inline-block; min-width: 28px; text-align: center; font-family: "Bebas Neue"; font-size: 1.1rem; color: var(--muted); }
 
 /* Timeline (game page) */
@@ -191,21 +191,17 @@ h3 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
 .timeline .tag { font-size: .62rem; font-weight: 700; border-radius: 5px; padding: 0 4px; background: var(--surface-2); color: var(--muted); align-self: center; }
 .timeline .ev-pen { color: #ffb4b4; }
 /* The icon is next to the time on both sides, so the home side is mirrored */
-.ev { display: flex; align-items: center; gap: 7px; }
-.ev-body { min-width: 0; overflow-wrap: anywhere; }
+.ev { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; }
+.ev-body { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; } /* goes below the picture if a word doesn't fit beside it */
 .ev-line { display: flex; flex-wrap: wrap; column-gap: 5px; }
 .ev-mark { display: flex; flex: none; }
 .ev-icon { width: 21px; height: 21px; }
 .timeline .home .ev, .timeline .home .ev-line { flex-direction: row-reverse; }
 @media (max-width: 599px) {
   .timeline li { grid-template-columns: 1fr 44px 1fr; gap: 4px; }
-  .ev { gap: 5px; }
+  .ev { column-gap: 5px; }
   .ev-icon { width: 18px; height: 18px; }
   .timeline .avatar { width: 24px; height: 24px; }
-}
-@media (max-width: 374px) { /* no room for the name beside the picture: below it */
-  .ev { flex-wrap: wrap; row-gap: 2px; }
-  .ev-body { flex-basis: 100%; }
 }
 
 /* Buttons and forms */
@@ -426,7 +422,7 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .pet svg { width: 18px; height: 18px; color: var(--yellow); }
 .locker-grid { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px; gap: 6px 10px; align-items: center; max-width: 460px; }
 /* locker rooms on top of My Team */
-.room { font-family: "Bebas Neue"; font-size: clamp(1.2rem, 6.4vw, 2.6rem); line-height: 1.15; color: var(--yellow); overflow-wrap: anywhere; }
+.room { font-family: "Bebas Neue"; font-size: clamp(1.2rem, 6.4vw, 2.6rem); line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
 @media (max-width: 599px) { .room-tile { padding: 14px 12px; } .room-tile .small-caps { font-size: .68rem; letter-spacing: .03em; } }
 /* who confirmed the result (admins and cup admins) */
 .tile-final { margin-top: 6px; font-size: .72rem; color: var(--ok); }
@@ -436,3 +432,5 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .log-table tr.minor td { color: var(--muted); }
 .log-table s { color: var(--muted); }
 .only-sm { display: none; } @media (max-width: 599px) { .only-sm { display: block; } }
+.roster-note { width: 120px; flex: none; }
+@media (max-width: 599px) { .roster-note { width: 84px; } }
