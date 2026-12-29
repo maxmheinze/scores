@@ -14,17 +14,14 @@ class TournamentForm(forms.ModelForm):
 
     class Meta:
         model = Tournament
-        fields = ["name", "series", "date", "venue", "locker_women", "locker_men", "published", "points_system", "language",
+        fields = ["name", "series", "date", "venue", "published", "points_system", "language",
                   "secretariat_by_players", "reopen_minutes", "info"]
         widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), "info": forms.Textarea(attrs={"rows": 2})}
         labels = {"name": gettext_lazy("Name"), "series": gettext_lazy("Series"), "date": gettext_lazy("Date"), "venue": gettext_lazy("Venue"),
-                  "locker_women": gettext_lazy("Locker room women"), "locker_men": gettext_lazy("Locker room men"),
                   "published": gettext_lazy("Published"), "points_system": gettext_lazy("Points system"), "language": gettext_lazy("Language"),
                   "secretariat_by_players": gettext_lazy("Players run the secretariat"),
                   "reopen_minutes": gettext_lazy("Reopen window (min)"), "info": gettext_lazy("Info")}
         help_texts = {"series": gettext_lazy("Event series, e.g. Spital Cup or USI-Turnier"),
-                      "locker_women": gettext_lazy("Shown to players on My Team."),
-                      "locker_men": gettext_lazy("Shown to players on My Team."),
                       "published": gettext_lazy("Visible to everyone, not only admins"),
                       "secretariat_by_players": gettext_lazy("Players of the duty team may also run the match secretariat"),
                       "reopen_minutes": gettext_lazy("How long officials can reopen a finished game"),

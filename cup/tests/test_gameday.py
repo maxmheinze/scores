@@ -126,11 +126,11 @@ def _basics_data(client, t):
     return data
 
 
-def test_admin_sets_cup_admins_and_locker_rooms(client, demo, admin, helper):
+def test_admin_sets_cup_admins(client, demo, admin, helper):
     client.force_login(admin)
     url = reverse("manage_basics", args=[demo.slug])
     assert 'data-filter="#pick-cup-admins"' in client.get(url).content.decode()
-    data = _basics_data(client, demo) | {"locker_women": "3", "locker_men": "5a"}
+    data = _basics_data(client, demo)
     r = client.post(url, data)
     assert r.status_code == 302, (r.context["form"].errors, r.context["rules_form"].errors)
     assert list(demo.cup_admins.all()) == [helper]  # list not part of the request: unchanged
@@ -138,9 +138,32 @@ def test_admin_sets_cup_admins_and_locker_rooms(client, demo, admin, helper):
     client.post(url, data | {"cup_admins": "1", "cup_admin": [official.user_id]})
     assert list(demo.cup_admins.all()) == [official.user]
     assert AuditLog.objects.filter(action="cup_admins", user=admin).exists()
-    client.force_login(official.user)
-    html = client.get(reverse("my_team")).content.decode()
-    assert '<span class="room">3</span>' in html and '<span class="room">5a</span>' in html
+
+
+def test_locker_rooms_per_team_are_shown_to_all_its_players(client, demo, admin):
+    client.force_login(admin)
+    url = reverse("manage_teams", args=[demo.slug])
+    teams = list(demo.teams.all())
+    a, b, c = teams[:3]
+    data = {"club": [tm.club_id for tm in teams]} | {f"seed_{tm.club_id}": tm.seed or "" for tm in teams}
+    # two teams share both rooms, the third has only one number
+    rooms = {a: ("3", "5a"), b: ("3", "5a"), c: ("", "7")}
+    for tm, (women, men) in rooms.items():
+        data |= {f"locker_women_{tm.club_id}": women, f"locker_men_{tm.club_id}": f" {men} "}
+    assert client.post(url, data).status_code == 302
+    assert f'name="locker_men_{a.club_id}" value="5a"' in client.get(url).content.decode()
+    for tm, numbers in rooms.items():
+        tm.refresh_from_db()
+        assert (tm.locker_women, tm.locker_men) == numbers
+        for n, entry in enumerate(tm.players.select_related("person").all()[:2]):
+            person = entry.person
+            if not person.user:
+                person.user = User.objects.create_user(email=f"p{tm.pk}-{n}@example.invalid", password="x-pass-123")
+                person.save()
+            client.force_login(person.user)
+            html = client.get(reverse("my_team")).content.decode()
+            shown = [part.split("<")[0] for part in html.split('<span class="room">')[1:]]
+            assert shown == [x for x in numbers if x], (tm, person)
 
 
 # --- reopening and log --------------------------------------------------------------------------

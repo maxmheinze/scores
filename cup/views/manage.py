@@ -180,6 +180,10 @@ def teams(request, slug):
                         pot = request.POST.get(f"pot_{club.id}", "").strip()
                         team.pot = min(int(pot), 99) if pot.isdigit() and int(pot) > 0 else None
                         team.name = request.POST.get(f"name_{club.id}", "").strip()
+                        for field in ("locker_women", "locker_men"):
+                            value = request.POST.get(f"{field}_{club.id}")
+                            if value is not None:  # a team ticked just now has no field yet
+                                setattr(team, field, value.strip()[:20])
                         team.save()
             t.bump()
         messages.success(request, _("Saved."))

@@ -16,8 +16,8 @@ class Tournament(models.Model):
                               help_text="Event series, e.g. Spital Cup or USI-Turnier")
     date = models.DateField()
     venue = models.CharField(max_length=150, blank=True)
-    locker_men = models.CharField(max_length=20, blank=True)
-    locker_women = models.CharField(max_length=20, blank=True)
+    locker_men = models.CharField(max_length=20, blank=True)  # not used: see Team.locker_men
+    locker_women = models.CharField(max_length=20, blank=True)  # not used: see Team.locker_women
     published = models.BooleanField(default=False, help_text="Visible to everyone, not only admins")
     points_system = models.CharField(max_length=10, default="3-1-0",
                                      choices=list(POINT_SYSTEM_LABELS.items()))
@@ -80,6 +80,8 @@ class Team(models.Model):
     logo = models.ImageField(upload_to="logos/teams/", blank=True, help_text="Only if different from the club logo")
     seed = models.PositiveSmallIntegerField(null=True, blank=True)
     pot = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Pot for the group draw (1 = strongest)")
+    locker_men = models.CharField(max_length=20, blank=True)  # teams may share a locker room
+    locker_women = models.CharField(max_length=20, blank=True)
     legacy_id = models.IntegerField(null=True, blank=True)
 
     class Meta:

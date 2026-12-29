@@ -38,6 +38,18 @@
     </li>
     {% endfor %}
   </ul>
+  {% if count %}
+  <h3>{% translate "Locker rooms" %}</h3>
+  <p class="helptext">{% translate "Both numbers are shown to all players of the team on My Team. Teams can share a locker room." %}</p>
+  <div class="locker-grid">
+    <span></span><span class="small-caps">{% translate "Women" %}</span><span class="small-caps">{% translate "Men" %}</span>
+    {% for club, team, hint in clubs %}{% if team %}
+    <span class="fw-semibold">{{ team.display_name }}</span>
+    <input class="form-control form-control-sm" name="locker_women_{{ club.id }}" value="{{ team.locker_women }}" maxlength="20" aria-label="{{ team.display_name }}: {% translate 'Locker room women' %}">
+    <input class="form-control form-control-sm" name="locker_men_{{ club.id }}" value="{{ team.locker_men }}" maxlength="20" aria-label="{{ team.display_name }}: {% translate 'Locker room men' %}">
+    {% endif %}{% endfor %}
+  </div>
+  {% endif %}
   <div class="d-flex gap-2 mt-2 flex-wrap">{% include "cup/manage/_step_back.html" %}<button class="btn btn-ghost">{% translate "Save" %}</button><button class="btn btn-yellow" name="go" value="groups">{% translate "Save and continue: groups" %} <i class="bi bi-arrow-right"></i></button></div>
 </form>
 {% if count %}
