@@ -416,6 +416,8 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .avatar-lg.avatar-none { width: 96px; height: 96px; }
 .player-head { align-items: center; flex-wrap: nowrap; }
 .player-head > div { min-width: 0; }
+@media (max-width: 599px) { .player-head h1 { font-size: clamp(1.4rem, 7.6vw, 2.2rem); overflow-wrap: anywhere; } }
+@media (max-width: 374px) { .player-head .avatar-lg:not(.avatar-none) { width: 110px; height: 110px; } }
 .pets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .pet { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line);
   border-radius: 999px; padding: 3px 11px 3px 8px; font-size: .8rem; font-weight: 600; }
@@ -433,4 +435,4 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .log-table s { color: var(--muted); }
 .only-sm { display: none; } @media (max-width: 599px) { .only-sm { display: block; } }
 .roster-note { width: 120px; flex: none; }
-@media (max-width: 599px) { .roster-note { width: 84px; } }
+@media (max-width: 599px) { .roster-note { width: 88px; padding-left: 7px; padding-right: 5px; } }
