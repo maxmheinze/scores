@@ -7,6 +7,7 @@
     <a class="{% if not playoffs and not custom %}active{% endif %}" href="?{{ base }}">{% translate "Group stage" %}</a>
     <a class="{% if playoffs and not custom %}active{% endif %}" href="?{{ base }}&amp;scope=all">{% translate "With playoffs" %}</a>
     <a class="{% if custom %}active{% endif %}" href="?{{ base }}&amp;scope=custom">{% translate "Custom" %}</a>
+    <a href="{% url 'elo' %}{% if recent %}?recent=1{% endif %}">Elo</a>
   </div>
   {% if all_series|length > 1 %}
   <div class="chips">{% for s in all_series %}<a class="chip {% if s == series %}active{% endif %}" href="?series={{ s|urlencode }}{% if keep %}&amp;{{ keep }}{% endif %}">{{ s }}</a>{% endfor %}<a class="chip {% if series == 'all' %}active{% endif %}" href="?series=all{% if keep %}&amp;{{ keep }}{% endif %}">{% translate "All series" %}</a></div>

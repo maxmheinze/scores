@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:06+0100\n"
+"POT-Creation-Date: 2026-12-31 00:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -855,7 +855,7 @@ msgid "Actual start"
 msgstr "Tatsächlicher Beginn"
 
 #: cup/services/printouts.py:236 cup/services/printouts.py:292
-#: cup/templates/cup/game_log.html:15
+#: cup/templates/cup/game_log.html:15 cup/views/public.py:443
 msgid "End"
 msgstr "Ende"
 
@@ -1071,7 +1071,8 @@ msgstr "nicht veröffentlicht"
 
 #: cup/templates/cup/_cup_tabs.html:8 cup/templates/cup/alltime.html:6
 #: cup/templates/cup/base.html:27 cup/templates/cup/base.html:60
-#: cup/templates/cup/base.html:63 cup/templates/cup/manage/_exports.html:8
+#: cup/templates/cup/base.html:63 cup/templates/cup/elo.html:6
+#: cup/templates/cup/manage/_exports.html:8
 #: cup/templates/cup/manage/playoffs.html:61 cup/templates/cup/player.html:9
 #: cup/templates/cup/team.html:12
 msgid "Games"
@@ -1126,9 +1127,10 @@ msgstr "endgültig"
 msgid "Teams:"
 msgstr "Teams:"
 
-#: cup/templates/cup/_table.html:3 cup/templates/cup/alltime.html:37
-#: cup/templates/cup/manage/groups.html:63 cup/templates/cup/player.html:17
-#: cup/templates/cup/standings.html:29 cup/templates/cup/stats.html:28
+#: cup/templates/cup/_table.html:3 cup/templates/cup/alltime.html:38
+#: cup/templates/cup/elo.html:40 cup/templates/cup/manage/groups.html:63
+#: cup/templates/cup/player.html:17 cup/templates/cup/standings.html:29
+#: cup/templates/cup/stats.html:28
 msgid "GP"
 msgstr "Sp"
 
@@ -1140,14 +1142,14 @@ msgstr "SnV"
 msgid "OTL"
 msgstr "NnV"
 
-#: cup/templates/cup/_table.html:3 cup/templates/cup/alltime.html:37
+#: cup/templates/cup/_table.html:3 cup/templates/cup/alltime.html:38
 #: cup/templates/cup/manage/totals.html:11
 #: cup/templates/cup/manage/totals.html:13 cup/templates/cup/player.html:10
 #: cup/templates/cup/result.html:11 cup/templates/cup/result.html:13
 msgid "Goals"
 msgstr "Tore"
 
-#: cup/templates/cup/_table.html:3 cup/templates/cup/alltime.html:37
+#: cup/templates/cup/_table.html:3 cup/templates/cup/alltime.html:38
 #: cup/templates/cup/club.html:10 cup/templates/cup/player.html:17
 #: cup/templates/cup/standings.html:35 cup/templates/cup/stats.html:10
 #: cup/templates/cup/team.html:16
@@ -1246,91 +1248,94 @@ msgid "All-time standings"
 msgstr "Ewige Tabelle"
 
 #: cup/templates/cup/alltime.html:4 cup/templates/cup/clubs.html:7
+#: cup/templates/cup/elo.html:4
 #, python-format
 msgid "%(n)s cup"
 msgid_plural "%(n)s cups"
 msgstr[0] "%(n)s Cup"
 msgstr[1] "%(n)s Cups"
 
-#: cup/templates/cup/alltime.html:7
+#: cup/templates/cup/alltime.html:7 cup/templates/cup/elo.html:7
 msgid "Group stage"
 msgstr "Gruppenphase"
 
-#: cup/templates/cup/alltime.html:8
+#: cup/templates/cup/alltime.html:8 cup/templates/cup/elo.html:8
 msgid "With playoffs"
 msgstr "Mit Playoffs"
 
-#: cup/templates/cup/alltime.html:9
+#: cup/templates/cup/alltime.html:9 cup/templates/cup/elo.html:9
 msgid "Custom"
 msgstr "Individuell"
 
-#: cup/templates/cup/alltime.html:12
+#: cup/templates/cup/alltime.html:13
 msgid "All series"
 msgstr "Alle Serien"
 
-#: cup/templates/cup/alltime.html:21
+#: cup/templates/cup/alltime.html:22
 msgid "Weights for each club's most recent cups"
 msgstr "Gewichte für die letzten Cups jedes Clubs"
 
-#: cup/templates/cup/alltime.html:25 cup/templates/cup/manage/teams.html:62
+#: cup/templates/cup/alltime.html:26 cup/templates/cup/manage/teams.html:62
 msgid "Count playoff games"
 msgstr "Playoff-Spiele mitzählen"
 
-#: cup/templates/cup/alltime.html:27
+#: cup/templates/cup/alltime.html:28 cup/templates/cup/elo.html:17
 msgid "Apply"
 msgstr "Anwenden"
 
-#: cup/templates/cup/alltime.html:30
+#: cup/templates/cup/alltime.html:31
 msgid "Separate with spaces, e.g. 50 30 20: the most recent cup of each club weighs 50, the one before 30, the one before that 20; older cups do not count. The numbers are scaled to 100 percent, so they need not add up to 100. Clubs with fewer cups get the weights of the cups they have, scaled up to 100 percent. Empty: all cups, per game."
 msgstr "Mit Leerzeichen getrennt, z. B. 50 30 20: Der letzte Cup jedes Clubs zählt 50, der davor 30, der davor 20; ältere Cups zählen nicht. Die Zahlen werden auf 100 Prozent umgerechnet und müssen also nicht 100 ergeben. Clubs mit weniger Cups bekommen die Gewichte ihrer Cups, hochgerechnet auf 100 Prozent. Leer: alle Cups, pro Spiel."
 
-#: cup/templates/cup/alltime.html:31 cup/templates/cup/manage/teams.html:61
+#: cup/templates/cup/alltime.html:32 cup/templates/cup/manage/teams.html:61
 msgid "Weights"
 msgstr "Gewichte"
 
-#: cup/templates/cup/alltime.html:33
+#: cup/templates/cup/alltime.html:34 cup/templates/cup/elo.html:21
 #, python-format
 msgid "Only clubs taking part in %(name)s"
 msgstr "Nur Clubs, die beim %(name)s dabei sind"
 
-#: cup/templates/cup/alltime.html:37
+#: cup/templates/cup/alltime.html:38 cup/templates/cup/elo.html:33
+#: cup/templates/cup/elo.html:40
 msgid "Club"
 msgstr "Club"
 
-#: cup/templates/cup/alltime.html:37 cup/templates/cup/base.html:64
-#: cup/templates/cup/player.html:8
+#: cup/templates/cup/alltime.html:38 cup/templates/cup/base.html:64
+#: cup/templates/cup/elo.html:40 cup/templates/cup/player.html:8
 msgid "Cups"
 msgstr "Cups"
 
-#: cup/templates/cup/alltime.html:37 cup/templates/cup/standings.html:29
+#: cup/templates/cup/alltime.html:38 cup/templates/cup/standings.html:29
 msgid "Pts/game"
 msgstr "Pkt/Spiel"
 
-#: cup/templates/cup/alltime.html:37
+#: cup/templates/cup/alltime.html:38
 msgid "GF/game"
 msgstr "Tore/Spiel"
 
-#: cup/templates/cup/alltime.html:37
+#: cup/templates/cup/alltime.html:38
 msgid "GA/game"
 msgstr "Gegentore/Spiel"
 
-#: cup/templates/cup/alltime.html:47
+#: cup/templates/cup/alltime.html:48
 msgid "Ranked by points per game (each cup with its own points system), then per game: +/-, goals scored, head-to-head (points, +/-, goals), fewer penalty minutes. Wins and losses include overtime and shootouts."
 msgstr "Reihung nach Punkten pro Spiel (jeder Cup mit seinem eigenen Punktesystem), dann pro Spiel: +/-, erzielte Tore, direkter Vergleich (Punkte, +/-, Tore), weniger Strafminuten. Siege und Niederlagen inklusive Verlängerung und Penaltyschießen."
 
-#: cup/templates/cup/alltime.html:47
+#: cup/templates/cup/alltime.html:48
 msgid "Group stage only; placement round robins count as playoffs."
 msgstr "Nur Gruppenphase; Platzierungsrunden zählen zu den Playoffs."
 
-#: cup/templates/cup/alltime.html:47
+#: cup/templates/cup/alltime.html:48
 msgid "With weights, the per-game values are the weighted mean of each counted cup; games, goals and points are the totals of the counted cups."
 msgstr "Mit Gewichten sind die Werte pro Spiel der gewichtete Mittelwert der gezählten Cups; Spiele, Tore und Punkte sind die Summen der gezählten Cups."
 
-#: cup/templates/cup/alltime.html:47
+#: cup/templates/cup/alltime.html:48
 msgid "Ranked on all games, including those against clubs not shown."
 msgstr "Gereiht nach allen Spielen, auch jenen gegen Clubs, die nicht angezeigt werden."
 
-#: cup/templates/cup/alltime.html:49 cup/templates/cup/stats.html:40
+#: cup/templates/cup/alltime.html:50 cup/templates/cup/elo.html:49
+#: cup/templates/cup/stats.html:40
 msgid "No finished games yet."
 msgstr "Noch keine beendeten Spiele."
 
@@ -1457,6 +1462,45 @@ msgstr "Nach Namen suchen"
 #: cup/templates/cup/clubs.html:7
 msgid "No clubs yet."
 msgstr "Noch keine Clubs."
+
+#: cup/templates/cup/elo.html:2 cup/templates/cup/elo.html:4
+msgid "Elo ratings"
+msgstr "Elo-Wertungen"
+
+#: cup/templates/cup/elo.html:16
+msgid "K-factor"
+msgstr "K-Faktor"
+
+#: cup/templates/cup/elo.html:20
+#, python-format
+msgid "How strongly a single game moves the ratings, from 1 to 400: the higher, the faster they react. Default: %(k)s."
+msgstr "Wie stark ein einzelnes Spiel die Wertungen verändert, von 1 bis 400: je höher, desto schneller reagieren sie. Standard: %(k)s."
+
+#: cup/templates/cup/elo.html:26
+msgid "Timeline"
+msgstr "Verlauf"
+
+#: cup/templates/cup/elo.html:28
+#, python-format
+msgid "Pick up to %(n)s clubs. The others stay gray."
+msgstr "Wähle bis zu %(n)s Clubs aus. Die anderen bleiben grau."
+
+#: cup/templates/cup/elo.html:29
+msgid "Elo ratings over all cups. All values are in the table below the chart."
+msgstr "Elo-Wertungen über alle Cups. Alle Werte stehen in der Tabelle unter dem Diagramm."
+
+#: cup/templates/cup/elo.html:30
+msgid "Points per cup: after 25, 50 and 75 percent of the group stage, after the group stage, before the semifinals (if there were any) and after the playoffs. Dashed: the club did not take part in that cup."
+msgstr "Zeitpunkte pro Cup: nach 25, 50 und 75 Prozent der Gruppenphase, nach der Gruppenphase, vor den Halbfinalspielen (falls es welche gab) und nach den Playoffs. Gestrichelt: Der Club war bei diesem Cup nicht dabei."
+
+#: cup/templates/cup/elo.html:31
+msgid "All values"
+msgstr "Alle Werte"
+
+#: cup/templates/cup/elo.html:47
+#, python-format
+msgid "Every club starts at 1500. A win raises the rating and a loss lowers it: more for a surprise and a bit more for clear wins. At the start of every cup, all ratings move part of the way back to 1500, because line-ups change; clubs that skip a cup too. Only %(series)s games count here, so the numbers can differ from the Elo used for win chances."
+msgstr "Jeder Club beginnt bei 1500. Ein Sieg erhöht die Wertung, eine Niederlage senkt sie: stärker bei einer Überraschung und etwas stärker bei klaren Siegen. Zu Beginn jedes Cups rücken alle Wertungen ein Stück Richtung 1500 zurück, weil sich die Kader ändern, auch bei Clubs, die einen Cup auslassen. Hier zählen nur Spiele der Serie %(series)s, daher können die Werte von der Elo-Wertung für die Siegchancen abweichen."
 
 #: cup/templates/cup/empty.html:2
 msgid "No tournament published yet."
@@ -3255,11 +3299,11 @@ msgstr "%(person)s: Bitte gib ganze Zahlen bis 999 ein."
 msgid "%(team)s is still used in groups or games and was kept."
 msgstr "%(team)s wird noch in Gruppen oder Spielen verwendet und wurde behalten."
 
-#: cup/views/manage.py:257 cup/views/public.py:432
+#: cup/views/manage.py:257 cup/views/public.py:495
 msgid "Enter numbers separated by spaces, e.g. 50 30 20."
 msgstr "Gib Zahlen mit Leerzeichen getrennt ein, z. B. 50 30 20."
 
-#: cup/views/manage.py:266
+#: cup/views/manage.py:266 cup/views/public.py:429
 msgid "K must be a number from 1 to 400."
 msgstr "K muss eine Zahl von 1 bis 400 sein."
 
@@ -3567,6 +3611,27 @@ msgstr "Offizielle gespeichert."
 #, python-format
 msgid "Players copied from %(tournament)s."
 msgstr "Spieler:innen von %(tournament)s übernommen."
+
+#: cup/views/public.py:440
+#, python-format
+msgid "%(n)s percent of the group stage"
+msgstr "%(n)s Prozent der Gruppenphase"
+
+#: cup/views/public.py:441
+msgid "After the group stage"
+msgstr "Nach der Gruppenphase"
+
+#: cup/views/public.py:442
+msgid "Before the semifinals"
+msgstr "Vor den Halbfinalspielen"
+
+#: cup/views/public.py:442
+msgid "After the playoffs"
+msgstr "Nach den Playoffs"
+
+#: cup/views/public.py:443
+msgid "SF"
+msgstr "HF"
 
 #: cup/views/secretariat.py:54
 msgid "The teams are not known yet."

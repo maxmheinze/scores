@@ -413,3 +413,19 @@ def test_coin_toss_only_once_the_group_is_over():
     seeded = compute_table([1, 2], results, "3-1-0", ["gd", "seed"], seeds={1: 2, 2: 1}, lots=lots, toss=True)
     assert seeded.rows[0].team == 2 and not any(r.coin for r in seeded.rows)
     assert coin_lots("secret", [1, 2]) == lots  # fixed, never changes once shown
+
+
+def test_rating_history_matches_ratings_and_stops_at_the_moments():
+    import pytest
+
+    from cup.engine.predict import CARRY_OVER, START, rating_history, update_ratings
+
+    one = [("a", "b", 3, 1), ("b", "c", 2, 2), ("a", "c", 0, 1)]
+    two = [("a", "c", 4, 0)]
+    ratings, history = rating_history([(1, one, [("half", 2), ("end", 3)]), (2, two, [("end", 1)]), (3, [], [])], k=50)
+    flat = [(*r, 1) for r in one] + [(*r, 2) for r in two]
+    assert ratings == pytest.approx(update_ratings({}, flat, k=50))
+    assert [(cup, m) for cup, m, _ in history] == [(1, "half"), (1, "end"), (2, "end")]
+    assert history[0][2] == pytest.approx(update_ratings({}, flat[:2], k=50))
+    # b skipped the second cup: only the way back towards the start value
+    assert ratings["b"] == pytest.approx(START + CARRY_OVER * (history[1][2]["b"] - START))

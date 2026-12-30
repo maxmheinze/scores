@@ -1,0 +1,52 @@
+{% extends "cup/base.html" %}{% load i18n cup static %}
+{% block title %}{% translate "Elo ratings" %} · Spital Cup{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% translate "Elo ratings" %}</h1><div class="sub">{{ series }} · {% blocktranslate count n=cups %}{{ n }} cup{% plural %}{{ n }} cups{% endblocktranslate %}</div></div></div>
+<div class="mb-2">{% with r=recent|yesno:"&amp;recent=1," %}
+  <div class="seg" role="group" aria-label="{% translate 'Games' %}">
+    <a href="{% url 'alltime' %}?series={{ series|urlencode }}{{ r|safe }}">{% translate "Group stage" %}</a>
+    <a href="{% url 'alltime' %}?series={{ series|urlencode }}{{ r|safe }}&amp;scope=all">{% translate "With playoffs" %}</a>
+    <a href="{% url 'alltime' %}?series={{ series|urlencode }}{{ r|safe }}&amp;scope=custom">{% translate "Custom" %}</a>
+    <a class="active" href="{% url 'elo' %}">Elo</a>
+  </div>{% endwith %}
+</div>
+<form method="get" class="card-app mb-3">
+  <input type="hidden" name="clubs" id="elo-clubs" value="{{ chart.chosen|join:',' }}">
+  <div class="d-flex gap-2 align-items-end flex-wrap">
+    <div><label class="form-label" for="k">{% translate "K-factor" %}</label><input class="form-control" id="k" name="k" value="{{ k_text }}" placeholder="{{ default_k|floatformat:'-1' }}" inputmode="decimal" autocomplete="off" style="width:110px"></div>
+    <button class="btn btn-yellow">{% translate "Apply" %}</button>
+  </div>
+  {% if k_error %}<p class="text-danger small mt-2 mb-0">{{ k_error }}</p>{% endif %}
+  <p class="helptext mt-2 mb-2">{% blocktranslate with k=default_k|floatformat:"-1" %}How strongly a single game moves the ratings, from 1 to 400: the higher, the faster they react. Default: {{ k }}.{% endblocktranslate %}</p>
+  {% if newest %}<div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" name="recent" value="1" id="recent" {% if recent %}checked{% endif %} data-autosubmit><label class="form-check-label text-reset" for="recent">{% blocktranslate with name=newest.name %}Only clubs taking part in {{ name }}{% endblocktranslate %}</label></div>{% endif %}
+</form>
+{% if rows %}
+{% if points %}
+<div class="card-app mb-3" id="elo">
+  <h2 class="mt-0">{% translate "Timeline" %}</h2>
+  <div class="elo-chips">{% for r in rows %}<button type="button" class="chip" data-club="{{ r.club.id }}" aria-pressed="false">{{ r.club.short_name|default:r.club.name }}</button>{% endfor %}</div>
+  <p class="helptext">{% blocktranslate with n=max_lines %}Pick up to {{ n }} clubs. The others stay gray.{% endblocktranslate %}</p>
+  <div class="elo-chart"><div class="elo-scroll" tabindex="0" role="img" aria-label="{% translate 'Elo ratings over all cups. All values are in the table below the chart.' %}"></div><div class="elo-tip" hidden></div></div>
+  <p class="notes">{% translate "Points per cup: after 25, 50 and 75 percent of the group stage, after the group stage, before the semifinals (if there were any) and after the playoffs. Dashed: the club did not take part in that cup." %}</p>
+  <details class="mt-2"><summary>{% translate "All values" %}</summary>
+    <div class="table-wrap mt-2"><table class="table-app small elo-values"><thead>
+      <tr><th class="team-cell">{% translate "Club" %}</th>{% for p in points %}<th>{{ p.name }}<br>{{ p.label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in rows %}<tr><td class="team-cell">{{ r.club.short_name|default:r.club.name }}</td>{% for v in r.values %}<td>{% if v is None %}–{% else %}{{ v|floatformat:"0" }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  </details>
+  {{ chart|json_script:"elo-data" }}
+</div>
+{% endif %}
+<div class="table-wrap"><table class="table-app" data-sortable>
+  <thead><tr><th></th><th class="team-cell">{% translate "Club" %}</th><th>{% translate "Cups" %}</th><th>{% translate "GP" %}</th><th>Elo</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td class="rank">{{ forloop.counter }}</td>
+    <td class="team-cell"><a href="{% url 'club' r.club.slug %}">{% if r.club.logo %}{% logo url=r.club.logo.url name=r.club.name size='sm' %}{% else %}{% logo name=r.club.name size='sm' %}{% endif %}<span>{{ r.club.name }}</span></a></td>
+    <td>{{ r.cups }}</td><td>{{ r.gp }}</td><td class="pts">{{ r.elo|floatformat:"0" }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+<p class="notes">{% blocktranslate %}Every club starts at 1500. A win raises the rating and a loss lowers it: more for a surprise and a bit more for clear wins. At the start of every cup, all ratings move part of the way back to 1500, because line-ups change; clubs that skip a cup too. Only {{ series }} games count here, so the numbers can differ from the Elo used for win chances.{% endblocktranslate %}</p>
+{% else %}
+<p class="muted">{% translate "No finished games yet." %}</p>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'cup/js/elo.js' %}"></script>{% endblock %}

@@ -9,6 +9,7 @@ urlpatterns = [
     path("cups/current/", public.current_cup, name="current_cup"),
     path("more/", public.more, name="more"),
     path("alltime/", public.alltime, name="alltime"),
+    path("alltime/elo/", public.elo, name="elo"),
     path("t/<slug:slug>/", public.games, name="games"),
     path("t/<slug:slug>/standings/", public.standings, name="standings"),
     path("t/<slug:slug>/stats/", public.stats, name="stats"),

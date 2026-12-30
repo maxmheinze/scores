@@ -379,6 +379,45 @@ def test_alltime_and_player_pages(client, demo, admin):
     assert reverse("player", args=[scorer.pk]) in client.get(reverse("game", args=[game.pk])).content.decode()
 
 
+def test_elo_page_and_timeline(client, demo, admin):
+    from devtools.simulate import simulate_next
+
+    from cup.engine import predict
+
+    url = reverse("elo")
+    assert client.get(url).status_code == 200  # nothing played yet
+    group_games = demo.games.filter(group__isnull=False).count()
+    # half of the group stage played: only the moments reached so far
+    simulate_next(demo, -(-group_games // 2), random.Random(3))
+    assert [p["moment"] for p in client.get(url).context["points"]] == ["q25", "q50"]
+    simulate_next(demo, 100, random.Random(3))
+    # another series does not count
+    other = Tournament.objects.create(name="Other", series="Z other", date=demo.date - timedelta(days=9), published=True)
+    a, b = [other.teams.create(club=tm.club) for tm in demo.teams.all()[:2]]
+    Game.objects.create(tournament=other, home_team=a, away_team=b, home_score=9, away_score=0, status=Game.FINISHED)
+    r = client.get(url)
+    assert [p["moment"] for p in r.context["points"]] == ["q25", "q50", "q75", "group", "semis", "end"]
+    rows = r.context["rows"]
+    played = demo.games.filter(status=Game.FINISHED)
+    assert len(rows) == 10 and sum(x["gp"] for x in rows) == 2 * played.count()
+    assert sum(x["elo"] for x in rows) == pytest.approx(10 * predict.START)
+    elos = [x["elo"] for x in rows]
+    assert elos == sorted(elos, reverse=True)
+    assert [x["values"][-1] for x in rows] == pytest.approx(elos)  # the last point is the table
+    # quarterfinals lie between "after the group stage" and "before the semifinals"
+    group, semis = r.context["points"][3]["ratings"], r.context["points"][4]["ratings"]
+    assert group != semis
+    # a higher K spreads the ratings, a wrong one is refused
+    high = client.get(url + "?k=64").context["rows"]
+    assert high[0]["elo"] - high[-1]["elo"] > elos[0] - elos[-1]
+    bad = client.get(url + "?k=abc")
+    assert bad.context["k_error"] and [x["elo"] for x in bad.context["rows"]] == pytest.approx(elos)
+    # chosen clubs, unknown ones ignored; without a choice the best three
+    last = rows[-1]["club"].id
+    assert client.get(url + f"?clubs={last},999999,x").context["chart"]["chosen"] == [last]
+    assert r.context["chart"]["chosen"] == [x["club"].id for x in rows[:3]]
+
+
 def test_seed_suggestions_on_teams_step(client, demo, admin):
     from devtools.simulate import simulate_next
 

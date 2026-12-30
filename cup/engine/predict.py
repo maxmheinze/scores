@@ -41,18 +41,48 @@ def update_ratings(ratings: dict, results: list[tuple], current=None, k: float =
         this_cup = row[4] if len(row) > 4 else None
         if this_cup != cup:
             if cup is not None:
-                for club in ratings:
-                    ratings[club] = START + CARRY_OVER * (ratings[club] - START)
+                _start_new_cup(ratings)
             cup = this_cup
         step = K_CURRENT if current is not None and this_cup == current else k
-        ra, rb = ratings.get(a, START), ratings.get(b, START)
-        exp_a = expected_score(ra, rb)
-        actual = 1.0 if ga > gb else 0.0 if ga < gb else 0.5
-        margin = math.log(abs(ga - gb) + 1) + 1 if ga != gb else 1.0
-        delta = step * margin * (actual - exp_a)
-        ratings[a] = ra + delta
-        ratings[b] = rb - delta
+        _rate_game(ratings, a, b, ga, gb, step)
     return ratings
+
+
+def _start_new_cup(ratings: dict) -> None:
+    for club in ratings:
+        ratings[club] = START + CARRY_OVER * (ratings[club] - START)
+
+
+def _rate_game(ratings: dict, a, b, ga: int, gb: int, k: float) -> None:
+    ra, rb = ratings.get(a, START), ratings.get(b, START)
+    exp_a = expected_score(ra, rb)
+    actual = 1.0 if ga > gb else 0.0 if ga < gb else 0.5
+    margin = math.log(abs(ga - gb) + 1) + 1 if ga != gb else 1.0
+    delta = k * margin * (actual - exp_a)
+    ratings[a] = ra + delta
+    ratings[b] = rb - delta
+
+
+def rating_history(cups: list[tuple], k: float = K) -> tuple[dict, list[tuple]]:
+    """Ratings with the same K for every cup, and how they stood at chosen moments.
+
+    cups: oldest first, (cup, [(club_a, club_b, goals_a, goals_b), …], [(moment, games played by then), …]).
+    Returns (ratings now, [(cup, moment, {club: rating}), …]). Cups without a game are left out."""
+    ratings: dict = {}
+    history = []
+    for cup, results, moments in cups:
+        if not results:
+            continue
+        _start_new_cup(ratings)  # no effect in the first cup
+        done = 0
+        for moment, count in moments:
+            for row in results[done:count]:
+                _rate_game(ratings, *row, k)
+            done = max(done, count)
+            history.append((cup, moment, dict(ratings)))
+        for row in results[done:]:
+            _rate_game(ratings, *row, k)
+    return ratings, history
 
 
 def expected_goals(r_a: float, r_b: float) -> tuple[float, float]:

@@ -407,6 +407,69 @@ def player_detail(request, pk):
     })
 
 
+MAX_ELO_LINES = 5  # one colour each (see elo.js)
+
+
+def elo(request):
+    """Elo ratings of all clubs with a timeline, from the cups of the main series only."""
+    from ..engine import predict
+    from ..services.alltime import visible_tournaments
+    from ..services.elo import elo_history
+
+    visible = visible_tournaments(request.user)
+    series = _default_series(visible)
+    k_text = request.GET.get("k", "").strip()[:10]
+    k, k_error = predict.K, None
+    if k_text:
+        try:
+            k = float(k_text.replace(",", "."))
+        except ValueError:
+            k = 0
+        if not 1 <= k <= 400:
+            k, k_error = predict.K, _("K must be a number from 1 to 400.")
+    tournaments = list(visible.filter(series=series)) if series else []
+    data = elo_history(tournaments, k)
+    newest = visible.order_by("-date", "-pk").first()
+    recent = request.GET.get("recent") == "1" and newest is not None
+    rows = data["rows"]
+    if recent:
+        taking_part = set(newest.teams.values_list("club_id", flat=True))
+        rows = [r for r in rows if r["club"].id in taking_part]
+
+    names = {t.pk: t.name for t in tournaments}
+    moments = {**{f"q{n}": _("%(n)s percent of the group stage") % {"n": n} for n in (25, 50, 75)},
+               "group": _("After the group stage"),
+               "semis": _("Before the semifinals"), "end": _("After the playoffs")}
+    ticks = {"q25": "25%", "q50": "50%", "q75": "75%", "group": "Gr.", "semis": _("SF"), "end": _("End")}
+    points = data["points"]
+    for p in points:
+        p["name"], p["label"] = names[p["cup"]], moments[p["moment"]]
+    shown = {r["club"].id for r in rows}
+    chosen = [int(x) for x in request.GET.get("clubs", "").split(",") if x.isdecimal() and len(x) < 10]
+    chosen = [c for c in dict.fromkeys(chosen) if c in shown][:MAX_ELO_LINES] or [r["club"].id for r in rows[:3]]
+    for r in rows:
+        r["values"] = [p["ratings"].get(r["club"].id) for p in points]
+    chart = {
+        "series": series, "chosen": chosen, "max": MAX_ELO_LINES,
+        "points": [{"cup": p["cup"], "name": p["name"], "label": p["label"], "tick": ticks[p["moment"]]}
+                   for p in points],
+        "clubs": [{"id": r["club"].id, "name": r["club"].name, "short": r["club"].short_name or r["club"].name,
+                   "values": [None if v is None else round(v) for v in r["values"]],
+                   "in": [r["club"].id in data["entries"].get(p["cup"], ()) for p in points]} for r in rows],
+    }
+    return render(request, "cup/elo.html", {
+        "rows": rows, "points": points, "chart": chart, "series": series, "k": k, "k_text": k_text,
+        "k_error": k_error, "default_k": predict.K, "carry_over": predict.CARRY_OVER, "recent": recent,
+        "newest": newest, "max_lines": MAX_ELO_LINES, "cups": len({p["cup"] for p in points}),
+        "tab": "more", "now": clock.now(),
+    })
+
+
+def _default_series(tournaments) -> str:
+    all_series = list(tournaments.exclude(series="").values_list("series", flat=True).order_by("series").distinct())
+    return "Spital Cup" if "Spital Cup" in all_series else (all_series[0] if all_series else "")
+
+
 def alltime(request):
     """All-time standings of all clubs: group stage only, with playoffs, or custom (weighted recent cups)."""
     from urllib.parse import urlencode
@@ -416,7 +479,7 @@ def alltime(request):
 
     all_series = list(visible_tournaments(request.user).exclude(series="").values_list("series", flat=True)
                       .order_by("series").distinct())
-    default = "Spital Cup" if "Spital Cup" in all_series else (all_series[0] if all_series else "")
+    default = _default_series(visible_tournaments(request.user))
     series = request.GET.get("series", default)
     if series not in all_series and series != "all":
         series = default
