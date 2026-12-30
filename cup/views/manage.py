@@ -2,6 +2,7 @@
 
 import re
 import secrets
+from collections import Counter
 from datetime import datetime, time, timedelta
 from functools import wraps
 from uuid import uuid4
@@ -308,18 +309,26 @@ def groups(request, slug):
     all_teams = list(Team.objects.filter(tournament=t).select_related("club"))
     unassigned = [tm for tm in all_teams if tm.id not in assigned]
     group_count = len(blocks[0]["groups"]) if blocks and blocks[0]["groups"] else 2
-    pots = []
-    offset = 0
-    for pot in sorted({tm.pot for tm in all_teams if tm.pot}):
-        members = sorted((tm for tm in all_teams if tm.pot == pot), key=lambda tm: (tm.seed or 999, tm.display_name))
-        base, extra = divmod(len(members), group_count)
-        counts = [base + (1 if (i - offset) % group_count < extra else 0) for i in range(group_count)]
-        offset += extra  # the next pot's extra teams go to the other groups
-        pots.append({"pot": pot, "teams": members, "counts": " ".join(map(str, counts))})
+    counts = _even_pot_counts(all_teams, group_count)
+    pots = [{"pot": pot, "counts": " ".join(map(str, counts[pot])),
+             "teams": sorted((tm for tm in all_teams if tm.pot == pot), key=lambda tm: (tm.seed or 999, tm.display_name))}
+            for pot in counts]
     return render(request, "cup/manage/groups.html", ctx_for(
         t, "groups", blocks=blocks, first=first, unassigned=unassigned, rinks=t.rinks.all(),
         schedules=Group.SCHEDULES, balance=Group.BALANCE, source_options=builder.source_options(t),
-        pots=pots, group_count=group_count, no_pot=[tm for tm in all_teams if not tm.pot]))
+        pots=pots, group_count=group_count, no_pot=[tm for tm in all_teams if not tm.pot],
+        has_seeds=any(tm.seed for tm in all_teams)))
+
+
+def _even_pot_counts(teams_, group_count) -> dict:
+    """{pot: [teams per group]}, every pot spread as evenly as possible over the groups."""
+    sizes = Counter(tm.pot for tm in teams_ if tm.pot)
+    out, offset = {}, 0
+    for pot in sorted(sizes):
+        base, extra = divmod(sizes[pot], group_count)
+        out[pot] = [base + (1 if (i - offset) % group_count < extra else 0) for i in range(group_count)]
+        offset += extra  # the next pot's extra teams go to the other groups
+    return out
 
 
 def _opponent_mix(state, group, members) -> list:
@@ -372,9 +381,12 @@ def _groups_action(request, t, first, action):
             raise ValueError(_("Games have already been played"))
         teams_ = list(Team.objects.filter(tournament=t).select_related("club"))
         plan = {}
-        for pot in sorted({tm.pot for tm in teams_ if tm.pot}):
-            raw = P.get(f"pot_{pot}", "")
-            counts = [int(x) for x in re.split(r"[^0-9]+", raw) if x]
+        even = _even_pot_counts(teams_, count)
+        entered = {pot: [int(x) for x in re.split(r"[^0-9]+", P.get(f"pot_{pot}", "")) if x] for pot in even}
+        # The numbers on the page were for another number of groups: spread the pots evenly instead.
+        if P.get("pots_for", str(count)) != str(count) and any(len(c) != count for c in entered.values()):
+            entered = even
+        for pot, counts in entered.items():
             members = [tm for tm in teams_ if tm.pot == pot]
             if len(counts) != count:
                 raise ValueError(_("Pot %(pot)s: enter one number per group (%(count)s numbers).") % {"pot": pot, "count": count})

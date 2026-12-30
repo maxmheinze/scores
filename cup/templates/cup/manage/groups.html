@@ -1,23 +1,24 @@
 {% extends "cup/base.html" %}{% load i18n %}{% load cup static %}
 {% block content %}
 {% include "cup/manage/_steps.html" %}
-<form method="post" class="card-app mb-3 d-flex gap-2 align-items-end flex-wrap" data-confirm="{% translate 'This replaces the current groups of the first stage. Continue?' %}">{% csrf_token %}
-  <input type="hidden" name="action" value="draw">
-  <div><label class="form-label">{% translate "Number of groups" %}</label><input class="form-control" type="number" name="count" min="1" max="8" value="{{ blocks.0.groups|length|default:2 }}" style="width:110px"></div>
-  <button class="btn btn-ghost">{% translate "Draw groups by seed" %}</button>
-  <span class="helptext">{% translate "Snake order: 1-2-3-3-2-1… You can drag teams afterwards." %}</span>
-</form>
 <form method="post" class="card-app mb-3" data-confirm="{% translate 'This replaces the current groups of the first stage. Continue?' %}">{% csrf_token %}
-  <input type="hidden" name="action" value="draw_pots">
-  <h3 class="mt-0">{% translate "Draw groups from pots" %}</h3>
+  <input type="hidden" name="pots_for" value="{{ group_count }}">
+  <div class="d-flex gap-2 align-items-end flex-wrap">
+    <div><label class="form-label" for="group-count">{% translate "Number of groups" %}</label><input class="form-control" type="number" name="count" id="group-count" min="1" max="8" value="{{ group_count }}" style="width:110px"></div>
+    {# pots first: Enter in one of the pot fields uses the first button #}
+    <button class="btn btn-ghost" name="action" value="draw_pots" {% if not pots %}disabled{% endif %}><i class="bi bi-shuffle"></i> {% translate "Draw groups from pots" %}</button>
+    <button class="btn btn-ghost" name="action" value="draw"><i class="bi bi-list-ol"></i> {% translate "Draw groups by seed" %}</button>
+  </div>
+  <p class="helptext mt-1 mb-0"><strong>{% translate "From pots:" %}</strong> {% if pots %}{% translate "Random draw that spreads every pot evenly over the groups. You can change the numbers below." %}{% else %}{% translate "No pots yet: fill them in on the Teams step." %}{% endif %}</p>
+  <p class="helptext mt-2 mb-0"><strong>{% translate "By seed:" %}</strong> {% if has_seeds %}{% translate "Snake order: 1-2-3-3-2-1… You can drag teams afterwards." %}{% else %}{% translate "No seeds yet: fill them in on the Teams step. Without seeds, the teams are split by name." %}{% endif %}</p>
   {% if pots %}
-  <p class="helptext">{% translate "Random draw. For every pot, enter how many of its teams go into each group, separated by spaces (A B C …). Example for one group of 5 and one of 6 with a top pot of 5: 3 2 puts three top teams in group A." %}</p>
-  <div class="d-flex gap-2 align-items-end flex-wrap mb-2"><div><label class="form-label">{% translate "Number of groups" %}</label><input class="form-control form-control-sm" type="number" name="count" min="1" max="8" value="{{ group_count }}" style="width:110px"></div></div>
+  <details class="mt-2"><summary>{% translate "Teams per pot and group" %}</summary>
+  <p class="helptext mt-2">{% translate "For every pot, enter how many of its teams go into each group, separated by spaces (A B C …). Example for one group of 5 and one of 6 with a top pot of 5: 3 2 puts three top teams in group A." %}</p>
   <ul class="list">{% for p in pots %}<li><span class="small-caps" style="min-width:64px">{% translate "Pot" %} {{ p.pot }}</span><span class="grow small">{% for tm in p.teams %}{{ tm.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
     <input class="form-control form-control-sm" style="width:120px" name="pot_{{ p.pot }}" value="{{ p.counts }}" aria-label="{% blocktranslate with n=p.pot %}Teams from pot {{ n }} per group{% endblocktranslate %}" inputmode="numeric"></li>{% endfor %}</ul>
-  {% if no_pot %}<p class="helptext">{% translate "Without a pot (stay outside the groups):" %} {% for tm in no_pot %}{{ tm.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-  <button class="btn btn-ghost mt-2"><i class="bi bi-shuffle"></i> {% translate "Draw groups" %}</button>
-  {% else %}<p class="helptext mb-0">{% translate "No pots yet: fill them in on the Teams step." %}</p>{% endif %}
+  </details>
+  {% if no_pot %}<p class="helptext mt-2 mb-0">{% translate "Without a pot (stay outside the groups):" %} {% for tm in no_pot %}{{ tm.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% endif %}
 </form>
 
 {% for block in blocks %}

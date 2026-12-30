@@ -2,6 +2,7 @@
 
 import json
 import random
+import re
 from datetime import timedelta
 
 import pytest
@@ -733,6 +734,20 @@ def test_pots_fill_draw_groups_and_balance_partial_round_robin(client, demo, adm
     before = list(Group.objects.filter(stage=stage).values_list("id", flat=True))
     client.post(url, {"action": "draw_pots", "count": "2", "pot_1": "4 1", "pot_2": "1 2", "pot_3": "1 1"})
     assert list(Group.objects.filter(stage=stage).values_list("id", flat=True)) == before
+    # another number of groups than the page was made for: the pots are spread evenly
+    client.post(url, {"action": "draw_pots", "count": "3", "pots_for": "2", "pot_1": "3 1", "pot_2": "1 2", "pot_3": "1 1"})
+    pots_in = [Counter(s.source.team.pot for s in g.slots.select_related("source__team"))
+               for g in stage.groups.order_by("order")]
+    assert [sum(c.values()) for c in pots_in] == [4, 3, 3]
+    assert [c[1] for c in pots_in] == [2, 1, 1] and all(c[2] == c[3] == 1 for c in pots_in)
+    # both draws are offered next to each other; without pots the second one is off
+    html = client.get(url).content.decode()
+    assert re.search(r'value="draw">', html) and re.search(r'value="draw_pots" >', html)
+    pots_saved = dict(demo.teams.values_list("id", "pot"))
+    demo.teams.update(pot=None)
+    assert 'value="draw_pots" disabled' in client.get(url).content.decode()
+    for pk, pot in pots_saved.items():
+        demo.teams.filter(pk=pk).update(pot=pot)
     # partial round robin balanced by pots: everyone meets the same mix as far as possible
     g, url = _one_partial_group(client, demo, admin, balance_by="pots")
     assert g.balance_by == "pots"
