@@ -295,6 +295,13 @@ def update_strengths(game: Game) -> None:
             e.save(update_fields=["strength"])
 
 
+def update_all_strengths(tournament: Tournament) -> None:
+    """After a change of the penalty lengths: power play / short-handed of all goals in games with penalties."""
+    for game in Game.objects.filter(tournament=tournament, pk__in=GameEvent.objects.filter(
+            kind=GameEvent.PENALTY, deleted_at__isnull=True).values("game")):
+        update_strengths(game)
+
+
 @transaction.atomic
 def refresh(tournament: Tournament) -> TournamentState:
     """Write resolved teams to games that have not started, open/close series games."""

@@ -214,6 +214,35 @@ def test_events_are_listed_in_playing_order(client, demo, admin):
     assert phases == ["Regulation"] * 3 + ["Overtime"] * 2 + ["Shootout"]
 
 
+def test_new_penalty_length_updates_power_play_goals(client, demo, admin):
+    client.force_login(admin)
+    game = _game(demo)
+    demo.rules = {**demo.rules, "minor_minutes": 2}
+    demo.save()
+    _act(client, game, action="start")
+    _act(client, game, action="penalty", uuid="pen", team=game.home_team_id, seconds=90, penalty_type="minor")
+    _act(client, game, action="goal", uuid="late", team=game.home_team_id, seconds=190)
+    strength = lambda: GameEvent.objects.get(uuid="late").strength  # noqa: E731
+    assert strength() == "sh"
+    html = client.get(reverse("manage_basics", args=[demo.slug]))
+    forms = (html.context["form"], html.context["rules_form"])
+    data = {f.html_name: f.value() for form in forms for f in form if f.value() is not None and f.value() is not False}
+    data.update({f"tb{i}": key for i, key in enumerate(demo.tiebreakers)})
+    url = reverse("manage_basics", args=[demo.slug])
+    before = list(Game.objects.values_list("pk", "home_score", "away_score", "status"))
+    r = client.post(url, {**data, "rule_minor_minutes": 1})
+    assert r.status_code == 302, (r.context["form"].errors, r.context["rules_form"].errors)
+    assert strength() == ""
+    assert client.post(url, {**data, "rule_minor_minutes": 2}).status_code == 302
+    assert strength() == "sh"
+    assert list(Game.objects.values_list("pk", "home_score", "away_score", "status")) == before
+    # a group can have its own length
+    client.post(reverse("manage_groups", args=[demo.slug]), {
+        "action": "settings", "group": game.group_id, "name": game.group.name, "schedule": game.group.schedule,
+        f"g{game.group_id}-rule_minor_minutes": "1"})
+    assert strength() == ""
+
+
 def test_format_of_a_game(client, demo, admin):
     game = _game(demo)
 

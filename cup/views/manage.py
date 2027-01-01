@@ -26,7 +26,7 @@ from ..models import (AuditLog, Bracket, Club, Game, GameEvent, Group, GroupSlot
 from ..services import builder
 from ..services.gamelog import record, record_edit, snapshot
 from ..services.present import STATS
-from ..services.state import TournamentState, compute_score, refresh, update_strengths
+from ..services.state import TournamentState, compute_score, refresh, update_all_strengths, update_strengths
 from .public import bracket_view, playoff_tables
 from django.utils.translation import gettext as _, gettext_lazy, ngettext
 
@@ -108,6 +108,7 @@ def basics(request, slug):
             order = [request.POST.get(f"tb{i}") for i in range(len(TIEBREAKERS))]
             t.tiebreakers = [k for i, k in enumerate(order) if k in TIEBREAKERS and k not in order[:i]]
             t.save()
+            update_all_strengths(t)
             _save_rinks(t, form.cleaned_data["rinks"])
             if "cup_admins" in request.POST:  # the list was on the page (an empty choice is a choice)
                 _save_cup_admins(request, t)
@@ -448,6 +449,7 @@ def _groups_action(request, t, first, action):
         if rules_form.is_valid():
             g.rules = rules_form.rules()
         g.save()
+        update_all_strengths(t)
         messages.success(request, _("%(name)s saved.") % {"name": g.name})
         _rebuild_games(request, [g])
     elif action == "slots":
@@ -597,6 +599,7 @@ def _playoffs_action(request, t, stage):
                 g.schedule = schedule
                 g.save(update_fields=["schedule"])
                 builder.create_group_games(g)
+        update_all_strengths(t)
         builder.sync_game_codes(t)
         dupes = builder.duplicate_codes(t)
         if dupes:
