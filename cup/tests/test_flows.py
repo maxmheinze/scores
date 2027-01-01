@@ -837,6 +837,39 @@ def test_schedule_warns_when_duty_team_depends_on_a_later_game(client, demo, adm
     assert warnings(opener) == []
 
 
+def test_schedule_warns_when_an_open_duty_team_plays_at_the_same_time(demo):
+    from cup.models import Matchup, Source
+    from cup.services import builder
+
+    def warned(g):
+        return "Duty team plays at the same time" in builder.conflicts(demo).get(g.id, [])
+
+    games = [g for g in TournamentState(demo).games if g.start]
+    assert not any(warned(g) for g in games)
+    # a semifinal with the winner of a quarterfinal, and another playoff game without that team
+    semi = Matchup.objects.filter(bracket__stage__tournament=demo, home_source__kind=Source.WINNER,
+                                  winner_place__isnull=True).first()
+    feeder = semi.home_source.matchup_id
+    plays = semi.games.first()
+    other = next(g for g in games if g.matchup_id and g.matchup_id not in (semi.id, feeder)
+                 and not {feeder} & {g.matchup.home_source.matchup_id, g.matchup.away_source.matchup_id})
+
+    def duty(game, kind):
+        game.duty_source = Source.objects.create(tournament=demo, kind=kind, matchup_id=feeder)
+        game.save()
+
+    other.start = plays.start
+    duty(other, Source.WINNER)
+    assert warned(other)
+    duty(other, Source.LOSER)  # the loser is free
+    assert not warned(other)
+    duty(other, Source.WINNER)
+    Game.objects.filter(pk=other.pk).update(start=plays.start + timedelta(hours=3))  # at another time
+    assert not warned(other)
+    duty(plays, Source.WINNER)  # on duty in its own game
+    assert warned(plays)
+
+
 def test_custom_alltime_for_seeds_and_pots(client, demo, admin):
     from devtools.simulate import simulate_next
 

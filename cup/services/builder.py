@@ -712,7 +712,11 @@ def conflicts(t: Tournament, state: TournamentState | None = None) -> dict[int, 
                     problems[b.id].append(_("A team also plays in %(code)s") % {"code": a.code})
         for g in gs:
             duty = state.game_duty(g)
-            if duty.team and any(duty.team in (state.game_sides(o)[0].team, state.game_sides(o)[1].team) for o in gs):
+            # also while the team is still open, e.g. the winner of a game is on duty and plays
+            on_duty = (_dependency_keys(g, state, duty=True)[1]
+                       if g.duty_source_id and g.status == Game.SCHEDULED else set())
+            if any(on_duty & identities[o.id][0] or (duty.team and duty.team in [x.team for x in state.game_sides(o)])
+                   for o in gs):
                 problems[g.id].append(_("Duty team plays at the same time"))
             prev = by_slot.get(s - 1, [])
             if any(identities[g.id][0] & identities[p.id][0] for p in prev):
