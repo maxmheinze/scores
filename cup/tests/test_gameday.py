@@ -69,6 +69,22 @@ def test_cup_admin_runs_every_secretariat_and_edits_every_roster(client, demo, h
     assert not Person.objects.filter(first_name="Neu", user__isnull=False).exists()
 
 
+def test_officials_add_existing_players_but_create_none(client, demo):
+    official = Official.objects.filter(tournament=demo).select_related("team", "user").first()
+    url = reverse("team_players", args=[official.team_id])
+    client.force_login(official.user)
+    html = client.get(url).content.decode()
+    assert 'value="quick"' not in html and 'id="pick-people"' in html
+    before = Person.objects.count()
+    for more in ({}, {"email": "neu@example.invalid"}, {"create_login": "on"}):
+        r = client.post(url, {"action": "quick", "first_name": "Neu", "last_name": "Zugang", **more})
+        assert r.status_code == 403
+    assert Person.objects.count() == before
+    person = Person.objects.create(first_name="Schon", last_name="Da")
+    client.post(url, {"action": "add", "person": [person.pk]})
+    assert official.team.players.filter(person=person).exists()
+
+
 def test_cup_admin_sees_only_the_own_unpublished_cup(client, demo, helper):
     Tournament.objects.filter(pk=demo.pk).update(published=False)
     other = Tournament.objects.create(name="Secret Cup", date=demo.date + timedelta(days=9), published=False)

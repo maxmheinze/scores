@@ -3178,6 +3178,10 @@ msgstr "Andere"
 msgid "Nobody found. Use “New player” on the left."
 msgstr "Niemand gefunden. Leg die Person links unter „Neue:r Spieler:in“ an."
 
+#: cup/templates/cup/team_players.html:44
+msgid "Nobody found. The organisers can add new players."
+msgstr "Niemand gefunden. Neue Spieler:innen kann die Organisation anlegen."
+
 #: cup/templates/cup/team_players.html:53
 msgid "Officials manage this team's players and run the match secretariat for its duties. Only players with a login can be chosen; one team per person per tournament."
 msgstr "Offizielle verwalten die Spieler:innen dieses Teams und führen bei seinen Diensten das Spielsekretariat. Wählbar sind nur Spieler:innen mit Login; pro Turnier ein Team pro Person."

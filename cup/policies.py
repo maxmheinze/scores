@@ -67,6 +67,11 @@ def can_manage_team(user, team: Team) -> bool:
     return is_cup_admin(user, team.tournament) or official_team(user, team.tournament) == team
 
 
+def can_create_players(user, team: Team) -> bool:
+    """Officials only add people who already exist; new ones come from the organisers."""
+    return is_cup_admin(user, team.tournament)
+
+
 def can_run_secretariat(user, game: Game) -> bool:
     if is_cup_admin(user, game.tournament):
         return True

@@ -378,10 +378,13 @@ def team_players(request, pk):
     if not policies.can_manage_team(request.user, team):
         raise PermissionDenied
     t = team.tournament
+    can_create = policies.can_create_players(request.user, team)
     quick = QuickPlayerForm(request.POST if request.POST.get("action") == "quick" else None)
     credentials = None  # shown once, in this response only
     if request.method == "POST":
         action = request.POST.get("action")
+        if action == "quick" and not can_create:
+            raise PermissionDenied
         with transaction.atomic():
             if action == "quick" and quick.is_valid():
                 d = quick.cleaned_data
@@ -458,6 +461,6 @@ def team_players(request, pk):
     users = User.objects.filter(person__team_entries__team=team).distinct()
     return render(request, "cup/team_players.html", {
         "team": team, "t": t, "players": team.players.select_related("person__user"), "members": members,
-        "others": others, "quick": quick, "now": clock.now(), "tab": "me", "previous": previous,
+        "others": others, "quick": quick, "can_create": can_create, "now": clock.now(), "tab": "me", "previous": previous,
         "is_admin": policies.is_admin(request.user), "own_team": policies.my_team(request.user, t) == team, "users": users,
         "officials": set(team.officials.values_list("user_id", flat=True)), "credentials": credentials})

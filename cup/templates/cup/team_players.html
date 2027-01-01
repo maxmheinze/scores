@@ -24,15 +24,15 @@
   <p class="helptext mb-0">{% translate "Shown only this once: send it to the person now (e.g. in the team chat). At the first login they choose their own password." %}</p>
 </div>{% endif %}
 <div class="row g-3">
-  <div class="col-md-6">
+  {% if can_create %}<div class="col-md-6">
     <form method="post" class="card-app h-100">{% csrf_token %}<input type="hidden" name="action" value="quick">
       <h3 class="mt-0">{% translate "New player" %}</h3>
       {% for f in quick %}{% if f.name != "create_login" %}<div class="mb-2"><label class="form-label">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endif %}{% endfor %}
       {% if is_admin %}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="create_login" value="on" id="cl"><label class="form-check-label text-reset" for="cl">{{ quick.create_login.label }}</label></div>{% endif %}
       <button class="btn btn-yellow">{% translate "Add" %}</button>
     </form>
-  </div>
-  <div class="col-md-6">
+  </div>{% endif %}
+  <div class="{% if can_create %}col-md-6{% else %}col-12{% endif %}">
     <form method="post" class="card-app h-100">{% csrf_token %}<input type="hidden" name="action" value="add">
       <h3 class="mt-0">{% translate "Add existing players" %}</h3>
       <input type="text" enterkeyhint="search" class="form-control mb-2" data-filter="#pick-people" placeholder="{% translate 'Search by name' %}" aria-label="{% translate 'Search by name' %}" autocomplete="off">
@@ -41,7 +41,7 @@
       {% for p in members %}<div class="form-check" data-name="{{ p.full_name }}"><input class="form-check-input" type="checkbox" name="person" value="{{ p.id }}" id="m{{ p.id }}"><label class="form-check-label text-reset" for="m{{ p.id }}">{{ p.full_name }}</label></div>{% endfor %}{% endif %}
       <div class="small-caps mt-2 mb-1">{% translate "Anyone else" %}</div>
       {% for p in others %}<div class="form-check" data-name="{{ p.full_name }}"><input class="form-check-input" type="checkbox" name="person" value="{{ p.id }}" id="p{{ p.id }}"><label class="form-check-label text-reset" for="p{{ p.id }}">{{ p.full_name }}</label></div>{% endfor %}
-      <p class="muted small mb-1" data-filter-empty hidden>{% translate "Nobody found. Use “New player” on the left." %}</p>
+      <p class="muted small mb-1" data-filter-empty hidden>{% if can_create %}{% translate "Nobody found. Use “New player” on the left." %}{% else %}{% translate "Nobody found. The organisers can add new players." %}{% endif %}</p>
       </div>
       <button class="btn btn-yellow mt-2">{% translate "Add" %}</button>
     </form>
