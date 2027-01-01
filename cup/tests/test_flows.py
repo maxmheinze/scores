@@ -805,6 +805,38 @@ def test_pots_fill_draw_groups_and_balance_partial_round_robin(client, demo, adm
     assert len(new) == 20 and new != old
 
 
+def test_schedule_warns_when_duty_team_depends_on_a_later_game(client, demo, admin):
+    from cup.models import Source
+    from cup.services import builder
+
+    def warnings(g):
+        return [w for w in builder.conflicts(demo).get(g.id, []) if w.startswith("Duty team not known yet")]
+
+    games = [g for g in TournamentState(demo).games if g.start]
+    assert not any(warnings(g) for g in games)  # the automatic duties are fine
+    first = next(g for g in games if g.matchup_id)
+    later = next(g for g in games if g.matchup_id and g.start > first.start)
+    for kind in (Source.WINNER, Source.LOSER):
+        later.duty_source = Source.objects.create(tournament=demo, kind=kind, matchup_id=first.matchup_id)
+        later.save()
+        assert warnings(later) == []
+        # at the same time or earlier is too early
+        for shift in (timedelta(0), timedelta(minutes=5)):
+            Game.objects.filter(pk=later.pk).update(start=first.start - shift)
+            assert len(warnings(later)) == 1 and first.code in warnings(later)[0]
+        Game.objects.filter(pk=later.pk).update(start=later.start)
+    # a group rank is only known after the whole group
+    opener = next(g for g in games if g.group_id)
+    opener.duty_source = Source.objects.create(tournament=demo, kind=Source.GROUP_RANK, group_id=opener.group_id, rank=1)
+    opener.save()
+    assert len(warnings(opener)) == 1
+    client.force_login(admin)
+    assert "Duty team not known yet" in client.get(reverse("manage_schedule", args=[demo.slug])).content.decode()
+    # once the game has started, its duty team is settled
+    Game.objects.filter(pk=opener.pk).update(status=Game.FINISHED, home_score=1, away_score=0)
+    assert warnings(opener) == []
+
+
 def test_custom_alltime_for_seeds_and_pots(client, demo, admin):
     from devtools.simulate import simulate_next
 

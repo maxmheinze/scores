@@ -390,8 +390,9 @@ def create_matchup_games(matchup: Matchup) -> int:
     return matchup.best_of
 
 
-def _dependency_keys(game: Game, state: TournamentState) -> tuple[set, set]:
-    """(games this game depends on, identities of the teams for rest checks)."""
+def _dependency_keys(game: Game, state: TournamentState, duty: bool = False) -> tuple[set, set]:
+    """(games this game depends on, identities of the teams for rest checks).
+    duty=True: the same for its duty team instead of the two teams playing."""
     deps, teams = set(), set()
 
     def from_source(src: Source | None):
@@ -415,7 +416,9 @@ def _dependency_keys(game: Game, state: TournamentState) -> tuple[set, set]:
             deps.update(g.id for g in state.games_in_matchup(src.matchup_id))
             teams.add((src.kind, src.matchup_id))
 
-    if game.matchup_id and game.home_source_id is None:
+    if duty:
+        from_source(game.duty_source)
+    elif game.matchup_id and game.home_source_id is None:
         m = state.matchups[game.matchup_id]
         from_source(m.home_source)
         from_source(m.away_source)
@@ -720,6 +723,12 @@ def conflicts(t: Tournament, state: TournamentState | None = None) -> dict[int, 
             if dep in by_id and slot[dep] >= slot[g.id]:
                 problems[g.id].append(_("Starts before %(code)s is finished") % {"code": by_id[dep].code})
                 break
+        if g.duty_source_id and g.status == Game.SCHEDULED:  # e.g. the winner of a game that has to come first
+            late = [dep for dep in _dependency_keys(g, state, duty=True)[0] if dep in by_id and slot[dep] >= slot[g.id]]
+            if late:
+                last = max(late, key=lambda dep: (slot[dep], dep))
+                problems[g.id].append(_("Duty team not known yet: %(code)s is not played before this game")
+                                      % {"code": by_id[last].code})
     return dict(problems)
 
 

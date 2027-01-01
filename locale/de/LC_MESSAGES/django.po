@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:27+0100\n"
+"POT-Creation-Date: 2027-01-01 02:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -662,32 +662,37 @@ msgstr "Ein Turnierbaum muss 2, 4 oder 8 Teams haben"
 msgid "Group %(name)s has games that already started"
 msgstr "In Gruppe %(name)s wurden schon Spiele begonnen"
 
-#: cup/services/builder.py:661
+#: cup/services/builder.py:664
 #, python-format
 msgid "%(code)s: please choose the duty team"
 msgstr "%(code)s: bitte das Sekretariats-Team wählen"
 
-#: cup/services/builder.py:704
+#: cup/services/builder.py:707
 msgid "Two games on the same rink at the same time"
 msgstr "Zwei Spiele zur selben Zeit auf demselben Feld"
 
-#: cup/services/builder.py:708 cup/services/builder.py:709
+#: cup/services/builder.py:711 cup/services/builder.py:712
 #, python-format
 msgid "A team also plays in %(code)s"
 msgstr "Ein Team spielt gleichzeitig in %(code)s"
 
-#: cup/services/builder.py:713
+#: cup/services/builder.py:716
 msgid "Duty team plays at the same time"
 msgstr "Das Sekretariats-Team spielt zur selben Zeit"
 
-#: cup/services/builder.py:716
+#: cup/services/builder.py:719
 msgid "A team plays twice in a row (no rest)"
 msgstr "Ein Team spielt zweimal hintereinander (keine Pause)"
 
-#: cup/services/builder.py:721
+#: cup/services/builder.py:724
 #, python-format
 msgid "Starts before %(code)s is finished"
 msgstr "Beginnt, bevor %(code)s vorbei ist"
+
+#: cup/services/builder.py:730
+#, python-format
+msgid "Duty team not known yet: %(code)s is not played before this game"
+msgstr "Sekretariats-Team steht noch nicht fest: %(code)s wird nicht vor diesem Spiel gespielt"
 
 #: cup/services/gamelog.py:81 cup/templates/cup/_event_text.html:4
 #: cup/templates/cup/manage/game.html:33
