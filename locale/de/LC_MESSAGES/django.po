@@ -3134,8 +3134,8 @@ msgid "has a login"
 msgstr "hat einen Login"
 
 #: cup/templates/cup/team_players.html:12
-msgid "e.g. Goalie"
-msgstr "z. B. Goalie"
+msgid "e.g. Captain"
+msgstr "z. B. Captain"
 
 #: cup/templates/cup/team_players.html:13
 msgid "remove"

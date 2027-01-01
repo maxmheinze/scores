@@ -448,8 +448,9 @@ a.plink { color: inherit; text-decoration: none; } a.plink:hover { text-decorati
 .log-table tr.minor td { color: var(--muted); }
 .log-table s { color: var(--muted); }
 .only-sm { display: none; } @media (max-width: 599px) { .only-sm { display: block; } }
+.roster-num { width: 64px; flex: none; }
 .roster-note { width: 120px; flex: none; }
-@media (max-width: 599px) { .roster-note { width: 88px; padding-left: 7px; padding-right: 5px; } }
+@media (max-width: 599px) { .roster-num { width: 52px; } .roster-note { width: 100px; padding-left: 7px; padding-right: 5px; } }
 
 /* format of a game (regulation, overtime, shootout) below the score / the game clock */
 .game-format { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; padding: 9px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: .82rem; font-weight: 600; text-align: center; }

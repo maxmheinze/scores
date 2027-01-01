@@ -7,9 +7,9 @@
   <ul class="list">
   {% for tp in players %}
     <li>
-      <input class="form-control form-control-sm" style="width:64px" name="num_{{ tp.id }}" value="{{ tp.number|default:'' }}" inputmode="numeric" placeholder="#">
+      <input class="form-control form-control-sm roster-num" name="num_{{ tp.id }}" value="{{ tp.number|default:'' }}" inputmode="numeric" placeholder="#">
       <span class="grow">{{ tp.person.full_name }}{% if tp.person.user %} <i class="bi bi-person-check muted" title="{% translate 'has a login' %}"></i>{% endif %}</span>
-      <input class="form-control form-control-sm roster-note" name="note_{{ tp.id }}" value="{{ tp.note }}" placeholder="{% translate 'e.g. Goalie' %}">
+      <input class="form-control form-control-sm roster-note" name="note_{{ tp.id }}" value="{{ tp.note }}" placeholder="{% translate 'e.g. Captain' %}">
       <button class="btn btn-sm btn-danger-soft" form="remove-{{ tp.id }}" aria-label="{% translate 'remove' %}"><i class="bi bi-x-lg"></i></button>
     </li>
   {% empty %}<li class="muted">{% translate "No players yet." %}</li>{% endfor %}
