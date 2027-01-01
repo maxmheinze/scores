@@ -429,3 +429,22 @@ def test_rating_history_matches_ratings_and_stops_at_the_moments():
     assert history[0][2] == pytest.approx(update_ratings({}, flat[:2], k=50))
     # b skipped the second cup: only the way back towards the start value
     assert ratings["b"] == pytest.approx(START + CARRY_OVER * (history[1][2]["b"] - START))
+
+
+def test_goal_and_penalty_in_the_same_second_count_in_the_order_entered():
+    # goal first, then a penalty for the team that conceded: no power play, the penalty is served in full
+    events = [_goal(1, "B", 60), _pen(2, "A", 60), _goal(3, "B", 90)]
+    assert [(p["id"], p["end"]) for p in _rp(events, 60)] == [(2, 180)]
+    assert _gs(events) == {1: "", 3: "pp"}
+    # delayed penalty first, then the goal: cancelled at once, no power play
+    events = [_pen(1, "A", 60), _goal(2, "B", 60), _goal(3, "B", 90)]
+    assert _rp(events, 60) == [] and _gs(events) == {2: "", 3: ""}
+    # of a 2+2 the goal cancels the first half; 5 minutes are served in full
+    assert [p["end"] for p in _rp([_pen(1, "A", 60, "double"), _goal(2, "B", 60)], 60)] == [180]
+    assert [p["end"] for p in _rp([_pen(1, "A", 60, "major"), _goal(2, "B", 60)], 60)] == [360]
+    # the penalised team's own goal changes nothing
+    events = [_pen(1, "A", 60), _goal(2, "A", 60)]
+    assert [p["end"] for p in _rp(events, 60)] == [180] and _gs(events) == {2: ""}
+    # already in power play: it stays a power-play goal and ends the running penalty, not the new one
+    events = [_pen(1, "A", 0), _pen(2, "A", 60), _goal(3, "B", 60)]
+    assert [(p["id"], p["end"]) for p in _rp(events, 60)] == [(2, 180)] and _gs(events) == {3: "pp"}

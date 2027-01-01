@@ -98,6 +98,7 @@ class _Pen:
     releasable: bool = True  # minors end when the opponents score
     start: int | None = None
     end: int | None = None
+    given: int | None = None  # when it was called; a waiting penalty starts later
 
 
 class PenaltyClock:
@@ -153,6 +154,7 @@ class PenaltyClock:
             p = _Pen(e.id, e.team, self.minor, chain=self.minor)
         else:
             p = _Pen(e.id, e.team, self.major, releasable=False)
+        p.given = t
         if self.count(e.team) < self.simultaneous:
             p.start, p.end = t, t + p.length
             self.serving.append(p)
@@ -160,13 +162,18 @@ class PenaltyClock:
             self.waiting.append(p)
 
     def goal(self, team, t: int) -> str:
-        """Strength of a goal ('pp', 'sh' or ''); a power-play goal ends the opponents' first minor."""
-        own = self.count(team)
-        other = sum(1 for p in self.serving if p.team != team)
+        """Strength of a goal ('pp', 'sh' or ''); a power-play goal ends the opponents' first minor.
+
+        A penalty entered before a goal of the same second was a delayed one: nobody was off the floor
+        yet, so it makes no power play, and the goal cancels it if it is a minor."""
+        own = sum(1 for p in self.serving if p.team == team and p.given != t)
+        opponents = [p for p in self.serving if p.team != team]
+        other = sum(1 for p in opponents if p.given != t)
+        releasable = sorted((p for p in opponents if p.releasable and (own < other or p.given == t)),
+                            key=lambda p: p.end)
+        if releasable:
+            self._finish(releasable[0], t)
         if own < other:
-            releasable = sorted((p for p in self.serving if p.team != team and p.releasable), key=lambda p: p.end)
-            if releasable:
-                self._finish(releasable[0], t)
             return "pp"
         return "sh" if own > other else ""
 
@@ -181,11 +188,13 @@ class PenaltyClock:
 
 
 def play(events: list[Ev], now: int | None = None, minor=2, major=5, personal=10, simultaneous=2):
-    """Run all timed events (up to `now`). Returns (strengths {goal id: 'pp'|'sh'|''}, clock)."""
+    """Run all timed events (up to `now`). Returns (strengths {goal id: 'pp'|'sh'|''}, clock).
+
+    Events of the same second count in the order given, which is the order they were entered."""
     clock = PenaltyClock(minor, major, personal, simultaneous)
     strengths = {}
     timed = sorted((e for e in events if e.seconds is not None and (now is None or e.seconds <= now)),
-                   key=lambda e: (e.seconds, e.kind != "penalty"))
+                   key=lambda e: e.seconds)
     for e in timed:
         clock.advance(e.seconds)
         if e.kind == "penalty":
