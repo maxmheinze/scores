@@ -269,11 +269,10 @@ def game_detail(request, pk):
     game = next(g for g in state.games if g.pk == game.pk)
     card = game_card(state, game)
     events = list(game.events.filter(deleted_at__isnull=True).select_related("player", "assist", "team__club")
-                  .order_by("phase", "seconds", "created_at"))
-    timed = [e for e in events if e.seconds is not None or e.phase == "so"]
-    untimed = [e for e in events if e.seconds is None and e.phase != "so"]
-    if t.stats_mode != Tournament.STATS_GAMES and not any(e.player_id or e.assist_id or e.clock for e in events):
-        timed = untimed = []  # nothing but goals by "unknown": the score says it all
+                  .in_order())
+    if t.stats_mode != Tournament.STATS_GAMES and not any(
+            e.player_id or e.assist_id or e.clock or e.own_goal for e in events):
+        events = []  # nothing but goals by "unknown": the score says it all
     lineups = []
     for side in (card.home, card.away):
         if side.team:
@@ -285,7 +284,7 @@ def game_detail(request, pk):
         chances = game_chances(card.home.team, card.away.team,
                                ties=not game.matchup_id and not (rules.overtime or rules.shootout))
     ctx = tournament_context(request, t, "games")
-    ctx.update(card=card, game=game, game_format=format_summary(game), timed=timed, untimed=untimed, lineups=lineups, chances=chances,
+    ctx.update(card=card, game=game, game_format=format_summary(game), events=events, lineups=lineups, chances=chances,
                full_names=policies.can_see_full_names(request.user),
                can_secretariat=policies.can_run_secretariat(request.user, game),
                can_result=policies.can_enter_result(request.user, game),

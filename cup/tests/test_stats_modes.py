@@ -13,6 +13,7 @@ from cup.models import Game, GameEvent, Person, TeamPlayer, Tournament, User
 from cup.services.demo import create_demo
 from cup.services.gamelog import game_log
 from cup.services.present import format_summary, player_stats
+from cup.services.printouts import events_csv
 from cup.views.people import merge_people
 
 
@@ -138,10 +139,10 @@ def test_unknown_goals_are_hidden_without_statistics(client, demo, admin):
     game, _entry = _played(client, demo)
     GameEvent.objects.filter(game=game).update(player=None, seconds=None)
     url = reverse("game", args=[game.pk])
-    assert client.get(url).context["untimed"]
+    assert client.get(url).context["events"]
     _mode(demo, "none")
     r = client.get(url)
-    assert not r.context["untimed"] and not r.context["timed"]
+    assert not r.context["events"]
 
 
 def test_penalty_shot_goal(client, demo, admin):
@@ -164,6 +165,53 @@ def test_penalty_shot_goal(client, demo, admin):
         "assist": b.person_id, "penalty_shot": "1"})
     manual = GameEvent.objects.get(source="manual")
     assert manual.penalty_shot and manual.assist is None
+
+
+def test_own_goal(client, demo, admin):
+    client.force_login(admin)
+    game = _game(demo)
+    a, b = game.home_team.players.all()[:2]
+    url = reverse("game", args=[game.pk])
+    _act(client, game, action="start")
+    # counts for the team that gets it, without scorer or assist, whatever else is sent
+    r = _act(client, game, action="goal", uuid="own-1", team=game.home_team_id, player=a.person_id,
+             assist=b.person_id, seconds=30, penalty_shot=True, own_goal=True)
+    state = r.json()["state"]
+    assert state["events"][0]["own_goal"] is True and state["score"] == [1, 0]
+    goal = GameEvent.objects.get(uuid="own-1")
+    assert goal.own_goal and not goal.penalty_shot and goal.player is None and goal.assist is None
+    assert goal.assist_state == "none"
+    with translation.override("en"):
+        assert "Own goal" in " ".join(x.text for x in game_log(game))
+        assert "Own goal" in events_csv(demo).decode("utf-8-sig")
+    html = client.get(url).content.decode()
+    assert "Own goal" in html and "Unknown" not in html
+    assert not any(line.goals for line in player_stats(Q(tournament=demo), demo.effective_rules))
+    # by hand on the edit page
+    client.post(reverse("manage_game", args=[game.pk]), {
+        "action": "add_event", "kind": "goal", "team": game.away_team_id, "player": a.person_id, "phase": "reg",
+        "own_goal": "1"})
+    manual = GameEvent.objects.get(source="manual")
+    assert manual.own_goal and manual.player is None and manual.team_id == game.away_team_id
+    game.refresh_from_db()
+    assert (game.home_score, game.away_score) == (1, 1)
+
+
+def test_events_are_listed_in_playing_order(client, demo, admin):
+    client.force_login(admin)
+    game = _game(demo)
+    for uuid, phase, seconds in (("so", "so", None), ("ot", "ot", 1210), ("ot-open", "ot", None), ("late", "reg", 400),
+                                 ("open", "reg", None), ("early", "reg", 20)):
+        GameEvent.objects.create(uuid=uuid, game=game, team=game.home_team, kind="goal", phase=phase, seconds=seconds)
+    right = ["early", "late", "open", "ot", "ot-open", "so"]
+    assert [e.uuid for e in client.get(reverse("game", args=[game.pk])).context["events"]] == right
+    assert [e.uuid for e in client.get(reverse("manage_game", args=[game.pk])).context["events"]] == right
+    state = client.get(reverse("secretariat_state", args=[game.pk])).json()
+    assert [e["uuid"] for e in state["events"]] == right
+    demo.language = "en"
+    demo.save()
+    phases = [row.split(";")[1] for row in events_csv(demo).decode("utf-8-sig").splitlines()[1:]]
+    assert phases == ["Regulation"] * 3 + ["Overtime"] * 2 + ["Shootout"]
 
 
 def test_format_of_a_game(client, demo, admin):
@@ -225,7 +273,7 @@ def test_duty_team_enters_the_result(client, demo):
     assert (game.status, game.home_score, game.away_score, game.result_type) == ("finished", 5, 3, "reg")
     assert game.finalized_by == official
     r = client.get(page)
-    assert not r.context["timed"] and not r.context["untimed"] and r.context["can_result"]
+    assert not r.context["events"] and r.context["can_result"]
     # correction: score and way of winning, within the time limit, which it doesn't extend
     ended = game.ended_at
     client.post(url, {"home": "2", "away": "3", "type": "so"})

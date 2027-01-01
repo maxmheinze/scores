@@ -755,8 +755,10 @@ def game_edit(request, pk):
             elif action == "add_event":
                 _fix_teams(game)
                 kind = P.get("kind")
-                penalty_shot = kind == "goal" and bool(P.get("penalty_shot")) and P.get("phase") != "so"
-                assist = None if penalty_shot else P.get("assist") or None
+                own_goal = kind == "goal" and bool(P.get("own_goal")) and P.get("phase") != "so"
+                penalty_shot = kind == "goal" and bool(P.get("penalty_shot")) and P.get("phase") != "so" and not own_goal
+                alone = own_goal or penalty_shot
+                assist = None if alone else P.get("assist") or None
                 team_id = int(P.get("team"))
                 seconds = None
                 if P.get("minute"):
@@ -765,9 +767,9 @@ def game_edit(request, pk):
                 event = GameEvent.objects.create(
                     uuid=str(uuid4()), game=game, kind=kind, team_id=team_id, seconds=seconds,
                     phase=P.get("phase") or "reg", source="manual", created_by=request.user,
-                    player_id=P.get("player") or None, assist_id=assist,
-                    assist_state="assisted" if assist else "none" if penalty_shot else P.get("assist_state") or "unknown",
-                    penalty_shot=penalty_shot,
+                    player_id=None if own_goal else P.get("player") or None, assist_id=assist,
+                    assist_state="assisted" if assist else "none" if alone else P.get("assist_state") or "unknown",
+                    penalty_shot=penalty_shot, own_goal=own_goal,
                     penalty_type=P.get("penalty_type", "") if kind == "penalty" else "",
                     penalty_reason=P.get("reason", "") if kind == "penalty" else "")
                 update_strengths(game)
@@ -795,7 +797,7 @@ def game_edit(request, pk):
     state = TournamentState(t)
     game = next(g for g in state.games if g.pk == game.pk)
     home, away = state.game_sides(game)
-    events = game.events.filter(deleted_at__isnull=True).select_related("player", "assist", "team__club")
+    events = game.events.filter(deleted_at__isnull=True).select_related("player", "assist", "team__club").in_order()
     players = {}
     for side in (home, away):
         if side.team:

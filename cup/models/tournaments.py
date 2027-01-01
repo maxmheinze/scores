@@ -469,6 +469,13 @@ class Game(models.Model):
         return self.code
 
 
+class GameEventQuerySet(models.QuerySet):
+    def in_order(self, *before):
+        """In playing order: regulation, overtime, shootout; without a time at the end of its phase."""
+        phase = models.Case(models.When(phase="reg", then=0), models.When(phase="ot", then=1), default=2)
+        return self.order_by(*before, phase, models.F("seconds").asc(nulls_last=True), "created_at", "id")
+
+
 class GameEvent(models.Model):
     GOAL, PENALTY = "goal", "penalty"
     KINDS = [(GOAL, gettext_lazy("Goal")), (PENALTY, gettext_lazy("Penalty"))]
@@ -487,6 +494,8 @@ class GameEvent(models.Model):
     phase = models.CharField(max_length=3, choices=Game.PHASES, default="reg")
     strength = models.CharField(max_length=2, blank=True, help_text="pp / sh, computed")
     penalty_shot = models.BooleanField(default=False, help_text="Goal from a penalty shot during play")
+    own_goal = models.BooleanField(
+        default=False, help_text="Own goal: `team` is the team that gets the goal; no scorer, no assist")
     penalty_type = models.CharField(max_length=10, blank=True)
     penalty_reason = models.CharField(max_length=20, blank=True)
     source = models.CharField(max_length=10, default="live")  # live | manual | import
@@ -496,6 +505,8 @@ class GameEvent(models.Model):
     deleted_at = models.DateTimeField(null=True, blank=True)
     deleted_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")
+
+    objects = GameEventQuerySet.as_manager()
 
     class Meta:
         ordering = ["seconds", "created_at", "id"]

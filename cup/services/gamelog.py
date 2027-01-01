@@ -73,7 +73,7 @@ def describe_event(event: GameEvent | None, kind: str, game: Game, numbers: dict
         number = numbers.get((event.team_id, person.pk))
         return f"#{number} {person.full_name}" if number is not None else person.full_name
 
-    parts = [f"{kind_name} {event.team.display_name}", who(event.player)]
+    parts = [f"{kind_name} {event.team.display_name}", _("Own goal") if event.own_goal else who(event.player)]
     if kind == GameEvent.GOAL:
         if event.assist:
             parts[-1] += f" ({who(event.assist)})"

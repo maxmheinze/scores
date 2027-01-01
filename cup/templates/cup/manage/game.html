@@ -30,7 +30,7 @@
   <div class="col-lg-6">
     <div class="card-app">
       <h3 class="mt-0">{% translate "Events" %}</h3>
-      <ul class="list">{% for e in events %}<li><span class="num">{{ e.clock|default:"–" }}</span><span class="grow"><strong>{{ e.get_kind_display }}</strong> {{ e.team.short }} · {{ e.player|default:"unknown" }}{% if e.assist %} ({{ e.assist }}){% endif %}{% if e.penalty_shot %} · {% translate "Penalty shot" %}{% endif %}{% if e.penalty_type %} · {{ e.penalty_type|penalty_type:game }} · {{ e.penalty_reason|penalty_reason }}{% endif %} <span class="muted small">{{ e.source }}{% if e.phase != 'reg' %} · {{ e.phase|upper }}{% endif %}</span></span>
+      <ul class="list">{% for e in events %}<li><span class="num">{{ e.clock|default:"–" }}</span><span class="grow"><strong>{{ e.get_kind_display }}</strong> {{ e.team.short }} · {% if e.own_goal %}{% translate "Own goal" %}{% else %}{{ e.player|default:"unknown" }}{% endif %}{% if e.assist %} ({{ e.assist }}){% endif %}{% if e.penalty_shot %} · {% translate "Penalty shot" %}{% endif %}{% if e.penalty_type %} · {{ e.penalty_type|penalty_type:game }} · {{ e.penalty_reason|penalty_reason }}{% endif %} <span class="muted small">{{ e.source }}{% if e.phase != 'reg' %} · {{ e.phase|upper }}{% endif %}</span></span>
         <form method="post" data-confirm="{% translate 'Delete this event?' %}">{% csrf_token %}<input type="hidden" name="action" value="delete_event"><input type="hidden" name="event" value="{{ e.pk }}"><button class="btn btn-sm btn-danger-soft"><i class="bi bi-x-lg"></i></button></form></li>{% empty %}<li class="muted">{% translate "No events." %}</li>{% endfor %}</ul>
     </div>
     {% if home.team and away.team %}
@@ -45,7 +45,8 @@
         <div class="col-4"><label class="form-label">{% translate "Phase" %}</label><select class="form-select form-select-sm" name="phase"><option value="reg">{% translate "Regulation" %}</option><option value="ot">{% translate "Overtime" %}</option><option value="so">{% translate "Shootout" %}</option></select></div>
         <div class="col-4"><label class="form-label">{% translate "Penalty" %}</label><select class="form-select form-select-sm" name="penalty_type">{% for k, l in penalty_types %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
         <div class="col-12"><label class="form-label">{% translate "Penalty reason" %}</label><select class="form-select form-select-sm" name="reason">{% for k, l in penalty_reasons %}<option value="{{ k }}" {% if k == 'unknown' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
-        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="penalty_shot" value="1" id="penalty-shot"><label class="form-check-label text-reset" for="penalty-shot">{% translate "Goal from a penalty shot" %}</label></div></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="penalty_shot" value="1" id="penalty-shot"><label class="form-check-label text-reset" for="penalty-shot">{% translate "Goal from a penalty shot" %}</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="own_goal" value="1" id="own-goal"><label class="form-check-label text-reset" for="own-goal">{% translate "Own goal (choose the team that gets the goal)" %}</label></div></div>
       </div>
       <button class="btn btn-ghost btn-sm mt-2">{% translate "Add" %}</button>
     </form>

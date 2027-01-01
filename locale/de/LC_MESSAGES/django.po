@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 02:25+0100\n"
+"POT-Creation-Date: 2027-01-01 03:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -540,28 +540,28 @@ msgstr "Gruppe %(name)s"
 msgid "Game %(n)s"
 msgstr "Spiel %(n)s"
 
-#: cup/models/tournaments.py:474 cup/services/gamelog.py:66
+#: cup/models/tournaments.py:481 cup/services/gamelog.py:66
 #: cup/services/printouts.py:248 cup/services/printouts.py:422
 #: cup/templates/cup/_event_text.html:2 cup/templates/cup/manage/game.html:40
 msgid "Goal"
 msgstr "Tor"
 
-#: cup/models/tournaments.py:474 cup/services/gamelog.py:66
+#: cup/models/tournaments.py:481 cup/services/gamelog.py:66
 #: cup/services/printouts.py:248 cup/services/printouts.py:411
 #: cup/services/printouts.py:423 cup/templates/cup/_event_text.html:7
 #: cup/templates/cup/manage/game.html:40 cup/templates/cup/manage/game.html:46
 msgid "Penalty"
 msgstr "Strafe"
 
-#: cup/models/tournaments.py:475
+#: cup/models/tournaments.py:482
 msgid "Assisted"
 msgstr "Mit Assist"
 
-#: cup/models/tournaments.py:475
+#: cup/models/tournaments.py:482
 msgid "Unassisted"
 msgstr "Ohne Assist"
 
-#: cup/models/tournaments.py:475 cup/services/gamelog.py:72
+#: cup/models/tournaments.py:482 cup/services/gamelog.py:72
 #: cup/templates/cup/_event_text.html:4
 msgid "Unknown"
 msgstr "Unbekannt"
@@ -676,23 +676,28 @@ msgstr "Zwei Spiele zur selben Zeit auf demselben Feld"
 msgid "A team also plays in %(code)s"
 msgstr "Ein Team spielt gleichzeitig in %(code)s"
 
-#: cup/services/builder.py:716
+#: cup/services/builder.py:720
 msgid "Duty team plays at the same time"
 msgstr "Das Sekretariats-Team spielt zur selben Zeit"
 
-#: cup/services/builder.py:719
+#: cup/services/builder.py:723
 msgid "A team plays twice in a row (no rest)"
 msgstr "Ein Team spielt zweimal hintereinander (keine Pause)"
 
-#: cup/services/builder.py:724
+#: cup/services/builder.py:728
 #, python-format
 msgid "Starts before %(code)s is finished"
 msgstr "Beginnt, bevor %(code)s vorbei ist"
 
-#: cup/services/builder.py:730
+#: cup/services/builder.py:734
 #, python-format
 msgid "Duty team not known yet: %(code)s is not played before this game"
 msgstr "Sekretariats-Team steht noch nicht fest: %(code)s wird nicht vor diesem Spiel gespielt"
+
+#: cup/services/gamelog.py:76 cup/services/printouts.py:422
+#: cup/templates/cup/_event_text.html:4 cup/templates/cup/manage/game.html:33
+msgid "Own goal"
+msgstr "Eigentor"
 
 #: cup/services/gamelog.py:81 cup/templates/cup/_event_text.html:4
 #: cup/templates/cup/manage/game.html:33
@@ -860,7 +865,7 @@ msgid "Actual start"
 msgstr "Tatsächlicher Beginn"
 
 #: cup/services/printouts.py:236 cup/services/printouts.py:292
-#: cup/templates/cup/game_log.html:15 cup/views/public.py:443
+#: cup/templates/cup/game_log.html:15 cup/views/public.py:442
 msgid "End"
 msgstr "Ende"
 
@@ -1053,11 +1058,11 @@ msgstr "Ereignis-ID fehlt"
 msgid "Team is not playing"
 msgstr "Dieses Team spielt nicht"
 
-#: cup/services/secretariat.py:198
+#: cup/services/secretariat.py:202
 msgid "Scorer and assist must differ"
 msgstr "Torschütz:in und Assist müssen verschieden sein"
 
-#: cup/services/secretariat.py:201
+#: cup/services/secretariat.py:205
 msgid "No penalties during the shootout"
 msgstr "Keine Strafen während des Penaltyschießens"
 
@@ -1557,7 +1562,7 @@ msgid "Open match secretariat"
 msgstr "Spielsekretariat öffnen"
 
 #: cup/templates/cup/game.html:40 cup/templates/cup/game_log.html:2
-#: cup/templates/cup/game_log.html:6 cup/templates/cup/manage/game.html:53
+#: cup/templates/cup/game_log.html:6 cup/templates/cup/manage/game.html:54
 msgid "Match secretariat log"
 msgstr "Protokoll des Spielsekretariats"
 
@@ -1569,11 +1574,11 @@ msgstr "Spiel bearbeiten"
 msgid "Events"
 msgstr "Ereignisse"
 
-#: cup/templates/cup/game.html:50
+#: cup/templates/cup/game.html:49
 msgid "Line-ups"
 msgstr "Aufstellungen"
 
-#: cup/templates/cup/game.html:55
+#: cup/templates/cup/game.html:54
 msgid "No players listed."
 msgstr "Keine Spieler:innen eingetragen."
 
@@ -1746,7 +1751,7 @@ msgstr "Noch keine Mitglieder."
 msgid "add person…"
 msgstr "Person hinzufügen…"
 
-#: cup/templates/cup/manage/club.html:14 cup/templates/cup/manage/game.html:50
+#: cup/templates/cup/manage/club.html:14 cup/templates/cup/manage/game.html:51
 #: cup/templates/cup/manage/playoffs.html:20
 #: cup/templates/cup/team_players.html:32
 #: cup/templates/cup/team_players.html:46
@@ -1951,6 +1956,10 @@ msgstr "Strafgrund"
 #: cup/templates/cup/manage/game.html:48
 msgid "Goal from a penalty shot"
 msgstr "Tor durch Penalty"
+
+#: cup/templates/cup/manage/game.html:49
+msgid "Own goal (choose the team that gets the goal)"
+msgstr "Eigentor (wähle das Team, das das Tor bekommt)"
 
 #: cup/templates/cup/manage/groups.html:4
 msgid "This replaces the current groups of the first stage. Continue?"
@@ -3304,11 +3313,11 @@ msgstr "%(person)s: Bitte gib ganze Zahlen bis 999 ein."
 msgid "%(team)s is still used in groups or games and was kept."
 msgstr "%(team)s wird noch in Gruppen oder Spielen verwendet und wurde behalten."
 
-#: cup/views/manage.py:257 cup/views/public.py:495
+#: cup/views/manage.py:257 cup/views/public.py:494
 msgid "Enter numbers separated by spaces, e.g. 50 30 20."
 msgstr "Gib Zahlen mit Leerzeichen getrennt ein, z. B. 50 30 20."
 
-#: cup/views/manage.py:266 cup/views/public.py:429
+#: cup/views/manage.py:266 cup/views/public.py:428
 msgid "K must be a number from 1 to 400."
 msgstr "K muss eine Zahl von 1 bis 400 sein."
 
@@ -3459,11 +3468,11 @@ msgstr "%(name)s ist eingerichtet und alles gespeichert. Das Turnier ist für al
 msgid "%(name)s is set up and everything is saved. It is only visible to admins."
 msgstr "%(name)s ist eingerichtet und alles gespeichert. Das Turnier ist nur für Admins sichtbar."
 
-#: cup/views/manage.py:788
+#: cup/views/manage.py:790
 msgid "Only games that have not started can be deleted."
 msgstr "Nur noch nicht begonnene Spiele können gelöscht werden."
 
-#: cup/views/manage.py:830
+#: cup/views/manage.py:832
 msgid "Tournament deleted."
 msgstr "Turnier gelöscht."
 
@@ -3617,24 +3626,24 @@ msgstr "Offizielle gespeichert."
 msgid "Players copied from %(tournament)s."
 msgstr "Spieler:innen von %(tournament)s übernommen."
 
-#: cup/views/public.py:440
+#: cup/views/public.py:439
 #, python-format
 msgid "%(n)s percent of the group stage"
 msgstr "%(n)s Prozent der Gruppenphase"
 
-#: cup/views/public.py:441
+#: cup/views/public.py:440
 msgid "After the group stage"
 msgstr "Nach der Gruppenphase"
 
-#: cup/views/public.py:442
+#: cup/views/public.py:441
 msgid "Before the semifinals"
 msgstr "Vor den Halbfinalspielen"
 
-#: cup/views/public.py:442
+#: cup/views/public.py:441
 msgid "After the playoffs"
 msgstr "Nach den Playoffs"
 
-#: cup/views/public.py:443
+#: cup/views/public.py:442
 msgid "SF"
 msgstr "HF"
 

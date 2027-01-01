@@ -139,7 +139,7 @@
       const name = (id) => { const p = t.players.find((x) => x.id === id); return p ? p.name : null; };
       state.events.push({ uuid: a.uuid, kind: a.action, team: a.team, clock: a.seconds != null ? fmt(a.seconds) : (state.phase === "so" ? "SO" : ""),
         phase: state.phase, player: name(a.player), assist: name(a.assist), penalty_type: a.penalty_type || "",
-        penalty_reason: a.reason || "", penalty_shot: !!a.penalty_shot, strength: "", pending: true });
+        penalty_reason: a.reason || "", penalty_shot: !!a.penalty_shot, own_goal: !!a.own_goal, strength: "", pending: true });
       if (a.action === "goal") state.score[a.team === state.home.id ? 0 : 1] += 1;
     } else if (a.action === "delete_event") {
       const ev = state.events.find((e) => e.uuid === a.uuid);
@@ -201,9 +201,17 @@
         } }, _("Enter goal")))));
       return;
     }
+    const other = teamId === state.home.id ? state.away : state.home;
+    const special = [[_("Unknown scorer"), 0]];
+    if (state.phase !== "so") special.push([_f(_("Own goal by %(team)s"), { team: other.short }), "own"]);
     sheet(_f(_("Goal %(team)s"), { team: team.short }), h("div", {}, timeRow, h("div", { class: "small-caps mb-2" }, _("Scorer")),
       playerButtons(team, (scorer) => {
         seconds = readTime();
+        if (scorer === "own") {
+          enqueue({ action: "goal", uuid: uuid(), team: teamId, player: null, seconds, own_goal: true, assist_state: "none" });
+          close();
+          return;
+        }
         if (state.phase === "so") {
           enqueue({ action: "goal", uuid: uuid(), team: teamId, player: scorer || null, assist_state: "none" });
           close();
@@ -221,7 +229,7 @@
           enqueue(a);
           close();
         }, [[_("Unassisted"), "none"], [_("Unknown"), "unknown"]], scorer));
-      }, [[_("Unknown scorer"), 0]])));
+      }, special)));
   }
 
   function penaltyFlow(teamId) {
@@ -295,7 +303,7 @@
         h("span", { class: "num" }, e.clock || "–"),
         h("span", { class: "grow" },
           h("strong", {}, _f(e.kind === "goal" ? _("Goal %(team)s") : _("Penalty %(team)s"), { team: side(e.team).short })), " ",
-          e.kind === "goal" ? (e.player || _("unknown")) + (e.assist ? " (" + e.assist + ")" : "") + (e.strength ? " " + e.strength.toUpperCase() : "") + (e.penalty_shot ? " · " + _("Penalty shot") : "")
+          e.kind === "goal" ? (e.own_goal ? _("Own goal") : e.player || _("unknown")) + (e.assist ? " (" + e.assist + ")" : "") + (e.strength ? " " + e.strength.toUpperCase() : "") + (e.penalty_shot ? " · " + _("Penalty shot") : "")
             : (e.player || _("bench")) + " · " + labelOf(PENALTY_TYPES, e.penalty_type) + " · " + labelOf(PENALTY_REASONS, e.penalty_reason),
           e.pending ? h("span", { class: "muted small" }, " · " + _("sending")) : null),
         state.status === "live" ? h("button", { class: "btn btn-sm btn-danger-soft", onclick: () =>

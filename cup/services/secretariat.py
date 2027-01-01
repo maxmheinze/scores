@@ -154,7 +154,7 @@ def enter_result(game: Game, user, home: int, away: int, result_type: str) -> No
         for _i in range(goals - len(have)):
             GameEvent.objects.create(uuid=f"result-{uuid4()}", game=game, team_id=team_id, kind=GameEvent.GOAL,
                                      assist_state="unknown", source="result", created_by=user)
-        have.sort(key=lambda e: (e.player_id is not None, e.assist_id is not None, -e.pk))
+        have.sort(key=lambda e: (e.player_id is not None or e.own_goal, e.assist_id is not None, -e.pk))
         for e in have[:max(0, len(have) - goals)]:
             e.deleted_at, e.deleted_by = now, user
             e.save(update_fields=["deleted_at", "deleted_by"])
@@ -190,10 +190,14 @@ def _add_event(game: Game, user, data: dict, now) -> dict:
                       period=game.period if game.phase == "reg" else None, phase=game.phase, created_by=user,
                       player=_person_for(team_id, data.get("player")))
     if event.kind == GameEvent.GOAL:
-        event.penalty_shot = bool(data.get("penalty_shot")) and game.phase != "so"
-        event.assist = None if event.penalty_shot else _person_for(team_id, data.get("assist"))
+        event.own_goal = bool(data.get("own_goal")) and game.phase != "so"
+        if event.own_goal:
+            event.player = None
+        event.penalty_shot = bool(data.get("penalty_shot")) and game.phase != "so" and not event.own_goal
+        alone = event.own_goal or event.penalty_shot
+        event.assist = None if alone else _person_for(team_id, data.get("assist"))
         event.assist_state = "assisted" if event.assist else (
-            "none" if event.penalty_shot else data.get("assist_state") or "unknown")
+            "none" if alone else data.get("assist_state") or "unknown")
         if event.assist and event.assist == event.player:
             raise ActionError(_("Scorer and assist must differ"))
     else:
@@ -227,13 +231,13 @@ def state_json(game: Game, user) -> dict:
                 "players": players}
 
     events = []
-    for e in game.events.filter(deleted_at__isnull=True).select_related("player", "assist").order_by(
-            "phase", "seconds", "created_at"):
+    for e in game.events.filter(deleted_at__isnull=True).select_related("player", "assist").in_order():
         events.append({
             "uuid": e.uuid, "kind": e.kind, "team": e.team_id, "clock": e.clock, "phase": e.phase,
             "player": e.player.full_name if e.player else None, "assist": e.assist.full_name if e.assist else None,
             "assist_state": e.assist_state, "strength": e.strength, "penalty_type": e.penalty_type,
             "penalty_reason": e.penalty_reason, "penalty_shot": e.penalty_shot,
+            "own_goal": e.own_goal,
         })
     reopen_until = None
     if game.status == Game.FINISHED and game.ended_at:
